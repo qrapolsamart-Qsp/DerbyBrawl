@@ -2115,7 +2115,7 @@ func boltPts(x: float, y: float, ang: float, n: int, seg: float) -> PackedVector
 func titleFxStep() -> void:
 	var A := titleAura()
 	# new bolt every so often; sometimes a big one with a flash
-	if randf() < .22:
+	if randf() < .06:
 		var a := rnd(0, TAU)
 		var x := A.position.x + cos(a) * A.size.x * rnd(.55, 1.0)
 		var y := A.position.y + sin(a) * A.size.y * rnd(.55, 1.0)
@@ -2128,7 +2128,7 @@ func titleFxStep() -> void:
 				var j := randi_range(1, pts.size() - 2)
 				br.append(boltPts(pts[j].x, pts[j].y, out + rnd(-1.2, 1.2), 4, 18.0))
 			tflash = 1.0
-		tbolts.append({pts = pts, br = br, life = 10 if big else 7, big = big})
+		tbolts.append({pts = pts, br = br, life = 20 if big else 14, big = big})
 	for b in tbolts:
 		b.life -= 1
 	tbolts = tbolts.filter(func(b): return b.life > 0)
@@ -2150,14 +2150,12 @@ func _draw_title_fx() -> void:
 		title_fx.draw_circle(Vector2(e.x, e.y), e.r, Color(1, .85, .4, .9 * f))
 	# lightning: wide soft glow, then a bright thin core
 	for b in tbolts:
-		var a: float = clampf(b.life / 4.0, 0, 1) * (.6 + .4 * float(G % 2))
+		var a: float = clampf(b.life / 8.0, 0, 1) * .85
 		var lines: Array = [b.pts] + b.br
 		for pl in lines:
 			title_fx.draw_polyline(pl, Color(.3, .6, 1, .45 * a), 16.0 if b.big else 10.0, true)
 			title_fx.draw_polyline(pl, Color(.6, .85, 1, .9 * a), 6.0 if b.big else 4.0, true)
 			title_fx.draw_polyline(pl, Color(1, 1, 1, a), 2.0, true)
-	if tflash > 0:
-		title_fx.draw_rect(Rect2(W * .55, 0, W * .45, H), Color(.6, .8, 1, .14 * tflash))
 const TITLE_ART_KIT := 4  # the key art is drawn in this kit
 func drawTitleArt() -> void:
 	var ki: int = int(SAVE.kit)
@@ -2561,7 +2559,7 @@ func _draw() -> void:
 			title_spr.position = pos
 			title_glow.scale = title_spr.scale
 			title_glow.position = pos
-			var fl := .16 + .10 * sin(G * .23) * sin(G * .071) + .25 * tflash
+			var fl := .16 + .10 * sin(G * .23) * sin(G * .071) + .08 * tflash
 			title_glow.modulate = Color(1, 1, 1, clampf(fl * 2.2, 0, 1))
 	T = Transform2D.IDENTITY
 	ga = 1.0
