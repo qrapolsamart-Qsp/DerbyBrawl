@@ -53,6 +53,8 @@ class Ent:
 	var stun := 0
 	var carry = null
 	var jk := false
+	var look := ""  # stage 4 grunts: which fan look this one wears (g4, g4b, g4c, g4d)
+	var slot := Vector2.ZERO  # trio attack: where to stand around the player
 	# props
 	var obj := false
 	var ty := ""
@@ -136,6 +138,11 @@ var fx: Array = []
 var haz: Array = []
 var props: Array = []
 var spawnQ: Array = []
+var look_i := 0  # stage 4: hands out the fan looks in turn so the trio shows up together
+var trio_cd := 0
+var trio_g := 0  # frames spent getting into position
+var trio_ready := false
+var trio_watch := true  # autotest only
 var cam := 0.0
 var lock = null
 var wi := 0
@@ -711,6 +718,10 @@ func startGame() -> void:
 	P.h = h
 	P.hp = h.hp
 	P.mx_hp = h.hp
+	if autotest:  # --stage=N jumps straight to stage N (1-based) for quicker checks
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--stage="):
+				ss = clampi(int(a.substr(8)) - 1, 0, STAGES.size() - 1)
 	startStage(ss)
 
 func stage_len(i: int) -> float:
@@ -780,6 +791,9 @@ func mkFoe(k: String, x: float, y: float) -> Ent:
 	e.oy = rnd(-14, 14)
 	e.sc = f.sc
 	e.face = 1 if x < P.x else -1
+	if si == 3 and "gsb".contains(k):
+		e.look = ["g4b", "g4c", "g4d", "g4"][look_i % 4]
+		look_i += 1
 	return e
 
 func queue(s: String) -> void:
@@ -880,6 +894,9 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 			swell += .1 if t.hp <= 0 else .05
 		elif t == P:
 			swell += .04
+	elif t.state == "trio" and not trio_ready:  # the trio shrugs off light hits while closing in
+		t.hf = 6
+		thud(.75)
 	else:
 		setst(t, "hurt")
 		t.vx = kb
@@ -1262,6 +1279,24 @@ func upFoe(e: Ent) -> void:
 				e.cd = rnd(90, 160)
 				if boss and randf() < .5:
 					setst(e, "taunt")
+		"trio":  # the three Chelsea fans: surround the player, warn, then all punch at once
+			var tg := trioTarget(e)
+			if e.t >= 49 and not trio_ready:
+				e.t = 49
+			if e.t < 80:  # keep closing in until the punch: walking away doesn't escape it
+				var dx := tg.x - e.x
+				var dy := tg.y - e.y
+				var d := sqrt(dx * dx + dy * dy)
+				var sp := 4.5 if e.t < 50 else 3.0
+				if d > 3:
+					e.x += dx / d * minf(sp, d)
+					e.y += dy / d * minf(sp * .75, d)
+			e.face = 1 if P.x > e.x else (-1 if P.x < e.x else e.face)
+			if e.t >= 80 and e.t <= 84 and P.z < 24:
+				strike(e, [P], 96, e.dmg * 1.7, true, 60.0)
+			if e.t >= 104:
+				setst(e, "idle")
+				e.cd = rnd(60, 110)
 		"butt":  # จ่าเม้ง: push the shades up (tell), then a flying headbutt along the row
 			if e.t == 1:
 				fx.append({k = "txt", s = "จ่าสั่งลุย!!", x = e.x, y = e.y, z = 150.0, t = 0})
@@ -1839,7 +1874,12 @@ func _process(delta: float) -> void:
 		var n := 6 if shots else 40
 		for i in n:
 			_bot()
+			if trio_watch and mode == "play" and foes.any(func(o): return o.state == "trio"):
+				keys = {}  # first trio of the run: stand still so the shots show the whole attack
+				pressed = {}
 			step()
+			if trio_watch and foes.any(func(o): return o.state == "trio" and o.t >= 100):
+				trio_watch = false
 			if not autotest:
 				break
 		queue_redraw()
@@ -1854,6 +1894,8 @@ func _process(delta: float) -> void:
 			elif mode == "play" and P.state == "patk" and P.t >= 9: tag = "pipe"
 			elif mode == "play" and P.carry != null and P.state == "walk": tag = "carry"
 			elif mode in ["clear", "chapter"] and mt >= 40: tag = mode
+			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "trio" and o.t >= 66 and o.t < 80): tag = "trio"
+			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "trio" and o.t >= 86 and o.t < 96): tag = "triohit"
 			if tag == "" and mode == "play" and si == 3 and G % 20 == 0 and foes.filter(func(o): return o.hp > 0 and foeKey(o) in ["g4b", "g4c", "g4d"]).size() >= 2: tag = "g4mix"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.k == "j" and o.state == "butt" and o.t >= 36): tag = "jbutt"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.k == "j" and o.state == "butt" and o.t >= 14 and o.t < 30): tag = "jprep"
@@ -1918,6 +1960,7 @@ func step() -> void:
 			for e in foes.duplicate():
 				upFoe(e)
 			foes = foes.filter(func(e): return not e.gone)
+			trioStep()
 			sep()
 			upBalls()
 			upProps()
@@ -2451,6 +2494,64 @@ func drawBoss1(e: Ent) -> void:
 	if e.state == "taunt" and e.t < 50:
 		stext(["ฟาวล์!!", "กรรมการ!!", "จุดโทษสิ!!"][fl(e.x) % 3], e.x, e.y - 205, 22, "#ffffff")
 
+# stage 4: when all three fan looks are on screen and free, they surround the player and punch together.
+# Hitting any of them before the punch (or a super) breaks the formation.
+func trioTarget(e: Ent) -> Vector2:
+	var tx: float = P.x + e.slot.x
+	var ty: float = clampf(P.y + e.slot.y, TOP, BOT)
+	if tx < cam + 30 or tx > cam + W - 30:  # no room on that side: stand in front, on the other side
+		tx = P.x - e.slot.x * .7
+		ty = clampf(P.y + 30, TOP, BOT)
+	return Vector2(tx, ty)
+
+func trioStep() -> void:
+	if si != 3:
+		return
+	var tr := foes.filter(func(o): return o.state == "trio")
+	if tr.size() > 0:
+		trio_g += 1
+		if not trio_ready and tr.size() == 3 and tr.all(func(o): return o.t >= 49 and trioTarget(o).distance_to(Vector2(o.x, o.y)) < 24):
+			trio_ready = true
+			if autotest: print("[autotest] trio ready after ", trio_g)
+		if not trio_ready and trio_g >= 260:
+			if autotest: print("[autotest] trio gave up")  # couldn't get round the player: give up quietly
+			for o in tr:
+				setst(o, "idle")
+				o.cd = 40
+			trio_cd = 300
+			return
+		if tr.size() < 3 and tr[0].t < 80:
+			for o in tr:
+				setst(o, "idle")
+				o.cd = 50
+			fx.append({k = "txt", s = "วงแตก!", x = P.x, y = P.y, z = 170.0, t = 0})
+			if autotest: print("[autotest] trio broken at ", trio_g)
+			trio_cd = 420
+		return
+	if trio_cd > 0:
+		trio_cd -= 1
+		return
+	if P.hp <= 0 or P.state == "down" or P.z > 0:
+		return
+	var pick := {}
+	for o in foes:
+		if o.look in ["g4b", "g4c", "g4d"] and not pick.has(o.look) and o.hp > 0 and o.state in ["idle", "walk"] and o.x > cam + 20 and o.x < cam + W - 20:
+			pick[o.look] = o
+	if pick.size() < 3:
+		return
+	trio_g = 0
+	trio_ready = false
+	var slots := {g4b = Vector2(-78, 0), g4c = Vector2(78, 0), g4d = Vector2(0, -34)}
+	for lk in pick:
+		var o: Ent = pick[lk]
+		setst(o, "trio")
+		o.slot = slots[lk]
+	fx.append({k = "txt", s = "สามประสาน!!", x = P.x, y = P.y, z = 190.0, t = 0})
+	snd(700, .15, "square", .05)
+	trio_cd = 600
+	if autotest:
+		move_count["trio"] = int(move_count.get("trio", 0)) + 1
+
 func foeKey(e: Ent) -> String:
 	var n := si + 1
 	if e.k == "B":
@@ -2465,9 +2566,8 @@ func foeKey(e: Ent) -> String:
 		if si == 0 and FS.has("g1b") and fl(absf(e.oy) * 13.0) % 2 == 0:
 			return "g1b"
 		# stage 4 (Chelsea) rotates the grunt between its original look and three fan looks
-		if si == 3:
-			var g4: String = ["g4", "g4b", "g4c", "g4d"][fl(absf(e.oy) * 13.0) % 4]
-			if FS.has(g4): return g4
+		if si == 3 and e.look != "" and FS.has(e.look):
+			return e.look
 		return "g%d" % n if FS.has("g%d" % n) else ""
 	return ""
 
@@ -2493,6 +2593,7 @@ func foeFrame(e: Ent, key: String) -> String:
 			return ("wind" if key == "b3" else "stance") if t < 8 else "atk"
 		"slam": return "atk" if e.z > 0 else "stance"
 		"butt": return "prep" if t < 32 else "butt"
+		"trio": return (("walk1" if fl(G / 8.0) % 2 else "walk2") if t < 50 else ("atk" if t >= 78 and t < 98 else "stance"))
 		"dizzy": return "hurt"
 		"call": return ("wind" if fl(e.t / 9.0) % 2 else "taunt") if e.t < 46 else "stance"
 		"curl": return "stance" if e.t < 16 else "atk"
@@ -2517,6 +2618,10 @@ func drawFS(e: Ent, key: String) -> void:
 		xf(Transform2D(0, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else Color.WHITE))
 		xr()
+	if e.state == "trio" and e.t >= 50 and e.t < 80:
+		stext("!", e.x, e.y - 150, 28, "#ff4a3a")
+		if e.slot.y < 0:
+			ell(P.x, P.y, 70, 20, Color(1, .15, .1, .22 + .1 * (e.t - 50) / 30.0))
 	if e.state == "dizzy" and e.t < 46: stext("มึนนน~", e.x, e.y - 150, 20, "#ffffff")
 	if e.state == "call" and e.t < 50: stext("ยิงปืนใหญ่!!", e.x, e.y - 205, 22, "#ffd23f")
 	if e.state == "chill" and e.t < 56: stext("บรื๋ออ~ ใจเย็นๆ", e.x, e.y - 205, 22, "#bfe9ff")
