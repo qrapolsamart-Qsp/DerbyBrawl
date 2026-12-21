@@ -36,10 +36,14 @@ def placeholder(a, b, oa, ob):
 # Stages whose joins were drawn as whole scenes: list of (image, x0, x1) in source pixels.
 # Each piece is scaled to 540 tall and butted together (cuts sit on pillars), with a short blend.
 LAYOUTS = {
+    1: [('art/transitions/s1_pitch_tunnel.jpg', 256, 2688), ('art/transitions/s1_tunnel_pitch.jpg', 0, 2442),
+        ('godot/assets/stages/stage1_goal.jpg', 790, 1672)],
     2: [('art/transitions/s2_street.jpg', 420, 1860), ('art/transitions/s2_tunnel.jpg', 945, 2450),
-        ('art/transitions/s2_gate2.jpg', 0, 1740), ('godot/assets/stages/stage2_bg3.jpg', 600, 1700)],
-    3: [('godot/assets/stages/stage3_bg1.jpg', 200, 720), ('pillar',), ('godot/assets/stages/stage3_bg2.jpg', 400, 700),
-        ('art/transitions/s3_plaza_hall.jpg', 0, 1800, 'flip'), ('godot/assets/stages/stage3_bg3.jpg', 0, 700)],
+        ('art/transitions/s2_gate2.jpg', 0, 1740), ('godot/assets/stages/stage2_bg3.jpg', 600, 1672)],
+    3: [('art/transitions/s3_plaza_glass.jpg', 0, 2688), ('art/transitions/s3_plaza_hall.jpg', 0, 1800, 'flip'),
+        ('godot/assets/stages/stage3_bg3.jpg', 0, 1000)],
+    4: [('art/transitions/s4_street_door.jpg', 313, 2688), ('art/transitions/s4_dress_pitch.jpg', 0, 2688),
+        ('godot/assets/stages/stage4_bg3.jpg', 0, 1000)],
 }
 BLEND = 24
 
@@ -84,7 +88,8 @@ out = os.path.join(root, 'stages')
 for s in range(4):
     if s + 1 in LAYOUTS:
         st = build_layout(LAYOUTS[s + 1])
-        st = st.crop((0, 0, 3 * ZW + 2 * MID, H)) if st.width >= 3 * ZW + 2 * MID else st
+        assert st.width >= 3 * ZW + 2 * MID, ('strip too short', s + 1, st.width)
+        st = st.crop((0, 0, 3 * ZW + 2 * MID, H))
         st.save(os.path.join(out, f'strip{s+1}.jpg'), quality=92)
         print('layout stage', s + 1, st.size)
         continue
