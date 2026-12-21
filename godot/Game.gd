@@ -1,0 +1,2142 @@
+extends Node2D
+## ดาร์บี้บรอว์ล บทที่ 1 — Godot port of web/index.html.
+## The whole game runs in this one node: a fixed 60 fps step() and an immediate-mode _draw(),
+## mirroring the canvas version so both behave the same.
+
+const W := 960
+const H := 540
+const TOP := 350
+const BOT := 518
+const ZB := 170
+const CH_END := 3
+const CH_N := 4
+const SAVE_PATH := "user://derbybrawl.cfg"
+
+class Ent:
+	var x := 0.0
+	var y := 430.0
+	var z := 0.0
+	var vx := 0.0
+	var vz := 0.0
+	var face := 1
+	var state := "idle"
+	var t := 0
+	var inv := 0
+	var cd := 0.0
+	var hf := 0
+	var hs := {}
+	var combo := 0
+	var la := 99
+	var h := {}
+	var hp := 0.0
+	var mx_hp := 1.0
+	var f := {}
+	var k := ""
+	var nm := ""
+	var dmg := 0.0
+	var oy := 0.0
+	var sc := 1.0
+	var rage := 0
+	var called := false
+	var landed := 0
+	var jx := 0.0
+	var jy := 0.0
+	var pk := false
+	var gone := false
+	var pcd := 0
+	var pp := false
+	var stun := 0
+	var carry = null
+	var jk := false
+	# props
+	var obj := false
+	var ty := ""
+	var o := {}
+	var st := ""
+	var held := false
+	var thrown := false
+
+# ---------------------------------------------------------------- data
+const HERO := {name = "ออยนิว", pos = "แฟนบอลอกหัก เสื้อ 12", no = 12, hp = 110, spd = 3.3, dmg = 10, reach = 60,
+	shirt = "#ffd23f", num = "#12305e"}
+
+const KITS := [
+	{n = "ลายเดิม (เหลือง 12)", sh = ""},
+	{n = "ปืนใหญ่", sh = "#d8121f", so = "#ffffff"}, {n = "สิงห์ผงาด", sh = "#7a1438", so = "#ffffff"}, {n = "เชอร์รี่", sh = "#d7261e", st = "#151515", so = "#151515"},
+	{n = "ผึ้ง", sh = "#e2231a", st = "#ffffff", so = "#151515"}, {n = "นกนางนวล", sh = "#0a57b5", st = "#ffffff", so = "#0a57b5"}, {n = "สิงห์บลู", sh = "#0b4a9e", so = "#0b4a9e"},
+	{n = "สกายบลูส์", sh = "#6db6e6", so = "#ffffff"}, {n = "อินทรี", sh = "#1b458f", st = "#c4122e", so = "#1b458f"}, {n = "ทอฟฟี่", sh = "#1240a0", so = "#ffffff"},
+	{n = "เจ้ากระท่อม", sh = "#f4f4f4", so = "#151515"}, {n = "เสือ", sh = "#f2a01d", st = "#151515", so = "#151515"}, {n = "แทรกเตอร์", sh = "#1652b0", so = "#ffffff"},
+	{n = "ยูงทอง", sh = "#f4f4f4", so = "#f4f4f4"}, {n = "หงส์แดง", sh = "#c8102e", so = "#c8102e"}, {n = "เรือใบสีฟ้า", sh = "#73b4e2", so = "#ffffff"},
+	{n = "ปีศาจแดง", sh = "#da2a1c", so = "#ffffff"}, {n = "สาลิกาดง", sh = "#161616", st = "#f2f2f2", so = "#161616"}, {n = "เจ้าป่า", sh = "#d8121f", so = "#ffffff"},
+	{n = "แมวดำ", sh = "#e0242b", st = "#ffffff", so = "#151515"}, {n = "ไก่เดือยทอง", sh = "#f4f4f4", so = "#132257"}]
+
+const FOES := {
+	g = {name = "กองกลางตัวป่วน", hp = 34, spd = 1.6, dmg = 6, reach = 56, sc = 1.0},
+	s = {name = "แบ็กสายเสียบ", hp = 28, spd = 2.2, dmg = 9, reach = 50, sc = .95, dash = 1},
+	b = {name = "เซ็นเตอร์ฮาล์ฟยักษ์", hp = 72, spd = 1.2, dmg = 12, reach = 62, sc = 1.22},
+	M = {name = "", hp = 140, spd = 2.3, dmg = 10, reach = 60, sc = 1.25, dash = 1, boss = 1, mini = 1},
+	B = {name = "", hp = 230, spd = 1.8, dmg = 12, reach = 66, sc = 1.35, dash = 1, boss = 1}}
+
+const STAGES := [
+	{name = "โรงละครแห่งความฝัน", hint = "สนามแมนยู", city = "แมนเชสเตอร์", boss = "บรูโน่ แฟนแน่นเดซ", rain = 1,
+		waves = [[420, "gg"], [1000, "gsg"], [1680, "Bg"]]},
+	{name = "ถิ่นเดอะค็อป", hint = "สนามลิเวอร์พูล", city = "ลิเวอร์พูล", boss = "เวอร์จิ้น แวนดิ้น", mini = "โม ซาลาด",
+		waves = [[420, "gsg"], [1000, "Mg"], [1680, "Bgs"]]},
+	{name = "ป้อมปืนใหญ่ลอนดอนเหนือ", hint = "สนามอาร์เซน่อล", city = "ลอนดอนเหนือ", boss = "มิเกล อาเต๊ะท่า", mini = "ดีแคลน ไรซ์เบอร์รี่",
+		waves = [[420, "ssg"], [1000, "Mgg"], [1680, "Bss"]]},
+	{name = "บ้านสิงห์ลอนดอนตะวันตก", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "โคล ปาล์มเย็น",
+		waves = [[420, "ggb"], [1000, "sgsg"], [1680, "Bbg"]]}]
+
+const ZONEDEF := [
+	[["stage1_bg", 0, 345, ""], ["stage1_tunnel", 780, 345, "อุโมงค์ทางเดินนักเตะ"], ["stage1_goal", 1420, 373, "ขอบสนามหน้าประตู"]],
+	[["stage2_bg1", 0, 345, "ถนนหน้าสนาม"], ["stage2_bg2", 780, 345, "ทางเดินใต้อัฒจันทร์"], ["stage2_bg3", 1420, 382, "ขอบสนามหน้าเดอะค็อป"]],
+	[["stage3_bg1", 0, 345, "ลานปืนใหญ่หน้าสนาม"], ["stage3_bg2", 780, 345, "ห้องโถงหินอ่อน"], ["stage3_bg3", 1420, 400, "ขอบสนาม"]],
+	[["stage4_bg1", 0, 345, "ถนนหน้าสนาม"], ["stage4_bg2", 780, 345, "ห้องแต่งตัว"], ["stage4_bg3", 1420, 380, "ขอบสนามกลางฝน"]]]
+
+const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "มาเลย!!", "ง่ายไป!!"], m2 = ["ชู่ว~", "เงียบไปเลย!!", "ซ้ายเข้าใน!!"],
+	m3 = ["ใจเย็นๆ!!", "คุมเกมไว้!!", "ฟรีคิกมาแน่!!"], b3 = ["เชื่อในกระบวนการ!!", "ไฟต์!!", "ใครทำทีมผมพัง!!"], b4 = ["หนาวจัง~", "ใจเย็นๆ", "ชิลๆ"]}
+
+const OBJ := {
+	cone = {name = "กรวยจราจร", hp = 1, carry = 1, dmg = 16, w = 16},
+	chair = {name = "เก้าอี้พลาสติก", hp = 1, carry = 1, dmg = 20, w = 20},
+	bin = {name = "ถังขยะ", hp = 2, carry = 1, dmg = 26, w = 22, drop = .35},
+	cooler = {name = "ตู้น้ำดื่ม", hp = 3, carry = 0, w = 36, drop = 1.0},
+	crate = {name = "ลังเครื่องดื่ม", hp = 2, carry = 0, w = 26, drop = .5},
+	board = {name = "ป้ายโฆษณาตั้งพื้น", hp = 2, carry = 0, w = 34, drop = 0.0}}
+const OBJC := {cone = ["#ff7a1a", "#ffffff"], chair = ["#d0182b", "#8e0f1c", "#777777"], bin = ["#2f6b3a", "#1f4a28", "#222222"],
+	cooler = ["#2a5fa8", "#9fd8ff", "#ffffff", "#e23b3b"], crate = ["#8a5a2b", "#c8925a", "#6e8a6a"], board = ["#eeeeee", "#9aa0a8", "#cccccc"]}
+
+const TITLE_M := ["เริ่มเกม", "แต่งตัวเอก", "เลือกด่าน", "วิธีเล่น", "เสียง"]
+const HELP_L := [["← → ↑ ↓ หรือ WASD", "เดิน (เดินเฉียงได้)"], ["J", "ต่อยคอมโบ 3 จังหวะ / หยิบของ / ขว้างของ"], ["K", "เตะแรงล้มศัตรู / ขว้างของ"],
+	["Space", "กระโดด (กด J หรือ K กลางอากาศ = กระโดดเตะ)"], ["I หรือ U", "ปัด กดตอนศัตรูจะโดนพอดี = ไม่เจ็บ ศัตรูเสียหลัก"],
+	["L", "ไม้ตาย เมื่อเกจเชียร์เต็ม"], ["P หรือ Esc", "หยุดเกม · F11 เต็มจอ · จอยเกมก็ใช้ได้"],
+	["ของในฉาก", "ถังขยะ กรวย เก้าอี้ หยิบขว้างได้ ตู้น้ำ ลัง ป้าย ตีพังได้ ได้ขวดน้ำเพิ่มพลัง"], ["บอสโวยวาย", "ตอนบอสกางแขนบ่น เข้าไปซัดได้เต็มๆ"]]
+
+# ---------------------------------------------------------------- state
+var mode := "title"
+var paused := false
+var G := 0
+var P: Ent = null
+var foes: Array = []
+var balls: Array = []
+var items: Array = []
+var fx: Array = []
+var haz: Array = []
+var props: Array = []
+var spawnQ: Array = []
+var cam := 0.0
+var lock = null
+var wi := 0
+var meter := 0.0
+var score := 0
+var shake := 0.0
+var hitstop := 0
+var banner := 0
+var go := 0
+var mt := 0
+var si := 0
+var ss := 0
+var lastFoe = null
+var lastT := 0
+var intro = null
+var comboN := 0
+var comboG := -999
+var chant := 0
+var menuI := 0
+var muted := false
+var pauseI := 0
+var swell := 0.0
+var SAVE := {cleared = [0, 0, 0, 0], best = 0, name = "ออยนิว", kit = 0}
+
+var keys := {}
+var pressed := {}
+var acc := 0.0
+
+# assets
+var META := {}
+var TUM := {}
+var KITTEX := {}
+var B1 := {}
+var FS := {}
+var OIMG := {}
+var ZT := []
+var FB: Font
+var FX: Font
+var FM: Font
+var SFX := {}
+var beeps := {}
+var players: Array = []
+var pidx := 0
+var crowdP: AudioStreamPlayer
+var crowdV := 0.0
+var sb := StyleBoxFlat.new()
+var sbs := StyleBoxFlat.new()
+var le: LineEdit
+
+# drawing state
+var T := Transform2D.IDENTITY
+var ga := 1.0
+
+# autotest
+var autotest := false
+var shots := false
+var shot_dir := ""
+var test_log := []
+var stage_frames := 0
+var last_shot := 0
+
+func _snap(nm: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(shot_dir + "/" + nm + ".png")
+
+# ---------------------------------------------------------------- utils
+func clampf2(v: float, a: float, b: float) -> float:
+	return a if v < a else (b if v > b else v)
+
+func rnd(a: float, b: float) -> float:
+	return a + randf() * (b - a)
+
+func pick(a: Array):
+	return a[randi() % a.size()]
+
+func hashf(i: float) -> float:
+	var s := sin(i * 12.9898) * 43758.5453
+	return s - floor(s)
+
+func fl(v: float) -> int:
+	return int(floor(v))
+
+func sg1(v: float) -> float:
+	return -1.0 if v < 0 else 1.0
+
+func fmt(n) -> String:
+	var s := str(int(n))
+	var neg := s.begins_with("-")
+	if neg:
+		s = s.substr(1)
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if neg else "") + s + out
+
+func setst(e: Ent, s: String) -> void:
+	e.state = s
+	e.t = 0
+	e.hs = {}
+
+# ---------------------------------------------------------------- setup
+func _ready() -> void:
+	randomize()
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var ua := OS.get_cmdline_user_args()
+	autotest = ua.has("--autotest")
+	shots = ua.has("--shots")
+	if shots:
+		shot_dir = ProjectSettings.globalize_path("user://shots")
+		DirAccess.make_dir_recursive_absolute(shot_dir)
+	META = JSON.parse_string(FileAccess.get_file_as_string("res://assets/meta.json"))
+	for k in META.tum.base:
+		TUM[k] = load("res://assets/tum/%s.png" % k)
+	for k in META.boss1.base:
+		B1[k] = load("res://assets/boss1/%s.png" % k)
+	for key in META.foes:
+		FS[key] = {}
+		for fr in META.foes[key].base:
+			FS[key][fr] = load("res://assets/foes/%s/%s.png" % [key, fr])
+	for k in OBJ:
+		OIMG[k] = load("res://assets/props/%s.png" % k)
+	for zs in ZONEDEF:
+		var arr := []
+		for z in zs:
+			arr.append({tex = load("res://assets/stages/%s.jpg" % z[0]), from = z[1], split = z[2], name = z[3]})
+		ZT.append(arr)
+	FB = load("res://assets/fonts/Kanit-Bold.ttf")
+	FX = load("res://assets/fonts/Kanit-ExtraBold.ttf")
+	FM = load("res://assets/fonts/Kanit-Medium.ttf")
+	for n in ["punch1", "punch2", "punch3", "punch_l1", "punch_l2", "block", "heavy1", "heavy2", "whoosh1", "whoosh2",
+			"grunt_a", "grunt_b", "grunt_c", "grunt_boss", "ko_a", "ko_b", "ko_boss", "hurt_p", "hurt_p2", "whistle", "crowd"]:
+		SFX[n] = load("res://assets/sfx/%s.wav" % n)
+	for i in 24:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		players.append(p)
+	crowdP = AudioStreamPlayer.new()
+	crowdP.stream = SFX.crowd
+	crowdP.volume_db = -80
+	add_child(crowdP)
+	crowdP.finished.connect(func(): crowdP.play())
+	crowdP.play()
+	sbs.draw_center = false
+	sbs.anti_aliasing = true
+	sb.anti_aliasing = true
+	load_game()
+	_make_name_box()
+	if autotest:
+		SAVE.kit = 5
+		test_log.append("autotest start")
+
+func _make_name_box() -> void:
+	le = LineEdit.new()
+	le.position = Vector2(72, 304)
+	le.size = Vector2(330, 44)
+	le.max_length = 12
+	le.placeholder_text = "พิมพ์ชื่อตัวเอก"
+	le.add_theme_font_override("font", FB)
+	le.add_theme_font_size_override("font_size", 22)
+	le.visible = false
+	le.text_changed.connect(func(tx: String):
+		SAVE.name = tx.strip_edges().left(12)
+		save_game())
+	le.text_submitted.connect(func(_tx): le.release_focus())
+	add_child(le)
+
+func load_game() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(SAVE_PATH) == OK:
+		SAVE.cleared = cf.get_value("save", "cleared", [0, 0, 0, 0])
+		SAVE.best = cf.get_value("save", "best", 0)
+		SAVE.name = cf.get_value("save", "name", "ออยนิว")
+		SAVE.kit = cf.get_value("save", "kit", 0)
+	while SAVE.cleared.size() < 4:
+		SAVE.cleared.append(0)
+	if SAVE.name == "ตั้ม":
+		SAVE.name = "ออยนิว"
+
+func save_game() -> void:
+	if autotest:
+		return
+	var cf := ConfigFile.new()
+	for k in SAVE:
+		cf.set_value("save", k, SAVE[k])
+	cf.save(SAVE_PATH)
+
+func kit_tex(k: String) -> Texture2D:
+	var ki: int = int(SAVE.kit)
+	if ki <= 0:
+		return TUM[k]
+	if not KITTEX.has(ki):
+		var d := {}
+		for fr in TUM:
+			d[fr] = load("res://assets/kits/%d/%s.png" % [ki, fr])
+		KITTEX[ki] = d
+	return KITTEX[ki][k]
+
+# ---------------------------------------------------------------- audio
+func play(st: AudioStream, vol := 1.0, pitch := 1.0) -> void:
+	if muted or st == null:
+		return
+	var best: AudioStreamPlayer = null
+	for p in players:
+		if not p.playing:
+			best = p
+			break
+	if best == null:
+		best = players[pidx]
+		pidx = (pidx + 1) % players.size()
+	best.stream = st
+	best.volume_db = linear_to_db(maxf(vol, 0.0001))
+	best.pitch_scale = pitch
+	best.play()
+
+func punch(v := 1.0) -> void:
+	if v >= .9:
+		play(SFX[pick(["punch1", "punch2", "punch3"])], v, rnd(.95, 1.06))
+	elif v >= .6:
+		play(SFX[pick(["punch_l1", "punch_l2"])], v / .75, rnd(.95, 1.06))
+	else:
+		play(SFX.block, v / .5)
+
+func heavy(v := 1.0) -> void:
+	play(SFX[pick(["heavy1", "heavy2"])], v, rnd(.96, 1.04))
+
+func whoosh(v := 1.0) -> void:
+	play(SFX[pick(["whoosh1", "whoosh2"])], v, rnd(.94, 1.08))
+
+func thud(v := 1.0) -> void:
+	if v >= 1.2:
+		heavy(v / 1.25)
+	else:
+		punch(v)
+
+func whistle() -> void:
+	play(SFX.whistle)
+
+func grunt_hit(t: Ent, kd: bool) -> void:
+	var boss: bool = t.f.get("boss", 0) == 1
+	if t == P:
+		play(SFX.hurt_p2 if kd else SFX.hurt_p, 1.0, rnd(.97, 1.04))
+	elif t.hp <= 0:
+		if boss:
+			play(SFX.ko_boss)
+		else:
+			play(SFX[pick(["ko_a", "ko_b"])], 1.0, rnd(.95, 1.15))
+	elif randf() < (.9 if kd else .45):
+		if boss:
+			play(SFX.grunt_boss, 1.0, rnd(.96, 1.04))
+		else:
+			play(SFX[pick(["grunt_a", "grunt_b", "grunt_c"])], 1.0, rnd(.97, 1.2))
+
+func snd(f: float, d := .08, type := "square", v := .04) -> void:
+	if muted:
+		return
+	var key := "%s|%s|%s|%s" % [f, d, type, v]
+	if not beeps.has(key):
+		beeps[key] = _mkbeep(f, d, type, v)
+	play(beeps[key])
+
+func _mkbeep(f: float, d: float, type: String, v: float) -> AudioStreamWAV:
+	var sr := 22050
+	var n := int((d + .02) * sr)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var f1 := maxf(30.0, f * .5)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / sr
+		var u := minf(t / d, 1.0)
+		ph += f * pow(f1 / f, u) / sr
+		ph -= floor(ph)
+		var s := 0.0
+		match type:
+			"sine": s = sin(TAU * ph)
+			"square": s = 1.0 if ph < .5 else -1.0
+			"sawtooth": s = 2.0 * ph - 1.0
+			_: s = 1.0 - 4.0 * absf(ph - .5)
+		var g := v * pow(.0001 / v, u) if t < d else 0.0
+		data.encode_s16(i * 2, int(clampf(s * g * 2.0, -1.0, 1.0) * 32767))
+	var st := AudioStreamWAV.new()
+	st.format = AudioStreamWAV.FORMAT_16_BITS
+	st.mix_rate = sr
+	st.stereo = false
+	st.data = data
+	return st
+
+func crowdTick() -> void:
+	swell *= .985
+	var on := mode == "play" and not paused and not muted
+	var tg := (.035 + minf(.1, swell) + .012 * sin(G * .02)) if on else 0.0
+	crowdV += (tg - crowdV) * .23
+	crowdP.volume_db = linear_to_db(maxf(crowdV * .6, 0.00001))
+
+# ---------------------------------------------------------------- input
+const KM := {KEY_LEFT: "l", KEY_A: "l", KEY_RIGHT: "r", KEY_D: "r", KEY_UP: "u", KEY_W: "u", KEY_DOWN: "d", KEY_S: "d",
+	KEY_J: "a", KEY_K: "k", KEY_SPACE: "j", KEY_L: "s", KEY_I: "g", KEY_U: "g", KEY_ENTER: "e", KEY_KP_ENTER: "e", KEY_P: "p", KEY_ESCAPE: "p"}
+const JB := {JOY_BUTTON_A: "a", JOY_BUTTON_B: "k", JOY_BUTTON_X: "g", JOY_BUTTON_Y: "s", JOY_BUTTON_RIGHT_SHOULDER: "j",
+	JOY_BUTTON_LEFT_SHOULDER: "g", JOY_BUTTON_START: "p", JOY_BUTTON_DPAD_LEFT: "l", JOY_BUTTON_DPAD_RIGHT: "r",
+	JOY_BUTTON_DPAD_UP: "u", JOY_BUTTON_DPAD_DOWN: "d"}
+
+func kdn(k: String) -> void:
+	if not keys.get(k, false):
+		pressed[k] = true
+	keys[k] = true
+
+func kup(k: String) -> void:
+	keys[k] = false
+
+func _input(ev: InputEvent) -> void:
+	if ev is InputEventKey:
+		var code: int = ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode
+		if not ev.pressed:
+			if KM.has(code):
+				kup(KM[code])
+			return
+		if ev.echo:
+			return
+		if le.visible and le.has_focus():
+			if code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_ESCAPE:
+				le.release_focus()
+				get_viewport().set_input_as_handled()
+			return
+		if code == KEY_F11:
+			var fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if fs else DisplayServer.WINDOW_MODE_FULLSCREEN)
+			return
+		if KM.has(code):
+			kdn(KM[code])
+	elif ev is InputEventJoypadButton:
+		if JB.has(ev.button_index):
+			if ev.pressed:
+				kdn(JB[ev.button_index])
+				if ev.button_index == JOY_BUTTON_A:
+					pressed["e"] = true
+			else:
+				kup(JB[ev.button_index])
+	elif ev is InputEventJoypadMotion:
+		if ev.axis == JOY_AXIS_LEFT_X:
+			_axis("l", "r", ev.axis_value)
+		elif ev.axis == JOY_AXIS_LEFT_Y:
+			_axis("u", "d", ev.axis_value)
+	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		var m := get_local_mouse_position()
+		if le.visible and Rect2(le.position, le.size).has_point(m):
+			return
+		if le.has_focus():
+			le.release_focus()
+		pointer(m.x, m.y)
+
+func _axis(neg: String, pos: String, v: float) -> void:
+	if v < -.45:
+		if not keys.get(neg, false): kdn(neg)
+		if keys.get(pos, false): kup(pos)
+	elif v > .45:
+		if not keys.get(pos, false): kdn(pos)
+		if keys.get(neg, false): kup(neg)
+	else:
+		if keys.get(neg, false): kup(neg)
+		if keys.get(pos, false): kup(pos)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		for k in keys:
+			keys[k] = false
+
+func pointer(x: float, y: float) -> void:
+	if mode == "title":
+		var i := fl((y - 176) / 56.0)
+		if x >= 70 and x <= 470 and i >= 0 and i < 5 and y - 176 - i * 56 <= 46:
+			menuI = i
+			menuAct(i)
+		return
+	if mode == "cust":
+		var n := KITS.size()
+		if Rect2(70, 462, 180, 46).has_point(Vector2(x, y)):
+			closeCust()
+			return
+		for i in n:
+			if _swatch_rect(i).has_point(Vector2(x, y)):
+				SAVE.kit = i
+				save_game()
+				snd(520, .04, "triangle", .03)
+				return
+		SAVE.kit = (int(SAVE.kit) + (n - 1 if x < W / 2.0 else 1)) % n
+		save_game()
+		return
+	if mode == "stages":
+		if y >= 130 and y <= 400:
+			var i := fl((x - (W / 2.0 - 430)) / 215.0)
+			if i >= 0 and i < CH_N:
+				if i == ss:
+					startGame()
+				else:
+					ss = i
+		elif y >= 470:
+			mode = "title"
+		return
+	if mode == "help":
+		mode = "title"
+		return
+	if mode == "play" and paused:
+		var i := fl((y - (H / 2.0 - 40)) / 56.0)
+		if x > W / 2.0 - 160 and x < W / 2.0 + 160 and i >= 0 and i < 3:
+			pauseAct(i)
+		return
+	pressed["e"] = true
+
+# ---------------------------------------------------------------- game flow
+func startGame() -> void:
+	score = 0
+	meter = 0
+	var h := HERO.duplicate()
+	h.name = SAVE.name if SAVE.name != "" else "ออยนิว"
+	var K: Dictionary = KITS[int(SAVE.kit)]
+	if K.sh != "":
+		h.shirt = K.sh
+		h.num = "#ffffff" if K.so == K.sh else K.so
+		h.pos = "แฟน" + K.n
+	P = Ent.new()
+	P.h = h
+	P.hp = h.hp
+	P.mx_hp = h.hp
+	startStage(ss)
+
+func stage_len(i: int) -> float:
+	var w: Array = STAGES[i].waves
+	return w[w.size() - 1][0] + 480.0
+
+func startStage(i: int) -> void:
+	si = i
+	foes = []
+	intro = null
+	haz = []
+	chant = 0
+	props = mkProps(i)
+	balls = []
+	items = []
+	fx = []
+	cam = 0
+	lock = null
+	wi = 0
+	spawnQ = []
+	go = 0
+	lastFoe = null
+	P.x = 120
+	P.y = 440
+	P.z = 0
+	P.vx = 0
+	P.vz = 0
+	P.face = 1
+	P.inv = 60
+	P.carry = null
+	P.stun = 0
+	setst(P, "idle")
+	banner = 170
+	mode = "play"
+	paused = false
+	stage_frames = 0
+	if autotest:
+		test_log.append("stage %d start" % (i + 1))
+
+func mkFoe(k: String, x: float, y: float) -> Ent:
+	var f: Dictionary = FOES[k]
+	var S: Dictionary = STAGES[si]
+	var m := 1 + si * .12
+	var e := Ent.new()
+	e.x = x
+	e.y = y
+	e.f = f
+	e.k = k
+	e.hp = round(f.hp * m)
+	e.mx_hp = e.hp
+	e.nm = S.boss if k == "B" else (S.get("mini", "") if k == "M" else f.name)
+	e.dmg = f.dmg * (1 + si * .08)
+	e.cd = rnd(30, 80)
+	e.oy = rnd(-14, 14)
+	e.sc = f.sc
+	e.face = 1 if x < P.x else -1
+	return e
+
+func queue(s: String) -> void:
+	var L: float = lock
+	for i in s.length():
+		var side := 1 if i % 2 else -1
+		spawnQ.append({k = s[i], d = i * 30 + 10, x = L + W + 50 if side > 0 else L - 50, y = rnd(TOP + 12, BOT - 12)})
+
+func is_boss(e) -> bool:
+	return e is Ent and e.f.get("boss", 0) == 1
+
+func strike(a: Ent, ts: Array, reach: float, dmg: float, kd: bool, yr := 26.0) -> void:
+	for t in ts:
+		if a.hs.has(t):
+			continue
+		var dx: float = (t.x - a.x) * a.face
+		if dx < -12 or dx > reach:
+			continue
+		if absf(t.y - a.y) > yr:
+			continue
+		if absf(t.z - a.z) > 60:
+			continue
+		if hit(a, t, dmg, kd, a.face * (5 if kd else 3)):
+			a.hs[t] = true
+
+func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
+	if t.inv > 0 or t.state == "dead":
+		return false
+	if t.state == "down" and t.z <= 0 and t.vz <= 0 and t.t > 6:
+		return false
+	if t == P and P.state == "parry":
+		var perfect := P.t <= 10
+		P.vx = sign(kb) * 2
+		if perfect:
+			P.pp = true
+			P.t = 0
+			P.pcd = 0
+			P.inv = 12
+			hitstop = 9
+			shake = maxf(shake, 5)
+			meter = minf(100, meter + 14)
+			swell += .06
+			fx.append({k = "ring", x = P.x, y = P.y, t = 0, s = .5, col = "#bfe9ff"})
+			fx.append({k = "txt", s = "ปัด!!", x = P.x, y = P.y, z = 150.0, t = 0})
+			snd(1250, .12, "square", .05)
+			snd(620, .18, "triangle", .05)
+			if a is Ent and a != P and a.f.size() > 0 and absf(a.x - P.x) < 160 and a.state != "down":
+				setst(a, "hurt")
+				a.t = -24 if is_boss(a) else -40
+				a.vx = -sign(kb) * 4
+				a.hf = 8
+				fx.append({k = "txt", s = "เสียหลัก!", x = a.x, y = a.y, z = 140.0, t = 0})
+			return true
+		dmg = round(dmg * .3)
+		P.hp = maxf(1, P.hp - dmg)
+		P.hf = 4
+		thud(.5)
+		fx.append({k = "txt", s = "กัน", x = P.x, y = P.y, z = 140.0, t = 0})
+		return true
+	dmg = round(dmg)
+	t.hp = maxf(0, t.hp - dmg)
+	t.hf = 6
+	if t == P and P.carry != null:
+		dropObj()
+	fx.append({k = "hit", x = t.x - sign(kb) * 12, y = t.y, z = t.z + 62 * t.sc, t = 0})
+	if a == P:
+		meter = minf(100, meter + 6)
+		score += int(dmg * 10)
+		lastFoe = t
+		lastT = 160
+		comboN = comboN + 1 if G - comboG < 75 else 1
+		comboG = G
+		if comboN >= 5:
+			swell += .015
+	t.face = -1 if kb > 0 else 1
+	grunt_hit(t, kd)
+	if t.hp <= 0 or kd:
+		setst(t, "down")
+		t.vz = 6.5
+		t.vx = kb * 1.2
+		shake = maxf(shake, 7)
+		hitstop = 5
+		thud(1.25)
+		if a == P:
+			swell += .1 if t.hp <= 0 else .05
+		elif t == P:
+			swell += .04
+	else:
+		setst(t, "hurt")
+		t.vx = kb
+		shake = maxf(shake, 3)
+		hitstop = 3
+		thud(.75)
+	return true
+
+func die(e: Ent) -> void:
+	score += 3000 if is_boss(e) else 300
+	if is_boss(e) or randf() < .22:
+		items.append({x = e.x, y = clampf(e.y, TOP + 6, BOT), t = 0})
+	if is_boss(e):
+		swell += .25
+		snd(70, .6, "sawtooth", .07)
+		for i in 46:
+			fx.append({k = "cf", x = e.x, y = e.y, z = 80.0, vx = rnd(-5, 5), vz = rnd(4, 11), col = pick(["#ffd23f", "#ffffff", "#ff5468", "#3dfcff"]), t = 0})
+
+func fall(e: Ent) -> void:
+	if e.z > 0 or e.vz > 0:
+		e.z += e.vz
+		e.vz -= .6
+		e.x += e.vx
+		if e.z <= 0:
+			e.z = 0
+			e.vz = 0
+			e.vx = 0
+			shake = maxf(shake, 3)
+
+func busy() -> int:
+	var n := 0
+	for e in foes:
+		if e.state == "atk" or e.state == "dash":
+			n += 1
+	return n
+
+# ---------------------------------------------------------------- player
+func upPlayer() -> void:
+	var p := P
+	var h := p.h
+	p.t += 1
+	p.la += 1
+	if p.inv > 0: p.inv -= 1
+	if p.cd > 0: p.cd -= 1
+	if p.pcd > 0: p.pcd -= 1
+	if p.hf > 0: p.hf -= 1
+	if p.stun > 0:
+		p.stun -= 1
+		if p.state == "idle" or p.state == "walk":
+			p.state = "idle"
+			return
+	var mx := (1 if keys.get("r", false) else 0) - (1 if keys.get("l", false) else 0)
+	var my := (1 if keys.get("d", false) else 0) - (1 if keys.get("u", false) else 0)
+	var pr := func(k): return pressed.get(k, false)
+	match p.state:
+		"idle", "walk":
+			if mx != 0:
+				p.face = mx
+			p.x += mx * h.spd
+			p.y += my * h.spd * .7
+			p.state = "walk" if (mx != 0 or my != 0) else "idle"
+			if pr.call("g") and p.pcd <= 0 and p.carry == null:
+				setst(p, "parry")
+				p.pcd = 26
+				snd(700, .04, "triangle", .03)
+			elif p.carry != null and (pr.call("a") or pr.call("k")):
+				setst(p, "throw")
+			elif pr.call("a") and tryPick(p):
+				pass
+			elif pr.call("a"):
+				p.combo = (p.combo + 1) % 3 if p.la < 26 else 0
+				p.la = 0
+				setst(p, "atk")
+				whoosh(.8)
+			elif pr.call("k") and p.cd <= 0:
+				setst(p, "kick")
+				p.cd = 28
+			elif pr.call("j") and p.carry == null:
+				setst(p, "jump")
+				p.vz = 10
+				p.jx = mx * h.spd * 1.1
+				p.jk = false
+				snd(440, .1, "triangle", .03)
+			elif pr.call("s") and meter >= 100 and p.carry == null:
+				meter = 0
+				setst(p, "sp")
+				p.inv = 50
+				snd(180, .5, "sawtooth", .05)
+		"atk":
+			var fin := p.combo == 2
+			if p.t >= 5 and p.t <= 9:
+				strikeP(p, h.reach + (8 if fin else 0), h.dmg * (1.6 if fin else 1.0), fin)
+			if pr.call("g") and p.t >= 6 and p.pcd <= 0:
+				setst(p, "parry")
+				p.pcd = 26
+			elif p.t >= (20 if fin else 14):
+				setst(p, "idle")
+		"parry":
+			p.x += p.vx
+			p.vx *= .8
+			if p.t >= (8 if p.pp else 22):
+				p.pp = false
+				setst(p, "idle")
+		"throw":
+			if p.t == 6:
+				throwObj(p)
+			if p.t >= 18:
+				setst(p, "idle")
+		"kick":
+			if p.t == 5:
+				whoosh(1.1)
+			if p.t >= 7 and p.t <= 11:
+				strikeP(p, h.reach + 26, h.dmg * 1.5, true)
+			if p.t >= 22:
+				setst(p, "idle")
+		"jump":
+			p.z += p.vz
+			p.vz -= .6
+			p.x += p.jx
+			p.jx += (mx * h.spd * 1.1 - p.jx) * .12
+			p.y += my * h.spd * .35
+			if (pr.call("a") or pr.call("k")) and not p.jk:
+				p.jk = true
+				p.hs = {}
+				whoosh(1.1)
+			if p.jk:
+				strikeP(p, h.reach, h.dmg * 1.5, true)
+			if p.z <= 0:
+				p.z = 0
+				setst(p, "idle")
+		"sp":
+			if p.t == 16:
+				fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = 1.0, col = "#ffd23f"})
+				shake = 14
+				for e in foes.duplicate():
+					if absf(e.x - p.x) < 180 and absf(e.y - p.y) < 70:
+						hit(p, e, 28, true, sg1(e.x - p.x) * 6)
+			if p.t >= 44:
+				setst(p, "idle")
+		"hurt":
+			p.x += p.vx
+			p.vx *= .85
+			if p.t >= 16:
+				setst(p, "idle")
+		"down":
+			fall(p)
+			if p.z == 0 and p.t > 65:
+				if p.hp <= 0:
+					mode = "over"
+					mt = 0
+					snd(150, .8, "triangle", .06)
+				else:
+					setst(p, "idle")
+					p.inv = 70
+	p.y = clampf(p.y, TOP, BOT)
+	p.x = clampf(p.x, maxf(24, cam + 24), minf(stage_len(si) - 24, cam + W - 24))
+
+# ---------------------------------------------------------------- foes
+func _boss_special(e: Ent, adx: float, ady: float) -> bool:
+	if si == 1 and adx > 90:
+		setst(e, "slam")
+		return true
+	if si == 2:
+		setst(e, "call")
+		return true
+	if si == 3:
+		setst(e, "curl" if (adx > 170 and ady < 60) else "chill")
+		return true
+	return false
+
+func upFoe(e: Ent) -> void:
+	var f := e.f
+	e.t += 1
+	if e.inv > 0: e.inv -= 1
+	if e.cd > 0: e.cd -= 1
+	if e.hf > 0: e.hf -= 1
+	if e.rage > 0: e.rage -= 1
+	if e.k == "B" and si == 2 and not e.called and e.hp > 0 and e.hp < e.mx_hp * .5 and lock != null:
+		e.called = true
+		queue("gs")
+		fx.append({k = "txt", s = "ลูกทีมมาช่วยบอส!", x = e.x, y = e.y, z = 150.0, t = 0})
+	var pdx := P.x - e.x
+	var pdy := P.y - e.y
+	var adx := absf(pdx)
+	var ady := absf(pdy)
+	var pdown := P.hp <= 0
+	var boss := is_boss(e)
+	match e.state:
+		"idle", "walk":
+			if pdown:
+				e.state = "idle"
+			else:
+				e.face = 1 if pdx > 0 else -1
+				if e.k == "B" and si == 0 and e.cd <= 0 and adx < 380 and randf() < .02:
+					setst(e, "flop")
+				elif e.k == "B" and si > 0 and si < 4 and e.cd <= 0 and adx < 440 and randf() < .03 and _boss_special(e, adx, ady):
+					pass
+				elif f.get("dash", 0) and e.cd <= 0 and ady < 16 and adx > 130 and adx < 300 and randf() < .04:
+					setst(e, "dash")
+				elif adx < f.reach + 6 and ady < 14 and e.cd <= 0 and busy() < 2 and P.state != "down":
+					setst(e, "atk")
+				else:
+					var side := -1 if pdx > 0 else 1
+					var tx: float = P.x + side * (f.reach - 6)
+					var ty := P.y + (e.oy if adx > f.reach + 30 else 0.0)
+					var dx := tx - e.x
+					var dy := ty - e.y
+					var d := sqrt(dx * dx + dy * dy * 1.96)
+					var sp: float = f.spd * (1.3 if boss and e.hp < e.mx_hp / 2 else 1.0) * (1.4 if e.rage > 0 else 1.0)
+					if d > 3:
+						e.x += dx / d * sp
+						e.y += dy / d * sp * .75
+						e.state = "walk"
+					else:
+						e.state = "idle"
+		"atk":
+			if e.t >= 12 and e.t <= 15:
+				strike(e, [P], f.reach, e.dmg, false)
+			if boss and e.t == 20:
+				e.hs = {}
+			if boss and e.t >= 24 and e.t <= 27:
+				strike(e, [P], f.reach + 6, e.dmg * 1.2, true)
+			if e.t >= (36 if boss else 28):
+				setst(e, "idle")
+				e.cd = rnd(40, 110) * (.6 if boss else 1.0)
+				if boss and randf() < .35:
+					setst(e, "taunt")
+		"dash":
+			if e.t == 8:
+				snd(200, .2, "sawtooth", .03)
+			if e.t >= 8:
+				e.x += e.face * 7 * maxf(0, 1 - (e.t - 8) / 30.0)
+				strike(e, [P], 40, e.dmg, true)
+			if e.t >= 40:
+				setst(e, "idle")
+				e.cd = rnd(90, 160)
+				if boss and randf() < .5:
+					setst(e, "taunt")
+		"taunt":
+			if e.t >= 70:
+				setst(e, "idle")
+				e.cd = 20
+		"slam":
+			if e.t == 1:
+				e.landed = 0
+			if e.t == 14:
+				e.vz = 11
+				e.jx = clampf((P.x - e.x) / 36.0, -7, 7)
+				e.jy = clampf((P.y - e.y) / 36.0, -3, 3)
+				snd(300, .2, "triangle", .04)
+			if e.t > 14 and not e.landed:
+				e.z += e.vz
+				e.vz -= .6
+				e.x += e.jx
+				e.y += e.jy
+				if e.z <= 0:
+					e.z = 0
+					e.landed = e.t
+					shake = 13
+					snd(60, .5, "sawtooth", .08)
+					fx.append({k = "ring", x = e.x, y = e.y, t = 0, s = 1.2, col = "#ffd23f"})
+					if P.hp > 0 and absf(P.x - e.x) < 125 and absf(P.y - e.y) < 52 and P.z < 25:
+						hit(e, P, e.dmg * 1.3, true, sg1(P.x - e.x) * 6)
+			if e.landed and e.t > e.landed + 22:
+				e.landed = 0
+				setst(e, "idle")
+				e.cd = rnd(110, 170)
+		"flop":
+			if e.t == 1:
+				snd(300, .3, "sawtooth", .03)
+			if e.t == 38:
+				whistle()
+				swell += .08
+			if e.t == 50:
+				var gs := []
+				for o in foes:
+					if o != e and o.hp > 0 and o.state != "down" and o.state != "dead":
+						gs.append(o)
+				for o in gs:
+					o.face = 1 if P.x > o.x else -1
+					balls.append(mkball(o, o.x + o.face * 20, o.y, 22, o.face * 8, 9, true, true))
+				if gs.is_empty():
+					e.pk = true
+					e.face = 1 if P.x > e.x else -1
+			if e.pk and e.t == 74:
+				balls.append(mkball(e, e.x + e.face * 24, e.y, 22, e.face * 10, e.dmg * 1.2, true, false))
+				snd(320, .12, "square", .05)
+			if e.t >= (90 if e.pk else 80):
+				e.pk = false
+				setst(e, "idle")
+				e.cd = rnd(140, 200)
+		"call":
+			if e.t == 1:
+				snd(500, .3, "square", .04)
+			if e.t == 18 or e.t == 30 or e.t == 42:
+				var n := e.t == 18
+				haz.append({x = P.x + (0.0 if n else rnd(-70, 70)), y = clampf(P.y + (0.0 if n else rnd(-25, 25)), TOP, BOT), t = 0, src = e, done = false})
+			if e.t >= 62:
+				setst(e, "idle")
+				e.cd = rnd(140, 200)
+		"curl":
+			if e.t == 18:
+				balls.append(mkball(e, e.x + e.face * 24, e.y, 26, e.face * 6.5, e.dmg * 1.1, true, true))
+				snd(320, .12, "square", .05)
+			if e.t >= 34:
+				setst(e, "idle")
+				e.cd = rnd(80, 130)
+		"chill":
+			if e.t == 30:
+				fx.append({k = "ring", x = e.x, y = e.y, t = 0, s = 1.6, col = "#bfe9ff"})
+				snd(900, .4, "sine", .04)
+				if P.hp > 0 and Vector2(P.x - e.x, (P.y - e.y) * 2).length() < 290 and P.inv <= 0:
+					P.stun = 75
+					fx.append({k = "txt", s = "มึน!", x = P.x, y = P.y, z = 150.0, t = 0})
+			if e.t >= 62:
+				setst(e, "idle")
+				e.cd = rnd(150, 210)
+		"hurt":
+			e.x += e.vx
+			e.vx *= .85
+			if e.z > 0 or e.vz > 0:
+				fall(e)
+			if e.t >= (10 if boss else 18) and e.z <= 0:
+				setst(e, "idle")
+		"down":
+			fall(e)
+			if e.z == 0 and e.t > 18 and e.hp <= 0:
+				setst(e, "dead")
+				die(e)
+			elif e.z == 0 and e.t > 60 and e.hp > 0:
+				setst(e, "idle")
+				e.inv = 40
+				e.cd = 40
+		"dead":
+			if e.t > 48:
+				e.gone = true
+	e.y = clampf(e.y, TOP, BOT)
+
+func mkball(src: Ent, x: float, y: float, z: float, vx: float, dmg: float, kd: bool, curve: bool) -> Dictionary:
+	return {src = src, x = x, y = y, z = z, vx = vx, dmg = dmg, kd = kd, curve = curve, life = 130 if curve else 120, r = 0.0, done = false}
+
+func upBalls() -> void:
+	for b in balls:
+		b.life -= 1
+		b.x += b.vx
+		b.r += b.vx * .06
+		if b.curve:
+			b.y += clampf(P.y - b.y, -1.3, 1.3)
+		if not b.done and absf(P.x - b.x) < 22 and absf(P.y - b.y) < 20 and P.z < 70 and P.hp > 0:
+			if hit(b.src, P, b.dmg, b.kd, sign(b.vx) * 4):
+				b.done = true
+		if b.life <= 0 or b.x < cam - 80 or b.x > cam + W + 80:
+			b.done = true
+	balls = balls.filter(func(b): return not b.done)
+
+func upItems() -> void:
+	for it in items:
+		it.t += 1
+		if absf(P.x - it.x) < 30 and absf(P.y - it.y) < 20 and P.hp > 0 and P.z < 20:
+			it.done = true
+			P.hp = minf(P.mx_hp, P.hp + 35)
+			snd(880, .15, "triangle", .05)
+			fx.append({k = "txt", x = it.x, y = it.y, z = 60.0, s = "+35", t = 0})
+	items = items.filter(func(i): return not i.get("done", false))
+
+func sep() -> void:
+	for i in foes.size():
+		for j in range(i + 1, foes.size()):
+			var a: Ent = foes[i]
+			var b: Ent = foes[j]
+			var dx := b.x - a.x
+			var dy := b.y - a.y
+			if absf(dx) < 28 and absf(dy) < 12:
+				var s := 1.0 if dx >= 0 else -1.0
+				a.x -= s * .8
+				b.x += s * .8
+
+func upHaz() -> void:
+	for h in haz:
+		h.t += 1
+		if h.t == 56:
+			h.done = true
+			shake = maxf(shake, 11)
+			snd(70, .45, "sawtooth", .08)
+			fx.append({k = "ring", x = h.x, y = h.y, t = 0, s = .75, col = "#ffd23f"})
+			var tl := [P]
+			tl.append_array(foes)
+			for t in tl:
+				if t == h.src or t.hp <= 0:
+					continue
+				if absf(t.x - h.x) < 58 and absf(t.y - h.y) < 30 and t.z < 40:
+					hit(h.src, t, 18 if t == P else 30, true, sg1(t.x - h.x) * 5)
+	haz = haz.filter(func(h): return not h.done)
+
+func stepStage() -> void:
+	var S: Dictionary = STAGES[si]
+	var L := stage_len(si)
+	upHaz()
+	if chant > 0:
+		chant -= 1
+	if si == 1 and lock != null and foes.size() > 1 and G % 1200 == 600:
+		chant = 150
+		snd(392, .5, "triangle", .04)
+		for e in foes:
+			e.rage = 420
+	if lock == null and wi < S.waves.size() and P.x >= S.waves[wi][0]:
+		lock = clampf(S.waves[wi][0] - W * .5, 0, L - W)
+		queue(S.waves[wi][1])
+	for q in spawnQ:
+		q.d -= 1
+	while spawnQ.size() > 0 and spawnQ[0].d <= 0:
+		var q: Dictionary = spawnQ.pop_front()
+		var e := mkFoe(q.k, q.x, q.y)
+		foes.append(e)
+		if (q.k == "B" or q.k == "M") and intro == null:
+			intro = {e = e, t = 0, boss = q.k == "B"}
+			whistle()
+			P.inv = maxi(P.inv, 70)
+			for o in foes:
+				o.cd = maxf(o.cd, 70)
+			swell += .12
+	if intro != null:
+		intro.t += 1
+		if intro.t > 110:
+			intro = null
+	if lock != null and spawnQ.is_empty() and foes.is_empty() and P.hp > 0:
+		lock = null
+		wi += 1
+		if wi >= S.waves.size():
+			SAVE.cleared[si] = 1
+			SAVE.best = maxi(int(SAVE.best), score)
+			save_game()
+			mode = "chapter" if si >= CH_END else "clear"
+			mt = 0
+			snd(660, .3, "triangle", .05)
+			get_tree().create_timer(.18).timeout.connect(func(): snd(990, .4, "triangle", .05))
+			if autotest:
+				test_log.append("stage %d clear in %d frames, score %d, hp %d" % [si + 1, stage_frames, score, P.hp])
+		else:
+			go = 170
+	if lock != null:
+		cam += (lock - cam) * .08
+	else:
+		cam = maxf(cam, clampf(P.x - W * .42, 0, L - W))
+
+func fxStep() -> void:
+	for f in fx:
+		f.t += 1
+		if f.k == "cf":
+			f.x += f.vx
+			f.z += f.vz
+			f.vz -= .35
+			if f.z < 0:
+				f.z = 0
+				f.vx *= .6
+				f.vz = 0
+		if f.k == "txt":
+			f.z += .8
+	fx = fx.filter(func(f): return f.t < (90 if f.k == "cf" else (26 if f.k == "ring" else (40 if f.k == "txt" else 10))))
+
+# ---------------------------------------------------------------- props
+func mkProps(i: int) -> Array:
+	var out := []
+	var types := ["bin", "cone", "crate", "chair", "cooler", "board", "bin", "chair", "cone", "crate"]
+	var n := 0
+	var x := 300.0
+	var L := stage_len(i)
+	while x < L - 200:
+		var ty: String = types[(n + i * 3) % types.size()]
+		var o := Ent.new()
+		o.obj = true
+		o.ty = ty
+		o.o = OBJ[ty]
+		o.x = x
+		o.y = TOP + 14 + hashf(i * 7 + n * 3) * (BOT - TOP - 28)
+		o.hp = OBJ[ty].hp
+		o.st = "ground"
+		out.append(o)
+		x += 210 + hashf(i * 9 + n) * 140
+		n += 1
+	return out
+
+func nearObj(p: Ent, carry: bool):
+	var best = null
+	var bd := 1e9
+	for o in props:
+		if o.st != "ground" or o.held:
+			continue
+		if carry and not o.o.carry:
+			continue
+		var dx: float = (o.x - p.x) * p.face
+		var dy: float = absf(o.y - p.y)
+		if dx < -14 or dx > 44 or dy > 20:
+			continue
+		if dx < bd:
+			bd = dx
+			best = o
+	return best
+
+func tryPick(p: Ent) -> bool:
+	var o = nearObj(p, true)
+	if o == null:
+		return false
+	for e in foes:
+		if e.state != "dead" and absf(e.y - p.y) < 26 and (e.x - p.x) * p.face > -12 and (e.x - p.x) * p.face < p.h.reach:
+			return false
+	o.held = true
+	p.carry = o
+	snd(300, .08, "triangle", .04)
+	return true
+
+func dropObj() -> void:
+	var o = P.carry
+	if o == null:
+		return
+	o.held = false
+	o.st = "fly"
+	o.x = P.x
+	o.y = P.y
+	o.z = 60
+	o.vx = -P.face * 2
+	o.vz = 3
+	o.thrown = false
+	P.carry = null
+
+func throwObj(p: Ent) -> void:
+	var o = p.carry
+	if o == null:
+		return
+	p.carry = null
+	o.held = false
+	o.st = "fly"
+	o.x = p.x + p.face * 20
+	o.y = p.y
+	o.z = 100
+	o.vx = p.face * 11
+	o.vz = 2.5
+	o.thrown = true
+	o.hs = {}
+	snd(220, .15, "sawtooth", .04)
+
+func breakObj(o: Ent) -> void:
+	if o.st == "broke":
+		return
+	o.st = "broke"
+	score += 150
+	shake = maxf(shake, 6)
+	snd(140, .2, "square", .06)
+	var cols: Array = OBJC[o.ty]
+	for i in 14:
+		fx.append({k = "cf", x = o.x, y = o.y, z = o.z + 20, vx = rnd(-4, 4), vz = rnd(3, 8), col = pick(cols), t = 0})
+	if randf() < o.o.get("drop", 0.0):
+		items.append({x = o.x, y = o.y, t = 0})
+
+func propHit(a: Ent, reach: float, yr := 26.0) -> void:
+	for o in props:
+		if o.st != "ground" or o.held or a.hs.has(o):
+			continue
+		var dx: float = (o.x - a.x) * a.face
+		if dx < -12 or dx > reach + o.o.w / 2.0 or absf(o.y - a.y) > yr:
+			continue
+		a.hs[o] = true
+		o.hp -= 1
+		o.hf = 6
+		fx.append({k = "hit", x = o.x, y = o.y, z = 30.0, t = 0})
+		if o.hp <= 0:
+			if o.o.carry and o.ty != "bin":
+				o.st = "fly"
+				o.vx = a.face * 7
+				o.vz = 5
+				o.thrown = true
+				o.hs = {}
+				o.hp = 1
+			else:
+				breakObj(o)
+		else:
+			shake = maxf(shake, 3)
+			snd(200, .06, "square", .04)
+
+func strikeP(p: Ent, reach: float, dmg: float, kd: bool, yr := 26.0) -> void:
+	strike(p, foes.duplicate(), reach, dmg, kd, yr)
+	propHit(p, reach, yr)
+
+func upProps() -> void:
+	for o in props:
+		if o.hf > 0:
+			o.hf -= 1
+		if o.st == "fly":
+			o.x += o.vx
+			o.z += o.vz
+			o.vz -= .5
+			if o.thrown:
+				for e in foes.duplicate():
+					if o.hs.has(e) or e.state == "dead":
+						continue
+					if absf(e.x - o.x) < 28 and absf(e.y - o.y) < 24 and o.z < 110:
+						if hit(P, e, o.o.dmg * (1 + si * .05), true, sg1(o.vx) * 6):
+							o.hs[e] = true
+							fx.append({k = "hit", x = e.x, y = e.y, z = 60.0, t = 0})
+				for q in props:
+					if q == o or q.st != "ground" or q.held or q.o.carry:
+						continue
+					if absf(q.x - o.x) < q.o.w and absf(q.y - o.y) < 22:
+						q.hp = 0
+						breakObj(q)
+						o.vx *= .4
+			if o.z <= 0:
+				o.z = 0
+				if o.thrown and (o.ty == "chair" or o.ty == "bin" or absf(o.vx) > 6):
+					breakObj(o)
+				else:
+					o.st = "ground"
+					o.vx = 0
+					o.vz = 0
+					o.thrown = false
+	props = props.filter(func(o): return o.st != "broke" and o.x > -200)
+
+# ---------------------------------------------------------------- menus
+func menuAct(i: int) -> void:
+	snd(660, .06, "triangle", .04)
+	if i == 0:
+		ss = 0
+		startGame()
+	elif i == 1:
+		openCust()
+	elif i == 2:
+		mode = "stages"
+		ss = mini(ss, CH_N - 1)
+	elif i == 3:
+		mode = "help"
+	else:
+		muted = not muted
+		snd(660, .06, "triangle", .04)
+
+func openCust() -> void:
+	mode = "cust"
+	le.text = SAVE.name
+	le.visible = true
+
+func closeCust() -> void:
+	if SAVE.name == "":
+		SAVE.name = "ออยนิว"
+	save_game()
+	le.release_focus()
+	le.visible = false
+	mode = "title"
+
+func stepCust() -> void:
+	var n := KITS.size()
+	if pressed.get("l") or pressed.get("u"):
+		SAVE.kit = (int(SAVE.kit) + n - 1) % n
+		save_game()
+	if pressed.get("r") or pressed.get("d"):
+		SAVE.kit = (int(SAVE.kit) + 1) % n
+		save_game()
+	if pressed.get("e") or pressed.get("a") or pressed.get("p"):
+		closeCust()
+
+func stepTitle() -> void:
+	if pressed.get("u"):
+		menuI = (menuI + 4) % 5
+		snd(440, .03, "triangle", .03)
+	if pressed.get("d"):
+		menuI = (menuI + 1) % 5
+		snd(440, .03, "triangle", .03)
+	if pressed.get("e") or pressed.get("a"):
+		menuAct(menuI)
+
+func stepStages() -> void:
+	if pressed.get("l") or pressed.get("u"):
+		ss = (ss + CH_N - 1) % CH_N
+	if pressed.get("r") or pressed.get("d"):
+		ss = (ss + 1) % CH_N
+	if pressed.get("e") or pressed.get("a"):
+		startGame()
+	elif pressed.get("p") or pressed.get("k"):
+		mode = "title"
+
+func stepHelp() -> void:
+	if pressed.get("e") or pressed.get("a") or pressed.get("p") or pressed.get("k"):
+		mode = "title"
+
+func pauseAct(i: int) -> void:
+	paused = false
+	if i == 1:
+		P.hp = P.mx_hp
+		meter = 0
+		P.carry = null
+		startStage(si)
+	elif i == 2:
+		mode = "title"
+		menuI = 0
+
+# ---------------------------------------------------------------- main loop
+func _process(delta: float) -> void:
+	if autotest:
+		var n := 6 if shots else 40
+		for i in n:
+			_bot()
+			step()
+			if not autotest:
+				break
+		queue_redraw()
+		if shots and G - last_shot >= 240:
+			last_shot = G
+			_snap("%05d_%s_s%d" % [G, mode, si + 1])
+		return
+	acc += minf(.1, delta)
+	var n := 0
+	while acc >= 1.0 / 60 and n < 6:
+		step()
+		acc -= 1.0 / 60
+		n += 1
+	queue_redraw()
+
+func clearPressed() -> void:
+	pressed.clear()
+
+func step() -> void:
+	G += 1
+	if G % 4 == 0:
+		crowdTick()
+	if mode == "play" and pressed.get("p"):
+		paused = not paused
+		pauseI = 0
+		clearPressed()
+		return
+	if paused:
+		if pressed.get("u"):
+			pauseI = (pauseI + 2) % 3
+		if pressed.get("d"):
+			pauseI = (pauseI + 1) % 3
+		if pressed.get("e") or pressed.get("a"):
+			pauseAct(pauseI)
+		clearPressed()
+		return
+	if hitstop > 0:
+		hitstop -= 1
+		return
+	match mode:
+		"title": stepTitle()
+		"stages": stepStages()
+		"help": stepHelp()
+		"cust": stepCust()
+		"play":
+			stage_frames += 1
+			upPlayer()
+			for e in foes.duplicate():
+				upFoe(e)
+			foes = foes.filter(func(e): return not e.gone)
+			sep()
+			upBalls()
+			upProps()
+			upItems()
+			stepStage()
+			if go > 0: go -= 1
+			if banner > 0: banner -= 1
+			if lastT > 0: lastT -= 1
+		_:
+			mt += 1
+			if mode == "clear" and (mt > 220 or ((pressed.get("e") or pressed.get("a")) and mt > 40)):
+				P.hp = minf(P.mx_hp, P.hp + 40)
+				startStage(si + 1)
+			elif mode == "over" and (pressed.get("e") or pressed.get("a")) and mt > 40:
+				score = int(score / 2.0)
+				P.hp = P.mx_hp
+				meter = 50
+				mode = "play"
+				setst(P, "sp")
+				P.z = 0
+				P.vz = 0
+				P.inv = 150
+				P.stun = 0
+				shake = 12
+				swell += .2
+				fx.append({k = "ring", x = P.x, y = P.y, t = 0, s = 1.4, col = "#ffd23f"})
+				fx.append({k = "txt", s = "ฟื้นแล้ว! ลุยต่อ!!", x = P.x, y = P.y, z = 170.0, t = 0})
+				for e in foes:
+					if e.hp > 0:
+						setst(e, "down")
+						e.vz = 6
+						e.vx = sg1(e.x - P.x) * 7
+						e.inv = 0
+				clearPressed()
+			elif mode == "chapter" and (pressed.get("e") or pressed.get("a")) and mt > 90:
+				mode = "title"
+				menuI = 0
+	fxStep()
+	shake *= .85
+	if shake < .3:
+		shake = 0
+	clearPressed()
+
+# ---------------------------------------------------------------- autotest bot
+var bot_phase := 0
+func _bot() -> void:
+	for k in ["l", "r", "u", "d"]:
+		keys[k] = false
+	if shots and bot_phase % 20 == 10 and mode in ["title", "cust", "stages", "help"]:
+		_snap("menu_" + mode)
+	if mode == "title":
+		bot_phase += 1
+		# visit every menu once so their draw code runs, then start
+		if bot_phase == 20: openCust()
+		return
+	if mode == "cust":
+		bot_phase += 1
+		if bot_phase == 40: closeCust(); mode = "stages"
+		return
+	if mode == "stages":
+		bot_phase += 1
+		if bot_phase == 60: mode = "help"
+		return
+	if mode == "help":
+		bot_phase += 1
+		if bot_phase == 80:
+			ss = 0
+			startGame()
+		return
+	if mode == "clear":
+		if mt > 50: pressed["e"] = true
+		return
+	if mode == "over":
+		if mt == 1: test_log.append("game over at stage %d (revive)" % (si + 1))
+		if mt > 50: pressed["e"] = true
+		return
+	if mode == "chapter":
+		if mt > 100:
+			test_log.append("chapter complete, score %d" % score)
+			_finish(true)
+		return
+	if mode != "play":
+		return
+	if stage_frames > 60 * 60 * 6:
+		test_log.append("TIMEOUT in stage %d" % (si + 1))
+		_finish(false)
+		return
+	if P.hp < 40:
+		P.hp = 60  # keep the bot alive; we test flow, not skill
+	if G % 900 == 450 and paused == false and stage_frames < 1000:
+		pressed["p"] = true  # pause and resume once
+	if paused:
+		pressed["p"] = true
+		return
+	var tgt = null
+	var bd := 1e9
+	for e in foes:
+		if e.hp > 0 and e.state != "dead":
+			var d: float = absf(e.x - P.x) + absf(e.y - P.y) * 2
+			if d < bd:
+				bd = d
+				tgt = e
+	if tgt == null:
+		keys["r"] = true
+		return
+	var dx: float = tgt.x - P.x
+	var dy: float = tgt.y - P.y
+	if absf(dy) > 8:
+		keys["d" if dy > 0 else "u"] = true
+	if absf(dx) > 54:
+		keys["r" if dx > 0 else "l"] = true
+	elif sign(dx) != P.face and absf(dx) > 4:
+		keys["r" if dx > 0 else "l"] = true
+	if absf(dx) < 80 and absf(dy) < 14:
+		if G % 7 == 0: pressed["a"] = true
+		if G % 61 == 0: pressed["k"] = true
+		if G % 53 == 0: pressed["g"] = true
+	if G % 233 == 0: pressed["j"] = true
+	if G % 236 == 0: pressed["a"] = true
+	if meter >= 100: pressed["s"] = true
+
+func _finish(ok: bool) -> void:
+	autotest = false
+	foes.clear()
+	props.clear()
+	P = null
+	lastFoe = null
+	intro = null
+	for l in test_log:
+		print("[autotest] ", l)
+	print("[autotest] RESULT ", "OK" if ok else "FAIL")
+	get_tree().quit(0 if ok else 1)
+
+# ---------------------------------------------------------------- draw helpers
+func cc(col) -> Color:
+	var c: Color = col if col is Color else Color(col)
+	c.a *= ga
+	return c
+
+func xf(m: Transform2D) -> void:
+	draw_set_transform_matrix(T * m)
+
+func xr() -> void:
+	draw_set_transform_matrix(T)
+
+func rect(x, y, w, h, col) -> void:
+	draw_rect(Rect2(x, y, w, h), cc(col))
+
+func rr(x, y, w, h, r, col) -> void:
+	sb.bg_color = cc(col)
+	sb.set_corner_radius_all(int(r))
+	draw_style_box(sb, Rect2(x, y, w, h))
+
+func rrs(x, y, w, h, r, col, bw) -> void:
+	sbs.border_color = cc(col)
+	sbs.set_border_width_all(int(bw))
+	sbs.set_corner_radius_all(int(r))
+	draw_style_box(sbs, Rect2(x, y, w, h))
+
+func _ellpts(x: float, y: float, rx: float, ry: float, n := 24) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in n:
+		var a := TAU * i / n
+		pts.append(Vector2(x + cos(a) * rx, y + sin(a) * ry))
+	return pts
+
+func ell(x, y, rx, ry, col) -> void:
+	if rx < .5 or ry < .5:
+		return
+	draw_colored_polygon(_ellpts(x, y, rx, ry), cc(col))
+
+func ells(x, y, rx, ry, col, w) -> void:
+	if rx < .5 or ry < .5:
+		return
+	var pts := _ellpts(x, y, rx, ry, 32)
+	pts.append(pts[0])
+	draw_polyline(pts, cc(col), w, true)
+
+func line(x1, y1, x2, y2, w, col) -> void:
+	draw_line(Vector2(x1, y1), Vector2(x2, y2), cc(col), w, true)
+
+func circ(x, y, r, col) -> void:
+	draw_circle(Vector2(x, y), r, cc(col))
+
+func hgrad(x0: float, x1: float, y0: float, y1: float, ca: Color, cb: Color) -> void:
+	draw_polygon(PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)]),
+		PackedColorArray([cc(ca), cc(cb), cc(cb), cc(ca)]))
+
+func _txt(fnt: Font, s: String, x: float, y: float, size: int, col, align: String, ol: int) -> void:
+	var w := fnt.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var px := x if align == "left" else (x - w if align == "right" else x - w / 2.0)
+	var by := y + (fnt.get_ascent(size) - fnt.get_descent(size)) / 2.0
+	if ol > 0:
+		draw_string_outline(fnt, Vector2(px, by), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, ol, cc("#111111"))
+	draw_string(fnt, Vector2(px, by), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, cc(col))
+
+func text(s, x, y, size, col, align := "center", weight := 700) -> void:
+	var fnt := FM if weight < 700 else (FX if weight >= 800 else FB)
+	_txt(fnt, str(s), x, y, int(size), col, align, 0)
+
+func stext(s, x, y, size, col, align := "center") -> void:
+	_txt(FX, str(s), x, y, int(size), col, align, int(maxf(4, size / 7.0)))
+
+func bar(x, y, w, h, v, col, bg := Color(0, 0, 0, .67)) -> void:
+	rr(x, y, w, h, h / 2.0, bg)
+	if v > 0:
+		rr(x, y, maxf(h, w * v), h, h / 2.0, col)
+
+# ---------------------------------------------------------------- backgrounds
+func drawImgBG(tex: Texture2D, cx: float, split: float, a := 0.0, b := float(W), fade_x0 := -1e9) -> void:
+	# Two-layer parallax with mirrored repeats. With fade_x0 set, alpha ramps 0→1 over [fade_x0, fade_x0+2*ZB]
+	# using per-vertex colours, so the zone crossfade is a smooth gradient.
+	var w := float(tex.get_width())
+	var th := float(tex.get_height())
+	for L in [[0.0, split, .6], [split, float(H), 1.0]]:
+		var y0: float = L[0]
+		var y1: float = L[1]
+		var off: float = cx * L[2]
+		var k0 := fl(off / w)
+		for k in range(k0, k0 + int(ceil(W / w)) + 2):
+			var x := roundf(k * w - off)
+			var ia := maxf(a, x)
+			var ib := minf(b, x + w)
+			if ia >= ib:
+				continue
+			var cuts := [ia]
+			for c in [fade_x0, fade_x0 + 2 * ZB]:
+				if c > ia and c < ib:
+					cuts.append(c)
+			cuts.append(ib)
+			for q in cuts.size() - 1:
+				var xa: float = cuts[q]
+				var xb: float = cuts[q + 1]
+				var ua := (xa - x) / w
+				var ub := (xb - x) / w
+				if k % 2 != 0:
+					ua = 1.0 - ua
+					ub = 1.0 - ub
+				var ca := Color(1, 1, 1, ga * clampf((xa - fade_x0) / (2.0 * ZB), 0, 1))
+				var cb := Color(1, 1, 1, ga * clampf((xb - fade_x0) / (2.0 * ZB), 0, 1))
+				draw_polygon(PackedVector2Array([Vector2(xa, y0), Vector2(xb, y0), Vector2(xb, y1), Vector2(xa, y1)]),
+					PackedColorArray([ca, cb, cb, ca]),
+					PackedVector2Array([Vector2(ua, y0 / th), Vector2(ub, y0 / th), Vector2(ub, y1 / th), Vector2(ua, y1 / th)]), tex)
+
+func drawStageBG(i: int, cx: float) -> void:
+	var Z: Array = ZT[i]
+	var base := 0
+	for k in range(1, Z.size()):
+		if Z[k].from - ZB - cx + 2 * ZB <= 0:
+			base = k
+	drawImgBG(Z[base].tex, cx, Z[base].split)
+	for k in range(base + 1, Z.size()):
+		var x0: float = Z[k].from - ZB - cx
+		if x0 >= W:
+			break
+		drawImgBG(Z[k].tex, cx, Z[k].split, maxf(0, x0), W, x0)
+		var dk := Color(6 / 255.0, 8 / 255.0, 12 / 255.0, 0)
+		var dm := Color(dk, .58)
+		hgrad(x0, x0 + ZB, 0, H, dk, dm)
+		hgrad(x0 + ZB, x0 + 2 * ZB, 0, H, dm, dk)
+
+func drawRain() -> void:
+	var pts := PackedVector2Array()
+	for i in 90:
+		var x := fmod(hashf(i) * W + G * 3, W)
+		var y := fmod(hashf(i + 99) * H + G * 14, H)
+		pts.append(Vector2(x, y))
+		pts.append(Vector2(x - 4, y + 14))
+	draw_multiline(pts, cc(Color(200 / 255.0, 215 / 255.0, 235 / 255.0, .35)), 1.5)
+
+# ---------------------------------------------------------------- sprites
+func tumFrame(e: Ent) -> String:
+	var t := e.t
+	match e.state:
+		"throw": return "throw"
+		"parry": return "c_guard" if e.pp else "block"
+		"walk":
+			if e.carry != null:
+				return ["gwk_1", "gwk_pass"][fl(G / 10.0) % 2]
+			return ["gwk_1", "gwk_pass", "gwk_2", "gwk_pass"][fl(G / 8.0) % 4]
+		"atk":
+			if t < 4: return "c_guard"
+			return ["c_jab", "c_cross", "c_upper"][e.combo]
+		"kick": return "knee" if t < 8 else "kick_ext"
+		"jump": return "jumpkick" if e.jk else "jump"
+		"sp": return "super" if t < 16 else "release"
+		"hurt": return "hurt"
+		"down": return "fall" if (e.z > 0 or t < 14) else ("getup" if t > 50 else "lie")
+		"win": return "win"
+	if e.carry != null:
+		return "block"
+	return "br2" if fl(G / 30.0) % 2 else "c_guard"
+
+func drawSprite(k: String, x: float, y: float, face: float, s: float, flash := false) -> void:
+	var tex := kit_tex(k)
+	var a: float = META.tum.anchor[k]
+	var b: float = META.tum.base[k]
+	xf(Transform2D(0, Vector2(face * s, s), 0, Vector2(roundf(x), roundf(y))))
+	draw_texture(tex, Vector2(-a, -b), cc(Color(1.6, 1.6, 1.6) if flash else Color.WHITE))
+	xr()
+
+func drawTum(e: Ent) -> void:
+	var k := tumFrame(e)
+	ell(e.x, e.y, 26 * maxf(.5, 1 - e.z / 220), 6, Color(0, 0, 0, .3))
+	if e.state == "sp":
+		ell(e.x, e.y - 60, 60, 80, Color(1, 224 / 255.0, 102 / 255.0, .35 + .2 * sin(G * .6)))
+	var lie := -22.0 if k == "lie" else 0.0
+	drawSprite(k, e.x + e.face * lie, e.y - e.z, e.face, 1, e.hf > 0)
+	if e.carry != null:
+		drawObj(e.carry, e.x + e.face * 4, e.y - e.z - 136, true)
+
+func boss1Frame(e: Ent) -> String:
+	var t := e.t
+	match e.state:
+		"walk": return "walk" if fl(G / 12.0) % 2 else "stance"
+		"atk": return "stance" if (t < 10 or (t > 18 and t < 22)) else "run"
+		"dash": return "run" if t < 8 else "slide"
+		"flop": return "dive" if t < 14 else ("lie" if t < 64 else ("run" if e.pk and t >= 66 else "stance"))
+		"taunt": return "taunt"
+		"hurt": return "hurt"
+		"down": return "dive" if (e.z > 0 or t < 10) else "lie"
+		"dead": return "lie"
+	return "stance"
+
+func drawBoss1(e: Ent) -> void:
+	var k := boss1Frame(e)
+	ell(e.x, e.y, 30 * maxf(.5, 1 - e.z / 220), 7, Color(0, 0, 0, .3))
+	xf(Transform2D(0, Vector2(e.face, 1), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
+	draw_texture(B1[k], Vector2(-META.boss1.anchor[k], -META.boss1.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else Color.WHITE))
+	xr()
+	if e.state == "flop":
+		if e.t > 10 and e.t < 40:
+			stext("โอ๊ยย! จุดโทษ!!", e.x, e.y - 110, 22, "#ffffff")
+		elif e.t >= 40 and e.t < 72:
+			stext("ปี๊ดด! ฟรีคิก!", e.x, e.y - 110, 24, "#ffd23f")
+	if e.state == "taunt" and e.t < 50:
+		stext(["ฟาวล์!!", "กรรมการ!!", "จุดโทษสิ!!"][fl(e.x) % 3], e.x, e.y - 170, 22, "#ffffff")
+
+func foeKey(e: Ent) -> String:
+	var n := si + 1
+	if e.k == "B":
+		return "b%d" % n if si > 0 else ""
+	if e.k == "M":
+		if FS.has("m%d" % n): return "m%d" % n
+		return "g%d" % n if FS.has("g%d" % n) else ""
+	if "gsb".contains(e.k):
+		return "g%d" % n if FS.has("g%d" % n) else ""
+	return ""
+
+func foeFrame(e: Ent, key: String) -> String:
+	var t := e.t
+	var gr := key[0] == "g"
+	var mi := key[0] == "m"
+	match e.state:
+		"walk":
+			if gr: return "walk1" if fl(G / 10.0) % 2 else "walk2"
+			if mi: return "run" if fl(G / 8.0) % 2 else "stance"
+			return "walk" if fl(G / 12.0) % 2 else "stance"
+		"atk":
+			if gr: return "atk" if (t >= 8 and t <= 22) else "stance"
+			if t < 10 or (t > 18 and t < 22):
+				return "wind" if key == "b3" else ("side" if key == "m2" else "stance")
+			return "atk"
+		"dash":
+			if gr: return "atk"
+			if mi:
+				if key == "m3": return "run" if t < 8 else "side"
+				return "side" if t < 8 else "run"
+			return ("wind" if key == "b3" else "stance") if t < 8 else "atk"
+		"slam": return "atk" if e.z > 0 else "stance"
+		"call": return ("wind" if fl(e.t / 9.0) % 2 else "taunt") if e.t < 46 else "stance"
+		"curl": return "stance" if e.t < 16 else "atk"
+		"chill": return "taunt"
+		"taunt":
+			if gr: return "stance"
+			return "cross" if (key == "b4" and fl(e.t / 35.0) % 2) else "taunt"
+		"hurt": return "hurt"
+		"down":
+			if e.z > 0 or t < 10: return "dive"
+			return "getup" if (gr and e.hp > 0 and t > 44) else "lie"
+		"dead": return "lie"
+	return "back" if (key == "b2" and fl((G + e.x) / 90.0) % 5 == 4) else "stance"
+
+func drawFS(e: Ent, key: String) -> void:
+	var M: Dictionary = META.foes[key]
+	var k := foeFrame(e, key)
+	var s := 1.15 if e.k == "b" else (1.2 if (e.k == "M" and key[0] == "g") else 1.0)
+	ell(e.x, e.y, (24.0 if key[0] == "g" else 28.0) * s * maxf(.5, 1 - e.z / 220), 6, Color(0, 0, 0, .3))
+	if FS[key].has(k):
+		xf(Transform2D(0, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
+		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else Color.WHITE))
+		xr()
+	if e.state == "call" and e.t < 50: stext("ยิงปืนใหญ่!!", e.x, e.y - 170, 22, "#ffd23f")
+	if e.state == "chill" and e.t < 56: stext("บรื๋ออ~ ใจเย็นๆ", e.x, e.y - 170, 22, "#bfe9ff")
+	if e.state == "slam" and e.t < 30: stext("ฮึบ!!", e.x, e.y - e.z - 170, 22, "#ffffff")
+	if e.rage > 0 and fl(G / 6.0) % 2:
+		stext("!!", e.x, e.y - e.z - (140 if key[0] == "g" else 165), 20, "#ff5468")
+	if e.state == "taunt" and e.t < 50 and TAUNTS.has(key):
+		var L: Array = TAUNTS[key]
+		stext(L[fl(e.x) % L.size()], e.x, e.y - 170, 22, "#ffffff")
+
+func drawEnt(e: Ent) -> void:
+	if e.inv > 0 and e.state != "sp" and fl(G / 3.0) % 2:
+		return
+	if e.state == "dead" and fl(e.t / 3.0) % 2:
+		return
+	if e == P:
+		drawTum(e)
+		return
+	if e.k == "B" and si == 0:
+		drawBoss1(e)
+		return
+	var fk := foeKey(e)
+	if fk != "":
+		drawFS(e, fk)
+		return
+	ell(e.x, e.y, 24, 6, Color(0, 0, 0, .3))
+	rr(e.x - 14, e.y - e.z - 90, 28, 90, 8, "#d0182b")
+
+func drawObj(o: Ent, x: float, y: float, held: bool) -> void:
+	var flash := o.hf > 0 and o.hf % 2 == 1
+	if not held:
+		xf(Transform2D(0, Vector2(roundf(x), roundf(y))))
+		ell(0, o.z, o.o.w * .9, 5, Color(0, 0, 0, .3))
+	var rot := 0.0
+	if o.st == "fly" and o.thrown:
+		rot = o.x * .07 * (1 if o.vx > 0 else -1)
+	xf(Transform2D(rot, Vector2(roundf(x), roundf(y))))
+	var tex: Texture2D = OIMG[o.ty]
+	draw_texture(tex, Vector2(-roundf(tex.get_width() / 2.0), -tex.get_height()), cc(Color(1.6, 1.6, 1.6) if flash else Color.WHITE))
+	xr()
+
+func drawBall(b: Dictionary) -> void:
+	ell(b.x, b.y, 9, 3, Color(0, 0, 0, .3))
+	xf(Transform2D(b.r, Vector2(b.x, b.y - b.z - 8)))
+	circ(0, 0, 9, "#ffffff")
+	circ(0, 0, 3.5, "#222222")
+	for i in 5:
+		var a := i * 1.2566
+		circ(cos(a) * 7.5, sin(a) * 7.5, 2.2, "#222222")
+	xr()
+
+func drawItem(it: Dictionary) -> void:
+	var y: float = it.y - 6 - absf(sin(it.t * .08)) * 5
+	ell(it.x, it.y, 10, 3, Color(0, 0, 0, .3))
+	rr(it.x - 6, y - 26, 12, 24, 4, "#7fd4ff")
+	rect(it.x - 6, y - 18, 12, 7, "#1d6fb8")
+	rect(it.x - 3, y - 31, 6, 5, "#ffffff")
+
+func drawFx(f: Dictionary) -> void:
+	match f.k:
+		"hit":
+			var r: float = 6 + f.t * 3
+			var col := "#ffffff" if f.t < 4 else "#ffd23f"
+			var lw: float = maxf(.5, 4 - f.t * .3)
+			for i in 8:
+				var a: float = i * .785 + f.x
+				line(f.x + cos(a) * r * .4, f.y - f.z + sin(a) * r * .4, f.x + cos(a) * r, f.y - f.z + sin(a) * r, lw, col)
+		"ring":
+			var oga := ga
+			ga = 1 - f.t / 26.0
+			ells(f.x, f.y, f.t * 9 * f.s, f.t * 3 * f.s, f.col, 6)
+			ga = oga
+		"cf":
+			rect(f.x - 3, f.y - f.z - 3, 6, 6, f.col)
+		"txt":
+			stext(f.s, f.x, f.y - f.z, 22, "#7fffa0")
+
+func drawHaz(h: Dictionary) -> void:
+	var k: float = h.t / 56.0
+	ell(h.x, h.y, 58 * (.4 + .6 * k), 20 * (.4 + .6 * k), Color(1, 48 / 255.0, 64 / 255.0, .35 + .35 * absf(sin(h.t * .3))))
+	var yy: float = h.y - (56 - h.t) * 9 - 10
+	circ(h.x, yy, 11, "#222222")
+	circ(h.x - 3, yy - 3, 4, "#666666")
+
+# ---------------------------------------------------------------- HUD & screens
+func drawHUD() -> void:
+	var h := P.h
+	var S: Dictionary = STAGES[si]
+	rr(12, 12, 330, 74, 14, Color(0, 0, 0, .6))
+	circ(48, 49, 26, h.shirt)
+	text(h.no, 48, 50, 26, h.num)
+	text(h.name, 86, 28, 17, "#ffffff", "left")
+	text(h.pos, 330, 28, 13, "#bcd6c8", "right", 500)
+	var hv := P.hp / P.mx_hp
+	bar(86, 42, 244, 14, hv, "#5be37a" if hv > .5 else ("#ffd23f" if hv > .25 else "#ff5468"))
+	var full := meter >= 100
+	bar(86, 64, 244, 9, meter / 100.0, "#ffffff" if (full and fl(G / 8.0) % 2) else "#ffd23f")
+	text("เกจเชียร์เต็ม กด L" if full else "เกจเชียร์", 334, 77, 11, "#ffd23f" if full else "#bcd6c8", "right", 500)
+	rr(W - 232, 12, 220, 42, 12, Color(0, 0, 0, .6))
+	text("แต้ม " + fmt(score), W - 122, 33, 20, "#ffd23f")
+	text("บทที่ 1 · ด่าน %d/4 · %s" % [si + 1, S.name], W / 2.0, 24, 15, "#ffffff")
+	if lastFoe != null and lastT > 0 and not is_boss(lastFoe):
+		text(lastFoe.nm, 22, 100, 13, "#ffffff", "left", 500)
+		bar(22, 108, 160, 8, lastFoe.hp / lastFoe.mx_hp, "#ff5468")
+	var k := 0
+	for b in foes:
+		if not is_boss(b):
+			continue
+		var y := H - 34 - k * 30
+		rr(W / 2.0 - 230, y - 8, 460, 26, 10, Color(0, 0, 0, .6))
+		text(b.nm, W / 2.0 - 220, y + 5, 14, "#ffffff", "left")
+		bar(W / 2.0 - 60, y, 280, 10, b.hp / b.mx_hp, "#ff5468")
+		k += 1
+
+func menuItem(label: String, x: float, y: float, w: float, on: bool, sub := "") -> void:
+	rr(x, y, w, 46, 12, Color(1, 210 / 255.0, 63 / 255.0, .95) if on else Color(0, 0, 0, .55))
+	text(label, x + 22, y + 24, 22, "#1b1b1b" if on else "#ffffff", "left")
+	if sub != "":
+		text(sub, x + w - 18, y + 24, 14, "#3a2c00" if on else "#bcd6c8", "right", 500)
+
+func _swatch_rect(i: int) -> Rect2:
+	return Rect2(72 + (i % 11) * 36, 368 + (i / 11) * 40, 32, 32)
+
+func drawMenu() -> void:
+	var bx := fmod(G * .7, 1600.0)
+	drawStageBG(ss if mode == "stages" else 0, 300.0 if mode == "stages" else bx)
+	if mode != "stages" or ss == 0:
+		drawRain()
+	var c0 := Color(4 / 255.0, 16 / 255.0, 11 / 255.0, .92)
+	hgrad(0, W * .6, 0, H, c0, Color(c0, .55))
+	hgrad(W * .6, W, 0, H, Color(c0, .55), Color(c0, .15))
+	if mode == "title":
+		stext("ดาร์บี้บรอว์ล", 70, 78, 62, "#ffd23f", "left")
+		text("บทที่ 1 · บุกถิ่นศัตรู 4 สนาม", 74, 128, 20, "#e7f1ea", "left", 600)
+		var subs := ["ด่าน 1 " + STAGES[0].name, SAVE.name + " · " + KITS[int(SAVE.kit)].n, "บทที่ 1 มี 4 ด่าน", "ปุ่มและท่าต่างๆ", "ปิด" if muted else "เปิด"]
+		for i in TITLE_M.size():
+			menuItem(TITLE_M[i], 70, 176 + i * 56, 400, i == menuI, subs[i])
+		if int(SAVE.best) > 0:
+			var nc := 0
+			for v in SAVE.cleared:
+				if v: nc += 1
+			text("แต้มสูงสุด %s · ผ่านแล้ว %d/4 ด่าน" % [fmt(SAVE.best), nc], 74, 474, 15, "#bcd6c8", "left", 500)
+		text("↑ ↓ เลือก · Enter หรือ J ตกลง · คลิกที่เมนูก็ได้", 74, 506, 14, "#bcd6c8", "left", 500)
+		var k := "win" if fl(G / 50.0) % 4 == 3 else ("br2" if fl(G / 30.0) % 2 else "c_guard")
+		drawSprite(k, W - 230, 500, 1, 2.4)
+	elif mode == "cust":
+		stext("แต่งตัวเอก", 70, 74, 46, "#ffd23f", "left")
+		var K: Dictionary = KITS[int(SAVE.kit)]
+		stext(SAVE.name if SAVE.name != "" else "ออยนิว", 70, 150, 40, "#ffffff", "left")
+		text("เสื้อ: " + K.n, 72, 196, 22, "#e7f1ea", "left", 600)
+		text("คลิกช่องด้านล่างเพื่อพิมพ์ชื่อ (ไม่เกิน 12 ตัว)", 72, 250, 16, "#bcd6c8", "left", 500)
+		text("← → เปลี่ยนเสื้อ · คลิกสีเสื้อ · Enter เสร็จแล้ว", 72, 280, 16, "#bcd6c8", "left", 500)
+		for i in KITS.size():
+			var r := _swatch_rect(i)
+			var kk: Dictionary = KITS[i]
+			var c1: String = kk.sh if kk.sh != "" else "#ffd23f"
+			rr(r.position.x, r.position.y, r.size.x, r.size.y, 6, c1)
+			if kk.get("st", "") != "":
+				for q in 3:
+					rect(r.position.x + 5 + q * 9, r.position.y + 2, 4, r.size.y - 12, kk.st)
+			rect(r.position.x + 4, r.position.y + r.size.y - 9, r.size.x - 8, 6, kk.get("so", "#12305e"))
+			if i == int(SAVE.kit):
+				rrs(r.position.x - 3, r.position.y - 3, r.size.x + 6, r.size.y + 6, 8, "#ffd23f", 3)
+		rr(70, 462, 180, 46, 12, Color(1, 210 / 255.0, 63 / 255.0, .95))
+		text("เสร็จแล้ว", 160, 486, 22, "#1b1b1b")
+		var fr := ["c_guard", "c_cross", "win"]
+		for i in 3:
+			drawSprite(fr[i], 560 + i * 150, 470, 1, 2.0 if i == 1 else 1.7)
+		text("◀", 500, 300, 40, "#ffd23f")
+		text("▶", W - 40, 300, 40, "#ffd23f")
+	elif mode == "stages":
+		stext("เลือกด่าน · บทที่ 1", W / 2.0, 70, 40, "#ffd23f")
+		var NL := [["โรงละคร", "แห่งความฝัน"], ["ถิ่นเดอะค็อป", ""], ["ป้อมปืนใหญ่", "ลอนดอนเหนือ"], ["บ้านสิงห์", "ลอนดอนตะวันตก"]]
+		for i in CH_N:
+			var S: Dictionary = STAGES[i]
+			var x := W / 2.0 - 430 + i * 215
+			var on := i == ss
+			var done: bool = SAVE.cleared[i] == 1
+			rr(x, 130, 200, 270, 16, Color(1, 210 / 255.0, 63 / 255.0, .95) if on else Color(0, 0, 0, .62))
+			var ink := "#1b1b1b" if on else "#ffffff"
+			var mut := "#3a2c00" if on else "#bcd6c8"
+			text("ด่าน %d" % (i + 1), x + 100, 164, 26, ink)
+			text(S.hint, x + 100, 198, 15, mut, "center", 500)
+			text(NL[i][0], x + 100, 244, 18, ink)
+			if NL[i][1] != "":
+				text(NL[i][1], x + 100, 268, 18, ink)
+			text("บอส", x + 100, 316, 13, mut, "center", 500)
+			text(S.boss, x + 100, 338, 15, ink)
+			if done:
+				text("✓ ผ่านแล้ว", x + 100, 376, 15, "#0b5a2a" if on else "#7fffa0")
+		text("← → เลือก · Enter เริ่ม · Esc หรือคลิกด้านล่างเพื่อกลับ", W / 2.0, 450, 15, "#e7f1ea", "center", 500)
+		rr(W / 2.0 - 80, 476, 160, 40, 12, Color(0, 0, 0, .55))
+		text("กลับ", W / 2.0, 496, 18, "#ffffff")
+	else:
+		stext("วิธีเล่น", 70, 80, 44, "#ffd23f", "left")
+		for i in HELP_L.size():
+			rr(70, 112 + i * 44, 820, 38, 10, Color(0, 0, 0, .55))
+			text(HELP_L[i][0], 90, 131 + i * 44, 17, "#ffd23f", "left")
+			text(HELP_L[i][1], 280, 131 + i * 44, 16, "#ffffff", "left", 500)
+		text("กดปุ่มไหนก็ได้หรือคลิกเพื่อกลับ", W / 2.0, 526, 15, "#bcd6c8", "center", 500)
+
+func ov(t1: String, t2: String, t3: String, col: String) -> void:
+	rect(0, 0, W, H, Color(0, 0, 0, .6))
+	stext(t1, W / 2.0, H / 2.0 - 50, 60, col)
+	text(t2, W / 2.0, H / 2.0 + 14, 22, "#ffffff")
+	if t3 != "" and fl(G / 30.0) % 2:
+		text(t3, W / 2.0, H / 2.0 + 60, 18, "#ffd23f")
+
+func _draw() -> void:
+	T = Transform2D.IDENTITY
+	ga = 1.0
+	xr()
+	if mode in ["title", "stages", "help", "cust"]:
+		drawMenu()
+		return
+	if P == null:
+		return
+	var S: Dictionary = STAGES[si]
+	var sx := float(randi_range(-int(shake), int(shake))) if shake > 0 else 0.0
+	var sy := float(randi_range(-int(shake), int(shake))) if shake > 0 else 0.0
+	var base := Transform2D(0, Vector2(sx, sy))
+	T = base
+	xr()
+	drawStageBG(si, cam)
+	T = base * Transform2D(0, Vector2(-roundf(cam), 0))
+	xr()
+	for it in items:
+		drawItem(it)
+	for h in haz:
+		drawHaz(h)
+	var dl: Array = foes.duplicate()
+	dl.append(P)
+	for o in props:
+		if not o.held:
+			dl.append(o)
+	dl.sort_custom(func(a, b): return a.y < b.y)
+	for e in dl:
+		if e.obj:
+			drawObj(e, e.x, e.y - e.z, false)
+		else:
+			drawEnt(e)
+	for b in balls:
+		drawBall(b)
+	for f in fx:
+		drawFx(f)
+	if P.stun > 0:
+		for i in 3:
+			var a := G * .15 + i * 2.1
+			stext("★", P.x + cos(a) * 24, P.y - 150 + sin(a) * 6, 16, "#bfe9ff")
+	if P.carry == null and P.hp > 0 and (P.state == "idle" or P.state == "walk"):
+		var o = nearObj(P, true)
+		if o != null:
+			stext("J หยิบ", o.x, o.y - o.o.w * 2 - 30, 18, "#ffd23f")
+	T = base
+	xr()
+	if S.get("rain", 0):
+		drawRain()
+	T = Transform2D.IDENTITY
+	xr()
+	drawHUD()
+	if banner > 0:
+		ga = minf(1, minf(banner / 20.0, (170 - banner) / 12.0))
+		rect(0, H / 2.0 - 78, W, 150, Color(0, 0, 0, .55))
+		stext("ด่าน %d" % (si + 1), W / 2.0, H / 2.0 - 40, 34, "#ffd23f")
+		stext(S.name, W / 2.0, H / 2.0 + 6, 46, "#ffffff")
+		text(S.hint + " · บอส " + S.boss, W / 2.0, H / 2.0 + 50, 18, "#e7f1ea", "center", 500)
+		ga = 1
+	if mode == "play" and comboN >= 2 and G - comboG < 75:
+		ga = minf(1, (75 - (G - comboG)) / 15.0)
+		var zz := 1 + maxf(0, 6 - (G - comboG)) * .05
+		stext("%d HIT!" % comboN, W - 130, 128, roundf((36 if comboN >= 10 else 30) * zz), "#ff5468" if comboN >= 10 else "#ffd23f")
+		if comboN >= 5:
+			text("ระเบิดอารมณ์!!" if comboN >= 10 else "สะใจ!", W - 130, 158, 16, "#ffffff", "center", 600)
+		ga = 1
+	if chant > 0 and fl(chant / 10.0) % 2:
+		stext("♪ เพลงเชียร์ดังกระหึ่ม! ศัตรูฮึด! ♪", W / 2.0, 150, 26, "#ff5468")
+	if intro != null and mode == "play":
+		var t: int = intro.t
+		ga = clampf(minf(t / 10.0, (110 - t) / 20.0), 0, 1)
+		var slide := maxf(0, 1 - t / 14.0) * W
+		rect(0, H / 2.0 - 70, W, 118, Color(0, 0, 0, .6))
+		var bc := "#ff3048" if intro.boss else "#ffb020"
+		rect(0, H / 2.0 - 70, W, 5, bc)
+		rect(0, H / 2.0 + 43, W, 5, bc)
+		stext("บอสมาแล้ว!!" if intro.boss else "มินิบอส!", W / 2.0 + slide, H / 2.0 - 34, 26, "#ff5468" if intro.boss else "#ffd23f")
+		stext(intro.e.nm, W / 2.0 + slide, H / 2.0 + 10, 44, "#ffffff")
+		ga = 1
+	if go > 0 and fl(go / 12.0) % 2:
+		stext("ไปต่อ ▶", W - 110, H / 2.0, 40, "#ffd23f")
+	if mode == "clear":
+		ov("ชนะที่" + S.city + "!", "แต้ม " + fmt(score) + " · ฟื้นพลัง +40", "กด Enter หรือคลิกเพื่อไปด่านต่อไป", "#ffd23f")
+	if mode == "over":
+		ov("หมดแรง!", "ศัตรูที่" + S.name + "แรงเกินไป", "กด Enter หรือคลิกเพื่อฟื้นสู้ต่อตรงนี้ (แต้มหายครึ่ง)", "#ff5468")
+	if mode == "chapter":
+		rect(0, 0, W, H, Color(0, 0, 0, .7))
+		stext("จบบทที่ 1!", W / 2.0, H / 2.0 - 110, 64, "#ffd23f")
+		text("ล้มบอสครบ 4 สนาม · แต้ม " + fmt(score), W / 2.0, H / 2.0 - 44, 22, "#ffffff")
+		drawSprite("win" if fl(G / 30.0) % 2 else "br2", W / 2.0, H / 2.0 + 120, 1, 1.3)
+		text("บทที่ 2 เร็วๆ นี้: สเปอร์ส · ซิตี้ · ห้อง VAR", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)
+		if mt > 90 and fl(G / 30.0) % 2:
+			text("กด Enter หรือคลิกเพื่อกลับเมนู", W / 2.0, H / 2.0 + 192, 18, "#ffd23f")
+	if paused:
+		rect(0, 0, W, H, Color(0, 0, 0, .6))
+		stext("หยุดเกม", W / 2.0, H / 2.0 - 90, 50, "#ffffff")
+		var pm := ["เล่นต่อ", "เริ่มด่านนี้ใหม่", "กลับเมนูหลัก"]
+		for i in 3:
+			menuItem(pm[i], W / 2.0 - 160, H / 2.0 - 40 + i * 56, 320, i == pauseI)
+		text("↑ ↓ เลือก · Enter ตกลง · P เล่นต่อ", W / 2.0, H / 2.0 + 140, 14, "#bcd6c8", "center", 500)
