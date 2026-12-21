@@ -55,6 +55,8 @@ class Ent:
 	var jk := false
 	var look := ""  # stage 4 grunts: which fan look this one wears (g4, g4b, g4c, g4d)
 	var slot := Vector2.ZERO  # trio attack: where to stand around the player
+	var hb = null  # player: the foe holding him in a bear hug
+	var esc := 0  # player: button mashes toward breaking a bear hug
 	# props
 	var obj := false
 	var ty := ""
@@ -270,8 +272,10 @@ var move_count := {}  # autotest: how often each new move was used per stage
 func setst(e: Ent, s: String) -> void:
 	if autotest and e == P and s in ["dash", "dashatk", "grab", "gthrow", "sp", "patk", "throw"]:
 		move_count[s] = int(move_count.get(s, 0)) + 1
-	if autotest and e != P and s == "butt":
-		move_count["jbutt"] = int(move_count.get("jbutt", 0)) + 1
+	if autotest and e != P and s in ["butt", "hug", "slide", "order"]:
+		move_count["f_" + s] = int(move_count.get("f_" + s, 0)) + 1
+	if autotest and e == P and s == "idle" and P.state == "caught":
+		move_count["escaped"] = int(move_count.get("escaped", 0)) + 1
 	e.state = s
 	e.t = 0
 	e.hs = {}
@@ -855,6 +859,8 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		thud(.5)
 		fx.append({k = "txt", s = "กัน", x = P.x, y = P.y, z = 140.0, t = 0})
 		return true
+	if a is Ent and a != P and a.rage > 0 and si == 3:  # ordered in by the glasses fan: hits harder
+		dmg *= 1.25
 	dmg = round(dmg)
 	if t == P:
 		st_taken += minf(dmg, t.hp)
@@ -881,9 +887,22 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 			swell += .015
 		if comboN >= 5 and comboN % 5 == 0:
 			roar(.55 + minf(.4, comboN * .02))
-	t.face = -1 if kb > 0 else 1
+	var hugged: bool = t == P and P.state == "caught" and not kd and t.hp > 0
+	if not hugged:
+		t.face = -1 if kb > 0 else 1
 	grunt_hit(t, kd)
-	if t.hp <= 0 or kd:
+	if t == P and (kd or t.hp <= 0):
+		P.hb = null
+	if t != P and t.hp <= 0 and t.look == "g4d":  # the one giving orders is down: the others lose heart
+		for o in foes:
+			if o != t and o.hp > 0 and o.look in ["g4b", "g4c"]:
+				o.dmg *= .8
+				o.rage = 0
+		fx.append({k = "txt", s = "หัวหน้าล้มแล้ว!", x = t.x, y = t.y, z = 160.0, t = 0})
+	if hugged:  # held in a bear hug: hits land but don't free him
+		shake = maxf(shake, 3)
+		thud(.75)
+	elif t.hp <= 0 or kd:
 		setst(t, "down")
 		t.vz = 6.5
 		t.vx = kb * 1.2
@@ -969,6 +988,20 @@ func upPlayer() -> void:
 	var my := (1 if keys.get("d", false) else 0) - (1 if keys.get("u", false) else 0)
 	var pr := func(k): return pressed.get(k, false)
 	match p.state:
+		"caught":  # bear hug: mash any button (or wiggle) to break free
+			for k in ["a", "j", "k", "g", "l", "r", "u", "d"]:
+				if pr.call(k):
+					p.esc += 1
+			if p.hb == null or p.hb.state != "hug" or p.hb.hp <= 0:
+				p.hb = null
+				setst(p, "idle")
+			elif p.esc >= 9:
+				var e: Ent = p.hb
+				p.hb = null
+				setst(p, "idle")
+				p.inv = 30
+				hit(p, e, 6, true, -e.face * 5)
+				fx.append({k = "txt", s = "หลุด!!", x = p.x, y = p.y, z = 170.0, t = 0})
 		"idle", "walk":
 			if mx != 0:
 				p.face = mx
@@ -1236,6 +1269,8 @@ func upFoe(e: Ent) -> void:
 					setst(e, "flop")
 				elif e.k == "B" and si > 0 and si < 4 and e.cd <= 0 and adx < 440 and randf() < .03 and _boss_special(e, adx, ady):
 					pass
+				elif si == 3 and e.look != "" and e.cd <= 0 and not foes.any(func(o): return o.state == "trio") and _fan_special(e, adx, ady):
+					pass
 				elif f.get("butt", 0) and e.cd <= 0 and ady < 18 and adx > 110 and adx < 330 and randf() < .03 and e.x > cam + 12 and e.x < cam + W - 12:
 					setst(e, "butt")
 				elif f.get("dash", 0) and e.cd <= 0 and ady < 16 and adx > 130 and adx < 300 and randf() < .04:
@@ -1281,6 +1316,59 @@ func upFoe(e: Ent) -> void:
 				e.cd = rnd(90, 160)
 				if boss and randf() < .5:
 					setst(e, "taunt")
+		"hugrun":  # stocky fan: charges in to grab the player in a bear hug
+			if e.t >= 12:
+				e.x += e.face * 5.5
+				e.y += clampf(P.y - e.y, -1.5, 1.5)
+				if P.state in ["idle", "walk", "atk", "parry"] and P.z <= 0 and P.inv <= 0 and absf(P.x - e.x) < 34 and absf(P.y - e.y) < 16 and P.hb == null:
+					setst(e, "hug")
+					setst(P, "caught")
+					P.hb = e
+					P.esc = 0
+					fx.append({k = "txt", s = "ล็อกตัว!! กดรัวๆ!", x = P.x, y = P.y, z = 170.0, t = 0})
+					snd(260, .2, "square", .05)
+			if e.state == "hugrun" and e.t >= 44:
+				setst(e, "idle")
+				e.cd = rnd(80, 140)
+		"hug":
+			if P.state != "caught" or P.hb != e:
+				setst(e, "idle")
+				e.cd = rnd(120, 180)
+			else:
+				e.face = P.face  # from behind: he stands at the player's back, facing the same way
+				e.x = P.x - P.face * 22
+				e.y = P.y - 1
+				if e.t % 50 == 49:
+					P.hp -= 2
+					P.hf = 6
+					thud(.6)
+				if e.t >= 170 or P.hp <= 0:  # squeezed too long: thrown down
+					P.hb = null
+					setst(P, "idle")
+					hit(e, P, e.dmg * 1.4, true, e.face * 5)
+					setst(e, "idle")
+					e.cd = rnd(140, 200)
+		"slide":  # slim fan: low sliding tackle along the row; jump over it
+			if e.t >= 10 and e.t < 40:
+				e.x += e.face * 7.5 * (1.0 - (e.t - 10) / 45.0)
+				e.x = clampf(e.x, cam - 30, cam + W + 30)
+				if P.z < 8:
+					strike(e, [P], 42, e.dmg * 1.3, true, 18.0)
+			if e.t >= 56:
+				setst(e, "idle")
+				e.cd = rnd(90, 150)
+		"order":  # glasses fan: glint, then point and order the others in (they get faster and hit harder)
+			if e.t == 24:
+				var n := 0
+				for o in foes:
+					if o != e and o.hp > 0 and o.state != "dead" and not is_boss(o):
+						o.rage = maxi(o.rage, 360)
+						n += 1
+				if n > 0:
+					snd(900, .12, "square", .05)
+			if e.t >= 56:
+				setst(e, "idle")
+				e.cd = rnd(240, 360)
 		"trio":  # the three Chelsea fans: surround the player, warn, then all punch at once
 			var tg := trioTarget(e)
 			if e.t >= 49 and not trio_ready:
@@ -1897,6 +1985,9 @@ func _process(delta: float) -> void:
 			elif mode == "play" and P.carry != null and P.state == "walk": tag = "carry"
 			elif mode in ["clear", "chapter"] and mt >= 40: tag = mode
 			if tag == "" and mode == "play" and si == 3 and foes.any(func(o): return o.k == "B" and o.hp > 0) and foes.any(func(o): return o.look in ["g4b", "g4c", "g4d"] and o.hp > 0 and o.x > cam and o.x < cam + W): tag = "bossmix"
+			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "hug" and o.t >= 20 and o.t < 40): tag = "hug"
+			if not shot_tags.has("slide" + str(si)) and mode == "play" and foes.any(func(o): return o.state == "slide" and o.t >= 11 and o.t < 40): tag = "slide"
+			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "order" and o.t >= 30 and o.t < 50): tag = "order"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "trio" and o.t >= 66 and o.t < 80): tag = "trio"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "trio" and o.t >= 86 and o.t < 96): tag = "triohit"
 			if tag == "" and mode == "play" and si == 3 and G % 20 == 0 and foes.filter(func(o): return o.hp > 0 and foeKey(o) in ["g4b", "g4c", "g4d"]).size() >= 2: tag = "g4mix"
@@ -2261,6 +2352,7 @@ func drawRain() -> void:
 func tumFrame(e: Ent) -> String:
 	var t := e.t
 	match e.state:
+		"caught": return "hurt"
 		"dash": return ["gwk_1", "gwk_2"][fl(t / 4.0) % 2]
 		"dashatk": return "c_cross" if t < 16 else "c_guard"
 		"grab": return "knee" if e.kt > 6 else "c_guard"
@@ -2499,6 +2591,26 @@ func drawBoss1(e: Ent) -> void:
 
 # stage 4: when all three fan looks are on screen and free, they surround the player and punch together.
 # Hitting any of them before the punch (or a super) breaks the formation.
+# stage 4 fans each have their own move; returns true if one started
+func _fan_special(e: Ent, adx: float, ady: float) -> bool:
+	if e.x < cam + 12 or e.x > cam + W - 12 or P.hp <= 0 or P.state == "down":
+		return false
+	match e.look:
+		"g4b":
+			if adx > 70 and adx < 230 and ady < 14 and P.hb == null and randf() < .025:
+				setst(e, "hugrun")
+				return true
+		"g4c":
+			if adx > 110 and adx < 300 and ady < 14 and randf() < .03:
+				setst(e, "slide")
+				fx.append({k = "txt", s = "สไลด์เสียบ!!", x = e.x, y = e.y, z = 150.0, t = 0})
+				return true
+		"g4d":
+			if foes.filter(func(o): return o != e and o.hp > 0 and not is_boss(o)).size() >= 1 and randf() < .012:
+				setst(e, "order")
+				return true
+	return false
+
 func trioTarget(e: Ent) -> Vector2:
 	var tx: float = P.x + e.slot.x
 	var ty: float = clampf(P.y + e.slot.y, TOP, BOT)
@@ -2596,6 +2708,10 @@ func foeFrame(e: Ent, key: String) -> String:
 			return ("wind" if key == "b3" else "stance") if t < 8 else "atk"
 		"slam": return "atk" if e.z > 0 else "stance"
 		"butt": return "prep" if t < 32 else "butt"
+		"hugrun": return "stance" if t < 12 else "charge"
+		"hug": return "hug"
+		"slide": return "rise" if t < 10 else ("slide" if t < 40 else "rise")
+		"order": return "glint" if t < 22 else "point"
 		"trio": return (("walk1" if fl(G / 8.0) % 2 else "walk2") if t < 50 else ("atk" if t >= 78 and t < 98 else "stance"))
 		"dizzy": return "hurt"
 		"call": return ("wind" if fl(e.t / 9.0) % 2 else "taunt") if e.t < 46 else "stance"
@@ -2626,6 +2742,8 @@ func drawFS(e: Ent, key: String) -> void:
 		stext("!", e.x, e.y - 150, 28, "#ff4a3a")
 		if e.slot.y < 0:
 			ell(P.x, P.y, 70, 20, Color(1, .15, .1, .22 + .1 * (e.t - 50) / 30.0))
+	if e.state == "order" and e.t < 22: stext("วิ้ง~", e.x, e.y - 150, 18, "#ffffff")
+	if e.state == "order" and e.t >= 22 and e.t < 56: stext("ลุยมัน!!", e.x, e.y - 150, 22, "#ffd23f")
 	if e.state == "dizzy" and e.t < 46: stext("มึนนน~", e.x, e.y - 150, 20, "#ffffff")
 	if e.state == "call" and e.t < 50: stext("ยิงปืนใหญ่!!", e.x, e.y - 205, 22, "#ffd23f")
 	if e.state == "chill" and e.t < 56: stext("บรื๋ออ~ ใจเย็นๆ", e.x, e.y - 205, 22, "#bfe9ff")
