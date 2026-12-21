@@ -1914,6 +1914,9 @@ func foeKey(e: Ent) -> String:
 		if FS.has("m%d" % n): return "m%d" % n
 		return "g%d" % n if FS.has("g%d" % n) else ""
 	if "gsb".contains(e.k):
+		# stage 1 mixes in a second grunt look (white-haired uncle), about half the grunts
+		if si == 0 and FS.has("g1b") and fl(absf(e.oy) * 13.0) % 2 == 0:
+			return "g1b"
 		return "g%d" % n if FS.has("g%d" % n) else ""
 	return ""
 
