@@ -87,12 +87,6 @@ const STAGES := [
 	{name = "บ้านสิงห์ลอนดอนตะวันตก", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "โคล ปาล์มเย็น",
 		waves = [[420, "ggb"], [1000, "sgsg"], [1680, "Bbg"]]}]
 
-const ZONEDEF := [
-	[["stage1_bg", 0, 345, ""], ["stage1_tunnel", 780, 345, "อุโมงค์ทางเดินนักเตะ"], ["stage1_goal", 1420, 373, "ขอบสนามหน้าประตู"]],
-	[["stage2_bg1", 0, 345, "ถนนหน้าสนาม"], ["stage2_bg2", 780, 345, "ทางเดินใต้อัฒจันทร์"], ["stage2_bg3", 1420, 382, "ขอบสนามหน้าเดอะค็อป"]],
-	[["stage3_bg1", 0, 345, "ลานปืนใหญ่หน้าสนาม"], ["stage3_bg2", 780, 345, "ห้องโถงหินอ่อน"], ["stage3_bg3", 1420, 400, "ขอบสนาม"]],
-	[["stage4_bg1", 0, 345, "ถนนหน้าสนาม"], ["stage4_bg2", 780, 345, "ห้องแต่งตัว"], ["stage4_bg3", 1420, 380, "ขอบสนามกลางฝน"]]]
-
 const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "มาเลย!!", "ง่ายไป!!"], m2 = ["ชู่ว~", "เงียบไปเลย!!", "ซ้ายเข้าใน!!"],
 	m3 = ["ใจเย็นๆ!!", "คุมเกมไว้!!", "ฟรีคิกมาแน่!!"], b3 = ["เชื่อในกระบวนการ!!", "ไฟต์!!", "ใครทำทีมผมพัง!!"], b4 = ["หนาวจัง~", "ใจเย็นๆ", "ชิลๆ"]}
 
@@ -246,11 +240,8 @@ func _ready() -> void:
 			FS[key][fr] = load("res://assets/foes/%s/%s.png" % [key, fr])
 	for k in OBJ:
 		OIMG[k] = load("res://assets/props/%s.png" % k)
-	for zs in ZONEDEF:
-		var arr := []
-		for z in zs:
-			arr.append({tex = load("res://assets/stages/%s.jpg" % z[0]), from = z[1], split = z[2], name = z[3]})
-		ZT.append(arr)
+	for i in 4:
+		ZT.append(load("res://assets/stages/strip%d.jpg" % (i + 1)))
 	FB = load("res://assets/fonts/Kanit-Bold.ttf")
 	FX = load("res://assets/fonts/Kanit-ExtraBold.ttf")
 	FM = load("res://assets/fonts/Kanit-Medium.ttf")
@@ -1658,6 +1649,8 @@ func drawImgBG(tex: Texture2D, cx: float, split: float, a := 0.0, b := float(W),
 	for L in [[0.0, split, .6], [split, float(H), 1.0]]:
 		var y0: float = L[0]
 		var y1: float = L[1]
+		if y1 <= y0:
+			continue
 		var off: float = cx * L[2]
 		var k0 := fl(off / w)
 		for k in range(k0, k0 + int(ceil(W / w)) + 2):
@@ -1686,21 +1679,8 @@ func drawImgBG(tex: Texture2D, cx: float, split: float, a := 0.0, b := float(W),
 					PackedVector2Array([Vector2(ua, y0 / th), Vector2(ub, y0 / th), Vector2(ub, y1 / th), Vector2(ua, y1 / th)]), tex)
 
 func drawStageBG(i: int, cx: float) -> void:
-	var Z: Array = ZT[i]
-	var base := 0
-	for k in range(1, Z.size()):
-		if Z[k].from - ZB - cx + 2 * ZB <= 0:
-			base = k
-	drawImgBG(Z[base].tex, cx, Z[base].split)
-	for k in range(base + 1, Z.size()):
-		var x0: float = Z[k].from - ZB - cx
-		if x0 >= W:
-			break
-		drawImgBG(Z[k].tex, cx, Z[k].split, maxf(0, x0), W, x0)
-		var dk := Color(6 / 255.0, 8 / 255.0, 12 / 255.0, 0)
-		var dm := Color(dk, .58)
-		hgrad(x0, x0 + ZB, 0, H, dk, dm)
-		hgrad(x0 + ZB, x0 + 2 * ZB, 0, H, dm, dk)
+	# One continuous strip per stage (zones joined by connector art, see tools/make_godot_strips.py).
+	drawImgBG(ZT[i], cx, 0)
 
 func drawRain() -> void:
 	var pts := PackedVector2Array()
