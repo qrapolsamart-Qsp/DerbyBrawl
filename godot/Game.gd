@@ -60,6 +60,8 @@ class Ent:
 const HERO := {name = "ออยนิว", pos = "แฟนบอลอกหัก เสื้อ 12", no = 12, hp = 110, spd = 3.3, dmg = 10, reach = 60,
 	shirt = "#ffd23f", num = "#12305e"}
 
+const BOSS_DRAW := 1.3  # draw scale of stage bosses
+const MINI_DRAW := 1.15  # draw scale of mini-bosses
 const KITS := [
 	{n = "ลายเดิม (เหลือง 12)", sh = ""},
 	{n = "ปีศาจแดง", sh = "#d8202a", so = "#151515", nu = "#151515"},
@@ -72,8 +74,8 @@ const FOES := {
 	g = {name = "กองกลางตัวป่วน", hp = 34, spd = 1.6, dmg = 6, reach = 56, sc = 1.0},
 	s = {name = "แบ็กสายเสียบ", hp = 28, spd = 2.2, dmg = 9, reach = 50, sc = .95, dash = 1},
 	b = {name = "เซ็นเตอร์ฮาล์ฟยักษ์", hp = 72, spd = 1.2, dmg = 12, reach = 62, sc = 1.22},
-	M = {name = "", hp = 140, spd = 2.3, dmg = 10, reach = 60, sc = 1.25, dash = 1, boss = 1, mini = 1},
-	B = {name = "", hp = 230, spd = 1.8, dmg = 12, reach = 66, sc = 1.35, dash = 1, boss = 1}}
+	M = {name = "", hp = 140, spd = 2.3, dmg = 10, reach = 66, sc = 1.25, dash = 1, boss = 1, mini = 1},
+	B = {name = "", hp = 230, spd = 1.8, dmg = 12, reach = 76, sc = 1.35, dash = 1, boss = 1}}
 
 const STAGES := [
 	{name = "โรงละครแห่งความฝัน", hint = "สนามแมนยู", city = "แมนเชสเตอร์", boss = "บรูโน่ แฟนแน่นเดซ", rain = 1,
@@ -931,11 +933,13 @@ func upFoe(e: Ent) -> void:
 					pass
 				elif f.get("dash", 0) and e.cd <= 0 and ady < 16 and adx > 130 and adx < 300 and randf() < .04:
 					setst(e, "dash")
-				elif adx < f.reach + 6 and ady < 14 and e.cd <= 0 and busy() < 2 and P.state != "down":
+				elif adx < f.reach + 6 and ady < 14 and e.cd <= 0 and busy() < 2 and P.state != "down" and e.x > cam + 12 and e.x < cam + W - 12:
 					setst(e, "atk")
 				else:
 					var side := -1 if pdx > 0 else 1
 					var tx: float = P.x + side * (f.reach - 6)
+					if tx < cam + 40 or tx > cam + W - 40:  # never fight from off-screen: take the other side
+						tx = P.x - side * (f.reach - 6)
 					var ty := P.y + (e.oy if adx > f.reach + 30 else 0.0)
 					var dx := tx - e.x
 					var dy := ty - e.y
@@ -1886,8 +1890,8 @@ func boss1Frame(e: Ent) -> String:
 
 func drawBoss1(e: Ent) -> void:
 	var k := boss1Frame(e)
-	ell(e.x, e.y, 30 * maxf(.5, 1 - e.z / 220), 9, Color(0, 0, 0, .5))
-	xf(Transform2D(0, Vector2(e.face, 1), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
+	ell(e.x, e.y, 30 * BOSS_DRAW * maxf(.5, 1 - e.z / 220), 9, Color(0, 0, 0, .5))
+	xf(Transform2D(0, Vector2(e.face * BOSS_DRAW, BOSS_DRAW), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
 	draw_texture(B1[k], Vector2(-META.boss1.anchor[k], -META.boss1.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else Color.WHITE))
 	xr()
 	if e.state == "flop":
@@ -1896,7 +1900,7 @@ func drawBoss1(e: Ent) -> void:
 		elif e.t >= 40 and e.t < 72:
 			stext("ปี๊ดด! ฟรีคิก!", e.x, e.y - 110, 24, "#ffd23f")
 	if e.state == "taunt" and e.t < 50:
-		stext(["ฟาวล์!!", "กรรมการ!!", "จุดโทษสิ!!"][fl(e.x) % 3], e.x, e.y - 170, 22, "#ffffff")
+		stext(["ฟาวล์!!", "กรรมการ!!", "จุดโทษสิ!!"][fl(e.x) % 3], e.x, e.y - 205, 22, "#ffffff")
 
 func foeKey(e: Ent) -> String:
 	var n := si + 1
@@ -1946,20 +1950,21 @@ func foeFrame(e: Ent, key: String) -> String:
 func drawFS(e: Ent, key: String) -> void:
 	var M: Dictionary = META.foes[key]
 	var k := foeFrame(e, key)
-	var s := 1.15 if e.k == "b" else (1.2 if (e.k == "M" and key[0] == "g") else 1.0)
+	# bosses are drawn bigger than everyone else so they read as bosses
+	var s := 1.15 if e.k == "b" else (1.32 if e.k == "M" and key[0] == "g" else (BOSS_DRAW if e.k == "B" else (MINI_DRAW if e.k == "M" else 1.0)))
 	ell(e.x, e.y, (24.0 if key[0] == "g" else 28.0) * s * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	if FS[key].has(k):
 		xf(Transform2D(0, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else Color.WHITE))
 		xr()
-	if e.state == "call" and e.t < 50: stext("ยิงปืนใหญ่!!", e.x, e.y - 170, 22, "#ffd23f")
-	if e.state == "chill" and e.t < 56: stext("บรื๋ออ~ ใจเย็นๆ", e.x, e.y - 170, 22, "#bfe9ff")
-	if e.state == "slam" and e.t < 30: stext("ฮึบ!!", e.x, e.y - e.z - 170, 22, "#ffffff")
+	if e.state == "call" and e.t < 50: stext("ยิงปืนใหญ่!!", e.x, e.y - 205, 22, "#ffd23f")
+	if e.state == "chill" and e.t < 56: stext("บรื๋ออ~ ใจเย็นๆ", e.x, e.y - 205, 22, "#bfe9ff")
+	if e.state == "slam" and e.t < 30: stext("ฮึบ!!", e.x, e.y - e.z - 205, 22, "#ffffff")
 	if e.rage > 0 and fl(G / 6.0) % 2:
 		stext("!!", e.x, e.y - e.z - (140 if key[0] == "g" else 165), 20, "#ff5468")
 	if e.state == "taunt" and e.t < 50 and TAUNTS.has(key):
 		var L: Array = TAUNTS[key]
-		stext(L[fl(e.x) % L.size()], e.x, e.y - 170, 22, "#ffffff")
+		stext(L[fl(e.x) % L.size()], e.x, e.y - 205, 22, "#ffffff")
 
 func drawEnt(e: Ent) -> void:
 	if e.inv > 0 and e.state != "sp" and fl(G / 3.0) % 2:
