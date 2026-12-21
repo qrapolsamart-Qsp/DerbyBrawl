@@ -1854,6 +1854,7 @@ func _process(delta: float) -> void:
 			elif mode == "play" and P.state == "patk" and P.t >= 9: tag = "pipe"
 			elif mode == "play" and P.carry != null and P.state == "walk": tag = "carry"
 			elif mode in ["clear", "chapter"] and mt >= 40: tag = mode
+			if tag == "" and mode == "play" and si == 3 and G % 20 == 0 and foes.filter(func(o): return o.hp > 0 and foeKey(o) in ["g4b", "g4c", "g4d"]).size() >= 2: tag = "g4mix"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.k == "j" and o.state == "butt" and o.t >= 36): tag = "jbutt"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.k == "j" and o.state == "butt" and o.t >= 14 and o.t < 30): tag = "jprep"
 			if tag == "" and mode == "play" and si == 0 and foes.any(func(o): return o.k == "B" and o.state == "walk" and absf(o.x - P.x) > 120 and G % 30 == 0): tag = "bwalk"
@@ -2463,6 +2464,10 @@ func foeKey(e: Ent) -> String:
 		# stage 1 mixes in a second grunt look (white-haired uncle), about half the grunts
 		if si == 0 and FS.has("g1b") and fl(absf(e.oy) * 13.0) % 2 == 0:
 			return "g1b"
+		# stage 4 (Chelsea) rotates the grunt between its original look and three fan looks
+		if si == 3:
+			var g4: String = ["g4", "g4b", "g4c", "g4d"][fl(absf(e.oy) * 13.0) % 4]
+			if FS.has(g4): return g4
 		return "g%d" % n if FS.has("g%d" % n) else ""
 	return ""
 
