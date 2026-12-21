@@ -82,13 +82,14 @@ const KITS := [
 const FOES := {
 	g = {name = "กองกลางตัวป่วน", hp = 34, spd = 1.6, dmg = 6, reach = 56, sc = 1.0},
 	s = {name = "แบ็กสายเสียบ", hp = 28, spd = 2.2, dmg = 9, reach = 50, sc = .95, dash = 1},
+	j = {name = "จ่าเม้ง ซัมเมอร์ฮิล", hp = 48, spd = 1.7, dmg = 8, reach = 56, sc = 1.0, butt = 1},
 	b = {name = "เซ็นเตอร์ฮาล์ฟยักษ์", hp = 72, spd = 1.2, dmg = 12, reach = 62, sc = 1.22},
 	M = {name = "", hp = 140, spd = 2.3, dmg = 10, reach = 66, sc = 1.25, dash = 1, boss = 1, mini = 1},
 	B = {name = "", hp = 230, spd = 1.8, dmg = 12, reach = 76, sc = 1.35, dash = 1, boss = 1}}
 
 const STAGES := [
 	{name = "โรงละครแห่งความฝัน", hint = "สนามแมนยู", city = "แมนเชสเตอร์", boss = "บรูโน่ แฟนแน่นเดซ", rain = 1,
-		waves = [[0, 560, "gg"], [0, 1120, "gsg"], [1, 560, "gsg"], [1, 1120, "sgg"], [2, 560, "gg"], [2, 1120, "Bg"]]},
+		waves = [[0, 560, "gg"], [0, 1120, "gsg"], [1, 560, "gsg"], [1, 1120, "sjg"], [2, 560, "gj"], [2, 1120, "Bg"]]},
 	{name = "ถิ่นเดอะค็อป", hint = "สนามลิเวอร์พูล", city = "ลิเวอร์พูล", boss = "เวอร์จิ้น แวนดิ้น", mini = "โม ซาลาด",
 		waves = [[0, 560, "gsg"], [0, 1120, "gg"], [1, 560, "gs"], [1, 1120, "Mg"], [2, 560, "gsg"], [2, 1120, "Bgs"]]},
 	{name = "ป้อมปืนใหญ่ลอนดอนเหนือ", hint = "สนามอาร์เซน่อล", city = "ลอนดอนเหนือ", boss = "มิเกล อาเต๊ะท่า", mini = "ดีแคลน ไรซ์เบอร์รี่",
@@ -260,6 +261,8 @@ var move_count := {}  # autotest: how often each new move was used per stage
 func setst(e: Ent, s: String) -> void:
 	if autotest and e == P and s in ["dash", "dashatk", "grab", "gthrow", "sp", "patk", "throw"]:
 		move_count[s] = int(move_count.get(s, 0)) + 1
+	if autotest and e != P and s == "butt":
+		move_count["jbutt"] = int(move_count.get("jbutt", 0)) + 1
 	e.state = s
 	e.t = 0
 	e.hs = {}
@@ -1214,6 +1217,8 @@ func upFoe(e: Ent) -> void:
 					setst(e, "flop")
 				elif e.k == "B" and si > 0 and si < 4 and e.cd <= 0 and adx < 440 and randf() < .03 and _boss_special(e, adx, ady):
 					pass
+				elif f.get("butt", 0) and e.cd <= 0 and ady < 18 and adx > 110 and adx < 330 and randf() < .03 and e.x > cam + 12 and e.x < cam + W - 12:
+					setst(e, "butt")
 				elif f.get("dash", 0) and e.cd <= 0 and ady < 16 and adx > 130 and adx < 300 and randf() < .04:
 					setst(e, "dash")
 				elif adx < f.reach + 6 and ady < 14 and e.cd <= 0 and busy() < 2 and P.state != "down" and e.x > cam + 12 and e.x < cam + W - 12:
@@ -1257,6 +1262,25 @@ func upFoe(e: Ent) -> void:
 				e.cd = rnd(90, 160)
 				if boss and randf() < .5:
 					setst(e, "taunt")
+		"butt":  # จ่าเม้ง: push the shades up (tell), then a flying headbutt along the row
+			if e.t == 1:
+				fx.append({k = "txt", s = "จ่าสั่งลุย!!", x = e.x, y = e.y, z = 150.0, t = 0})
+				snd(900, .1, "square", .04)
+			if e.t >= 32 and e.t < 58:
+				if e.t == 32:
+					snd(220, .25, "sawtooth", .04)
+				e.x += e.face * 8.5
+				e.x = clampf(e.x, cam - 30, cam + W + 30)
+				strike(e, [P], 44, e.dmg * 1.5, true, 22.0)
+				if e.hs.size() > 0:
+					setst(e, "idle")
+					e.cd = rnd(100, 160)
+			if e.t >= 58:
+				setst(e, "dizzy")
+		"dizzy":  # missed: stumbles and stands there, open to a counter
+			if e.t >= 50:
+				setst(e, "idle")
+				e.cd = rnd(90, 150)
 		"taunt":
 			if e.t >= 70:
 				setst(e, "idle")
@@ -1830,6 +1854,8 @@ func _process(delta: float) -> void:
 			elif mode == "play" and P.state == "patk" and P.t >= 9: tag = "pipe"
 			elif mode == "play" and P.carry != null and P.state == "walk": tag = "carry"
 			elif mode in ["clear", "chapter"] and mt >= 40: tag = mode
+			if tag == "" and mode == "play" and foes.any(func(o): return o.k == "j" and o.state == "butt" and o.t >= 36): tag = "jbutt"
+			if tag == "" and mode == "play" and foes.any(func(o): return o.k == "j" and o.state == "butt" and o.t >= 14 and o.t < 30): tag = "jprep"
 			if tag == "" and mode == "play" and si == 0 and foes.any(func(o): return o.k == "B" and o.state == "walk" and absf(o.x - P.x) > 120 and G % 30 == 0): tag = "bwalk"
 			if tag != "" and int(shot_tags.get(tag + str(si), 0)) < 1:
 				shot_tags[tag + str(si)] = int(shot_tags.get(tag + str(si), 0)) + 1
@@ -2431,6 +2457,8 @@ func foeKey(e: Ent) -> String:
 	if e.k == "M":
 		if FS.has("m%d" % n): return "m%d" % n
 		return "g%d" % n if FS.has("g%d" % n) else ""
+	if e.k == "j":
+		return "gj" if FS.has("gj") else ("g1" if FS.has("g1") else "")
 	if "gsb".contains(e.k):
 		# stage 1 mixes in a second grunt look (white-haired uncle), about half the grunts
 		if si == 0 and FS.has("g1b") and fl(absf(e.oy) * 13.0) % 2 == 0:
@@ -2459,6 +2487,8 @@ func foeFrame(e: Ent, key: String) -> String:
 				return "side" if t < 8 else "run"
 			return ("wind" if key == "b3" else "stance") if t < 8 else "atk"
 		"slam": return "atk" if e.z > 0 else "stance"
+		"butt": return "prep" if t < 32 else "butt"
+		"dizzy": return "hurt"
 		"call": return ("wind" if fl(e.t / 9.0) % 2 else "taunt") if e.t < 46 else "stance"
 		"curl": return "stance" if e.t < 16 else "atk"
 		"chill": return "taunt"
@@ -2482,6 +2512,7 @@ func drawFS(e: Ent, key: String) -> void:
 		xf(Transform2D(0, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else Color.WHITE))
 		xr()
+	if e.state == "dizzy" and e.t < 46: stext("มึนนน~", e.x, e.y - 150, 20, "#ffffff")
 	if e.state == "call" and e.t < 50: stext("ยิงปืนใหญ่!!", e.x, e.y - 205, 22, "#ffd23f")
 	if e.state == "chill" and e.t < 56: stext("บรื๋ออ~ ใจเย็นๆ", e.x, e.y - 205, 22, "#bfe9ff")
 	if e.state == "slam" and e.t < 30: stext("ฮึบ!!", e.x, e.y - e.z - 205, 22, "#ffffff")
