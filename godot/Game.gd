@@ -5,7 +5,7 @@ extends Node2D
 
 const W := 960
 const H := 540
-const TOP := 412
+const TOP := 390
 const BOT := 526
 const ZB := 170
 const CH_END := 3
@@ -152,7 +152,16 @@ var KITAB := {}
 var B1 := {}
 var FS := {}
 var OIMG := {}
-var ZT := []
+var ZT := []  # ZT[stage][room] = room background (one painting, no joins)
+# Each stage is a row of rooms, one per wave. A room scrolls across its own picture;
+# moving to the next room is a cut to black and back.
+const ROOM_IMG := [["stage1_bg", "stage1_tunnel", "stage1_goal"], ["stage2_bg1", "stage2_bg2", "stage2_bg3"],
+	["stage3_bg1", "stage3_bg2", "stage3_bg3"], ["stage4_bg1", "stage4_bg2", "stage4_bg3"]]
+const RW := 1672.0  # room width in world px (= picture width)
+const WAVE_AT := 820.0  # wave starts when the player reaches this far into a room
+const CUT_T := 44  # frames of the black cut between rooms
+var rm := 0  # current room
+var cut := 0  # >0 while cutting to the next room
 var FB: Font
 var FX: Font
 var FM: Font
@@ -240,7 +249,10 @@ func _ready() -> void:
 	for k in OBJ:
 		OIMG[k] = load("res://assets/props/%s.png" % k)
 	for i in 4:
-		ZT.append(load("res://assets/stages/strip%d.jpg" % (i + 1)))
+		var rooms := []
+		for f in ROOM_IMG[i]:
+			rooms.append(load("res://assets/stages/%s.jpg" % f))
+		ZT.append(rooms)
 	FB = load("res://assets/fonts/Kanit-Bold.ttf")
 	FX = load("res://assets/fonts/Kanit-ExtraBold.ttf")
 	FM = load("res://assets/fonts/Kanit-Medium.ttf")
@@ -551,8 +563,10 @@ func startGame() -> void:
 	startStage(ss)
 
 func stage_len(i: int) -> float:
-	var w: Array = STAGES[i].waves
-	return w[w.size() - 1][0] + 480.0
+	return RW * STAGES[i].waves.size()
+
+func room_x0() -> float:
+	return rm * RW
 
 func startStage(i: int) -> void:
 	si = i
@@ -565,6 +579,8 @@ func startStage(i: int) -> void:
 	items = []
 	fx = []
 	cam = 0
+	rm = 0
+	cut = 0
 	lock = null
 	wi = 0
 	spawnQ = []
@@ -846,7 +862,7 @@ func upPlayer() -> void:
 					setst(p, "idle")
 					p.inv = 70
 	p.y = clampf(p.y, TOP, BOT)
-	p.x = clampf(p.x, maxf(24, cam + 24), minf(stage_len(si) - 24, cam + W - 24))
+	p.x = clampf(p.x, maxf(room_x0() + 24, cam + 24), minf(room_x0() + RW - 24, cam + W - 24))
 
 # ---------------------------------------------------------------- foes
 func _boss_special(e: Ent, adx: float, ady: float) -> bool:
@@ -1096,8 +1112,9 @@ func stepStage() -> void:
 		snd(392, .5, "triangle", .04)
 		for e in foes:
 			e.rage = 420
-	if lock == null and wi < S.waves.size() and P.x >= S.waves[wi][0]:
-		lock = clampf(S.waves[wi][0] - W * .5, 0, L - W)
+	var x0 := room_x0()
+	if lock == null and wi == rm and wi < S.waves.size() and P.x >= x0 + WAVE_AT:
+		lock = clampf(x0 + WAVE_AT - W * .5, x0, x0 + RW - W)
 		queue(S.waves[wi][1])
 	for q in spawnQ:
 		q.d -= 1
@@ -1131,10 +1148,27 @@ func stepStage() -> void:
 				test_log.append("stage %d clear in %d frames, score %d, hp %d" % [si + 1, stage_frames, score, P.hp])
 		else:
 			go = 170
+	# room cleared: walk off the right edge to cut to the next room
+	if cut == 0 and lock == null and wi > rm and rm < S.waves.size() - 1 and P.x >= x0 + RW - 40:
+		cut = 1
+	if cut > 0:
+		cut += 1
+		if cut == CUT_T / 2:
+			rm += 1
+			x0 = room_x0()
+			P.x = x0 + 90
+			P.vx = 0
+			cam = x0
+			haz = []
+			balls = []
+			fx = []
+			go = 0
+		if cut >= CUT_T:
+			cut = 0
 	if lock != null:
 		cam += (lock - cam) * .08
 	else:
-		cam = maxf(cam, clampf(P.x - W * .42, 0, L - W))
+		cam = maxf(cam, clampf(P.x - W * .42, x0, x0 + RW - W))
 
 func fxStep() -> void:
 	for f in fx:
@@ -1159,6 +1193,10 @@ func mkProps(i: int) -> Array:
 	var x := 300.0
 	var L := stage_len(i)
 	while x < L - 200:
+		var rx := fmod(x, RW)
+		if rx < 160 or rx > RW - 160:  # keep room doorways clear
+			x += 120
+			continue
 		var ty: String = types[(n + i * 3) % types.size()]
 		var o := Ent.new()
 		o.obj = true
@@ -1688,8 +1726,8 @@ func drawImgBG(tex: Texture2D, cx: float, split: float, a := 0.0, b := float(W),
 					PackedVector2Array([Vector2(ua, y0 / th), Vector2(ub, y0 / th), Vector2(ub, y1 / th), Vector2(ua, y1 / th)]), tex)
 
 func drawStageBG(i: int, cx: float) -> void:
-	# One continuous strip per stage (zones joined by connector art, see tools/make_godot_strips.py).
-	drawImgBG(ZT[i], cx, 0)
+	# Only the current room's picture; rooms never share the screen.
+	drawImgBG(ZT[i][rm], cx - room_x0(), 0)
 
 func drawRain() -> void:
 	var pts := PackedVector2Array()
@@ -2109,6 +2147,8 @@ func _draw() -> void:
 		stext("บอสมาแล้ว!!" if intro.boss else "มินิบอส!", W / 2.0 + slide, H / 2.0 - 34, 26, "#ff5468" if intro.boss else "#ffd23f")
 		stext(intro.e.nm, W / 2.0 + slide, H / 2.0 + 10, 44, "#ffffff")
 		ga = 1
+	if cut > 0:
+		rect(0, 0, W, H, Color(0, 0, 0, clampf(1 - absf(cut - CUT_T / 2.0) / (CUT_T / 2.0 - 6), 0, 1)))
 	if go > 0 and fl(go / 12.0) % 2:
 		stext("ไปต่อ ▶", W - 110, H / 2.0, 40, "#ffd23f")
 	if mode == "clear":
