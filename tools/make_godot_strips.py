@@ -33,8 +33,46 @@ def placeholder(a, b, oa, ob):
         d.line([(x, 0), (x, H)], fill=int(235 * min(1, t * 1.6)))
     return Image.composite(Image.new('RGB', (MID, H), (10, 12, 16)), mid, sh)
 
+# Stages whose joins were drawn as whole scenes: list of (image, x0, x1) in source pixels.
+# Each piece is scaled to 540 tall and butted together (cuts sit on pillars), with a short blend.
+LAYOUTS = {
+    2: [('transitions/s2_street.jpg', 420, 1860), ('transitions/s2_tunnel.jpg', 945, 2450),
+        ('transitions/s2_gate2.jpg', 0, 1740), ('stages/stage2_bg3.jpg', 600, 1700)],
+}
+BLEND = 24
+
+def build_layout(segs):
+    pieces = []
+    for f, x0, x1 in segs:
+        im = Image.open(os.path.join(root, f)).convert('RGB')
+        sc = H / im.height
+        if sc != 1:
+            im = im.resize((round(im.width * sc), H), Image.LANCZOS)
+            x0, x1 = round(x0 * sc), round(x1 * sc)
+        pieces.append(im.crop((x0, 0, x1, H)))
+    total = sum(p.width for p in pieces)
+    strip = Image.new('RGB', (total, H))
+    x = 0
+    for i, pc in enumerate(pieces):
+        if i == 0:
+            strip.paste(pc, (0, 0))
+        else:
+            m = Image.new('L', (pc.width, H), 255)
+            d = ImageDraw.Draw(m)
+            for k in range(BLEND):
+                d.line([(k, 0), (k, H)], fill=int(255 * (k + 1) / (BLEND + 1)))
+            strip.paste(pc, (x - BLEND // 2, 0), m)
+        x += pc.width
+    return strip
+
 out = os.path.join(root, 'stages')
 for s in range(4):
+    if s + 1 in LAYOUTS:
+        st = build_layout(LAYOUTS[s + 1])
+        st = st.crop((0, 0, 3 * ZW + 2 * MID, H)) if st.width >= 3 * ZW + 2 * MID else st
+        st.save(os.path.join(out, f'strip{s+1}.jpg'), quality=92)
+        print('layout stage', s + 1, st.size)
+        continue
     ims = [Image.open(os.path.join(out, n + '.jpg')).convert('RGB') for n in S[s]]
     strip = Image.new('RGB', (3 * ZW + 2 * MID, H))
     for z in range(3):
