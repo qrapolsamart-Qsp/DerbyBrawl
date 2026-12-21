@@ -100,9 +100,9 @@ const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "�
 const OBJ := {
 	cone = {name = "กรวยจราจร", hp = 1, carry = 1, dmg = 16, w = 16},
 	chair = {name = "เก้าอี้พลาสติก", hp = 1, carry = 1, dmg = 20, w = 20},
-	bin = {name = "ถังขยะ", hp = 2, carry = 1, dmg = 26, w = 22, drop = .35},
-	cooler = {name = "ตู้น้ำดื่ม", hp = 3, carry = 0, w = 36, drop = 1.0},
-	crate = {name = "ลังเครื่องดื่ม", hp = 2, carry = 0, w = 26, drop = .5},
+	bin = {name = "ถังขยะ", hp = 2, carry = 1, dmg = 26, w = 22, drop = .1},
+	cooler = {name = "ตู้น้ำดื่ม", hp = 3, carry = 0, w = 36, drop = .35},
+	crate = {name = "ลังเครื่องดื่ม", hp = 2, carry = 0, w = 26, drop = .2},
 	board = {name = "ป้ายโฆษณาตั้งพื้น", hp = 2, carry = 0, w = 34, drop = 0.0}}
 const OBJC := {cone = ["#ff7a1a", "#ffffff"], chair = ["#d0182b", "#8e0f1c", "#777777"], bin = ["#2f6b3a", "#1f4a28", "#222222"],
 	cooler = ["#2a5fa8", "#9fd8ff", "#ffffff", "#e23b3b"], crate = ["#8a5a2b", "#c8925a", "#6e8a6a"], board = ["#eeeeee", "#9aa0a8", "#cccccc"]}
@@ -320,7 +320,8 @@ func _ready() -> void:
 	FM = load("res://assets/fonts/Kanit-Medium.ttf")
 	for n in ["punch1", "punch2", "punch3", "punch_l1", "punch_l2", "block", "heavy1", "heavy2", "whoosh1", "whoosh2",
 			"grunt_a", "grunt_b", "grunt_c", "grunt_boss", "ko_a", "ko_b", "ko_boss", "hurt_p", "hurt_p2", "whistle", "crowd",
-			"punch_h1", "punch_h2", "punch_h3", "kd_boom1", "kd_boom2", "fall1", "fall2", "roar"]:
+			"punch_h1", "punch_h2", "punch_h3", "kd_boom1", "kd_boom2", "fall1", "fall2", "roar",
+			"clang1", "clang2", "clack1", "clack2", "knock1", "knock2", "crash1", "crash2", "throw1", "pick1"]:
 		SFX[n] = load("res://assets/sfx/%s.wav" % n)
 	for i in 24:
 		var p := AudioStreamPlayer.new()
@@ -429,6 +430,12 @@ func punch(v := 1.0) -> void:
 		play(SFX[pick(["punch_l1", "punch_l2"])], v / .75, rnd(.95, 1.06))
 	else:
 		play(SFX.block, v / .5)
+
+# the sound an object makes when it hits something, by what it is made of
+const MAT := {bin = "clang", cone = "clack", chair = "clack", cooler = "clack", crate = "knock", board = "knock"}
+func matSnd(ty: String, v := 1.0) -> void:
+	var m: String = MAT.get(ty, "knock")
+	play(SFX[m + pick(["1", "2"])], v, rnd(.94, 1.08))
 
 func heavy(v := 1.0) -> void:
 	play(SFX[pick(["kd_boom1", "kd_boom2"])], v, rnd(.96, 1.04))
@@ -829,7 +836,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		t.vx = kb
 		shake = maxf(shake, 3)
 		hitstop = 3
-		thud(.75)
+		thud(.95 if dmg >= 13 else .75)
 	return true
 
 # Stage grade from time, damage taken and best combo (S best). Bonus points go to the score.
@@ -847,7 +854,7 @@ func calcGrade() -> void:
 
 func die(e: Ent) -> void:
 	score += 3000 if is_boss(e) else 300
-	if is_boss(e) or randf() < .22:
+	if is_boss(e) or randf() < .08:
 		items.append({x = clampf(e.x, room_x0() + 40, room_x0() + RW - 40), y = clampf(e.y, TOP + 6, BOT), t = 0, k = pick(ITEM_KINDS)})
 	if is_boss(e):
 		swell += .25
@@ -1513,7 +1520,8 @@ func tryPick(p: Ent) -> bool:
 			return false
 	o.held = true
 	p.carry = o
-	snd(300, .08, "triangle", .04)
+	play(SFX.pick1, .8, rnd(.95, 1.05))
+	matSnd(o.ty, .35)
 	return true
 
 func dropObj() -> void:
@@ -1544,7 +1552,7 @@ func throwObj(p: Ent) -> void:
 	o.vz = 2.5
 	o.thrown = true
 	o.hs = {}
-	snd(220, .15, "sawtooth", .04)
+	play(SFX.throw1, .9, rnd(.92, 1.05))
 
 func breakObj(o: Ent) -> void:
 	if o.st == "broke":
@@ -1552,7 +1560,8 @@ func breakObj(o: Ent) -> void:
 	o.st = "broke"
 	score += 150
 	shake = maxf(shake, 6)
-	snd(140, .2, "square", .06)
+	play(SFX[pick(["crash1", "crash2"])], .9, rnd(.92, 1.08))
+	matSnd(o.ty, .6)
 	var cols: Array = OBJC[o.ty]
 	for i in 14:
 		fx.append({k = "cf", x = o.x, y = o.y, z = o.z + 20, vx = rnd(-4, 4), vz = rnd(3, 8), col = pick(cols), t = 0})
@@ -1582,7 +1591,7 @@ func propHit(a: Ent, reach: float, yr := 26.0) -> void:
 				breakObj(o)
 		else:
 			shake = maxf(shake, 3)
-			snd(200, .06, "square", .04)
+		matSnd(o.ty, .8)
 
 func strikeP(p: Ent, reach: float, dmg: float, kd: bool, yr := 26.0) -> void:
 	strike(p, foes.duplicate(), reach, dmg, kd, yr)
@@ -1603,6 +1612,7 @@ func upProps() -> void:
 					if absf(e.x - o.x) < 28 and absf(e.y - o.y) < 24 and o.z < 110:
 						if hit(P, e, o.o.dmg * (1 + si * .05), true, sg1(o.vx) * 6):
 							o.hs[e] = true
+							matSnd(o.ty, 1.0)
 							fx.append({k = "hit", x = e.x, y = e.y, z = 60.0, t = 0})
 				for q in props:
 					if q == o or q.st != "ground" or q.held or q.o.carry:
@@ -1617,6 +1627,8 @@ func upProps() -> void:
 				if o.thrown and (o.ty == "chair" or o.ty == "bin" or absf(o.vx) > 6):
 					breakObj(o)
 				else:
+					if o.thrown or absf(o.vx) > 2:
+						matSnd(o.ty, .5)
 					o.st = "ground"
 					o.vx = 0
 					o.vz = 0
