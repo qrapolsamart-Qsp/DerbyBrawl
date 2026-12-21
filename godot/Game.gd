@@ -72,6 +72,14 @@ const HERO := {name = "ออยนิว", pos = "แฟนบอลอกห�
 const ITEM_KINDS := ["pie", "hotdog", "chips"]  # stadium food health pickups (+35)
 var ITEMT := {}
 const CUTIN_T := 50
+# each shirt has its own super, themed like its key art on the title screen
+const SUPERS := {
+	0: {nm = "แสงอาทิตย์!!", c1 = "#ffd23f", c2 = "#ff9a2a", kind = "sun"},
+	1: {nm = "ไฟปีศาจ!!", c1 = "#ff4a2a", c2 = "#ffb03a", kind = "fire"},
+	2: {nm = "พายุเรือใบ!!", c1 = "#9fe3ff", c2 = "#ffffff", kind = "storm"},
+	3: {nm = "สิงห์น้ำแข็ง!!", c1 = "#bfe9ff", c2 = "#4aa8ff", kind = "ice"},
+	4: {nm = "สาลิกาฟาด!!", c1 = "#ffd23f", c2 = "#ff8a2a", kind = "gold"},
+	5: {nm = "สายฟ้าดำทอง!!", c1 = "#fff27a", c2 = "#ffd23f", kind = "bolt"}}
 const CUTIN_ART := preload("res://assets/cutin_art.png")  # the key art, edges faded  # frames the super move cut-in holds the game
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
@@ -425,8 +433,26 @@ func has_xfr() -> bool:
 	var ki: int = int(SAVE.kit)
 	return ResourceLoader.exists("res://assets/kits/%d/lift.png" % maxi(ki, 0))
 
+# grab / throw / bear-hug / run frames: kits that have them drawn use them, others fall back to older frames
+const GFR := {g_hold = "c_guard", g_knee = "knee", g_throw = "throw", caught = "hurt", run_0 = "gwk_1", run_1 = "gwk_2"}
+var gfr_ok := {}
+var GTEX := {}
+var GAB := {}
+
+func gfr(k: String) -> String:
+	var ki: int = maxi(0, int(SAVE.kit))
+	var key := "%d:%s" % [ki, k]
+	if not gfr_ok.has(key):
+		gfr_ok[key] = ResourceLoader.exists("res://assets/kits/%d/%s.png" % [ki, k])
+	return k if gfr_ok[key] else GFR[k]
+
 func kit_tex(k: String) -> Texture2D:
 	var ki: int = int(SAVE.kit)
+	if GFR.has(k):
+		var key := "%d:%s" % [maxi(0, ki), k]
+		if not GTEX.has(key):
+			GTEX[key] = load("res://assets/kits/%d/%s.png" % [maxi(0, ki), k])
+		return GTEX[key]
 	if XFB.has(k) and not has_xfr():
 		k = XFB[k]
 	if ki <= 0:
@@ -453,6 +479,11 @@ func kit_tex(k: String) -> Texture2D:
 # anchor/base of frame k for the current kit (each drawn kit has its own frame sizes)
 func kit_ab(k: String) -> Vector2:
 	var ki: int = int(SAVE.kit)
+	if GFR.has(k):
+		if not GAB.has(maxi(0, ki)):
+			GAB[maxi(0, ki)] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/kits/%d/meta.json" % maxi(0, ki)))
+		var m: Array = GAB[maxi(0, ki)][k]
+		return Vector2(m[0], m[1])
 	if XFB.has(k) and not has_xfr():
 		k = XFB[k]
 	if ki <= 0 and XFB.has(k):
@@ -1186,12 +1217,7 @@ func upPlayer() -> void:
 				p.z = 0
 				setst(p, "idle")
 		"sp":
-			if p.t == 16:
-				fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = 1.0, col = "#ffd23f"})
-				shake = 14
-				for e in foes.duplicate():
-					if absf(e.x - p.x) < 180 and absf(e.y - p.y) < 70:
-						hit(p, e, 28, true, sg1(e.x - p.x) * 6)
+			superStep(p)
 			if p.t >= 44:
 				setst(p, "idle")
 		"hurt":
@@ -1211,6 +1237,68 @@ func upPlayer() -> void:
 					p.inv = 70
 	p.y = clampf(p.y, TOP, BOT)
 	p.x = clampf(p.x, maxf(room_x0() + 24, cam + 24), minf(room_x0() + RW - 24, cam + W - 24))
+
+func superOf() -> Dictionary:
+	return SUPERS.get(maxi(0, int(SAVE.kit)), SUPERS[4])
+
+func superStep(p: Ent) -> void:
+	var S := superOf()
+	var t := p.t
+	match S.kind:
+		"storm":  # pull everyone in, then blow them away
+			if t >= 12 and t < 34:
+				for e in foes:
+					if e.hp > 0 and e.state != "dead" and absf(e.x - p.x) < 340 and absf(e.y - p.y) < 90:
+						e.x += clampf(p.x - e.x, -5, 5)
+						e.y += clampf(p.y - e.y, -2, 2)
+				if t % 4 == 0:
+					fx.append({k = "gust", x = p.x + rnd(-300, 300), y = p.y + rnd(-60, 30), t = 0, col = S.c1})
+			if t == 34:
+				fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = 1.5, col = S.c1})
+				shake = 14
+				for e in foes.duplicate():
+					if absf(e.x - p.x) < 200 and absf(e.y - p.y) < 80:
+						hit(p, e, 26, true, sg1(e.x - p.x) * 8)
+			return
+		"bolt":  # lightning finds up to five foes anywhere on screen
+			if t == 16:
+				var n := 0
+				for e in foes.duplicate():
+					if n < 5 and e.hp > 0 and e.state != "dead" and e.x > cam and e.x < cam + W:
+						fx.append({k = "bolt", x = e.x, y = e.y, t = 0, seed = randi() % 1000, col = S.c1})
+						hit(p, e, 30, true, sg1(e.x - p.x) * 5)
+						n += 1
+				shake = 16
+			return
+	if t != 16:
+		return
+	fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = 1.0, col = S.c1})
+	shake = 14
+	match S.kind:
+		"fire":  # pillars of fire along the row, wider reach
+			for i in 7:
+				fx.append({k = "pillar", x = p.x + (i - 3) * 70, y = p.y + rnd(-10, 10), t = -(i % 4) * 2, col = S.c1})
+			for e in foes.duplicate():
+				if absf(e.x - p.x) < 260 and absf(e.y - p.y) < 70:
+					hit(p, e, 34, true, sg1(e.x - p.x) * 6)
+		"ice":  # freezes everyone close by for a while
+			for i in 10:
+				fx.append({k = "shard", x = p.x + rnd(-200, 200), y = p.y + rnd(-50, 30), t = 0, col = S.c1})
+			for e in foes.duplicate():
+				if absf(e.x - p.x) < 220 and absf(e.y - p.y) < 75 and hit(p, e, 20, false, sg1(e.x - p.x) * 2) and e.hp > 0:
+					setst(e, "frozen")
+		"sun":  # burst of sunlight that also patches you up
+			for i in 12:
+				fx.append({k = "ray", x = p.x, y = p.y - 70, a = i * PI / 6.0, t = 0, col = S.c1})
+			P.hp = minf(P.mx_hp, P.hp + P.mx_hp * .12)
+			fx.append({k = "txt", s = "+พลัง", x = p.x, y = p.y, z = 170.0, t = 0})
+			for e in foes.duplicate():
+				if absf(e.x - p.x) < 190 and absf(e.y - p.y) < 70:
+					hit(p, e, 26, true, sg1(e.x - p.x) * 6)
+		_:
+			for e in foes.duplicate():
+				if absf(e.x - p.x) < 180 and absf(e.y - p.y) < 70:
+					hit(p, e, 28, true, sg1(e.x - p.x) * 6)
 
 # ---------------------------------------------------------------- foes
 func _boss_special(e: Ent, adx: float, ady: float) -> bool:
@@ -1402,6 +1490,10 @@ func upFoe(e: Ent) -> void:
 					e.cd = rnd(100, 160)
 			if e.t >= 58:
 				setst(e, "dizzy")
+		"frozen":  # iced by the blue super: stands still until it thaws (or is hit)
+			if e.t >= 110:
+				setst(e, "idle")
+				e.cd = 20
 		"dizzy":  # missed: stumbles and stands there, open to a counter
 			if e.t >= 50:
 				setst(e, "idle")
@@ -1683,7 +1775,7 @@ func fxStep() -> void:
 				f.vz = 0
 		if f.k == "txt":
 			f.z += .8
-	fx = fx.filter(func(f): return f.t < (90 if f.k == "cf" else (26 if f.k == "ring" else (40 if f.k == "txt" else (14 if f.k == "dust" else 10)))))
+	fx = fx.filter(func(f): return f.t < FX_LIFE.get(f.k, 10))
 
 # ---------------------------------------------------------------- props
 func mkProps(i: int) -> Array:
@@ -1985,6 +2077,7 @@ func _process(delta: float) -> void:
 			elif mode == "play" and P.carry != null and P.state == "walk": tag = "carry"
 			elif mode in ["clear", "chapter"] and mt >= 40: tag = mode
 			if tag == "" and mode == "play" and si == 3 and foes.any(func(o): return o.k == "B" and o.hp > 0) and foes.any(func(o): return o.look in ["g4b", "g4c", "g4d"] and o.hp > 0 and o.x > cam and o.x < cam + W): tag = "bossmix"
+			if mode == "play" and P.state == "sp" and P.t >= 20 and P.t < 40 and not shot_tags.has("spfx" + str(si)): tag = "spfx"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "hug" and o.t >= 20 and o.t < 40): tag = "hug"
 			if not shot_tags.has("slide" + str(si)) and mode == "play" and foes.any(func(o): return o.state == "slide" and o.t >= 11 and o.t < 40): tag = "slide"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "order" and o.t >= 30 and o.t < 50): tag = "order"
@@ -2352,11 +2445,11 @@ func drawRain() -> void:
 func tumFrame(e: Ent) -> String:
 	var t := e.t
 	match e.state:
-		"caught": return "hurt"
-		"dash": return ["gwk_1", "gwk_2"][fl(t / 4.0) % 2]
+		"caught": return gfr("caught")
+		"dash": return gfr("run_%d" % (fl(t / 5.0) % 2))
 		"dashatk": return "c_cross" if t < 16 else "c_guard"
-		"grab": return "knee" if e.kt > 6 else "c_guard"
-		"gthrow": return "throw" if t < 14 else "c_guard"
+		"grab": return gfr("g_knee") if e.kt > 6 else gfr("g_hold")
+		"gthrow": return gfr("g_throw") if t < 14 else "c_guard"
 		"parry": return "c_guard" if e.pp else "block"
 		"throw": return "lift" if t < 6 else "othrow"
 		"patk":
@@ -2540,12 +2633,12 @@ func drawTitleArt() -> void:
 	draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height()))
 	xr()
 
-func drawSprite(k: String, x: float, y: float, face: float, s: float, flash := false) -> void:
+func drawSprite(k: String, x: float, y: float, face: float, s: float, flash := false, sy := 1.0) -> void:
 	var tex := kit_tex(k)
 	var ab := kit_ab(k)
 	var a: float = ab.x
 	var b: float = ab.y
-	xf(Transform2D(0, Vector2(face * s, s), 0, Vector2(roundf(x), roundf(y))))
+	xf(Transform2D(0, Vector2(face * s, s * sy), 0, Vector2(roundf(x), roundf(y))))
 	draw_texture(tex, Vector2(-a, -b), cc(Color(1.6, 1.6, 1.6) if flash else Color.WHITE))
 	xr()
 
@@ -2553,9 +2646,12 @@ func drawTum(e: Ent) -> void:
 	var k := tumFrame(e)
 	ell(e.x, e.y, 30 * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	if e.state == "sp":
-		ell(e.x, e.y - 60, 60, 80, Color(1, 224 / 255.0, 102 / 255.0, .35 + .2 * sin(G * .6)))
+		var sc := Color(superOf().c1)
+		ell(e.x, e.y - 60, 60, 80, Color(sc.r, sc.g, sc.b, .3 + .1 * sin(G * .3)))
 	var lie := -22.0 if k == "lie" else 0.0
-	drawSprite(k, e.x + e.face * lie, e.y - e.z, e.face, 1, e.hf > 0)
+	# standing still: a slow breathing bob (stretches up from the feet by a couple of pixels)
+	var breath := 1.0 + .018 * sin(G * .09) if e.state == "idle" and e.z <= 0 else 1.0
+	drawSprite(k, e.x + e.face * lie, e.y - e.z, e.face, 1, e.hf > 0, breath)
 	if e.carry != null:
 		var hy := 136.0
 		if has_xfr() and k in ["lift", "cwalk1", "cwalk2"]:
@@ -2570,7 +2666,7 @@ func boss1Frame(e: Ent) -> String:
 		"dash": return "run" if t < 8 else "slide"
 		"flop": return "dive" if t < 14 else ("lie" if t < 64 else ("run" if e.pk and t >= 66 else "stance"))
 		"taunt": return "taunt"
-		"hurt": return "hurt"
+		"hurt", "frozen": return "hurt"
 		"down": return "dive" if (e.z > 0 or t < 10) else "lie"
 		"dead": return "lie"
 	return "stance"
@@ -2579,7 +2675,7 @@ func drawBoss1(e: Ent) -> void:
 	var k := boss1Frame(e)
 	ell(e.x, e.y, 30 * BOSS_DRAW * maxf(.5, 1 - e.z / 220), 9, Color(0, 0, 0, .5))
 	xf(Transform2D(0, Vector2(-e.face * BOSS_DRAW, BOSS_DRAW), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
-	draw_texture(B1[k], Vector2(-META.boss1.anchor[k], -META.boss1.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else Color.WHITE))
+	draw_texture(B1[k], Vector2(-META.boss1.anchor[k], -META.boss1.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else (Color(.62, .85, 1.25) if e.state == "frozen" else Color.WHITE)))
 	xr()
 	if e.state == "flop":
 		if e.t > 10 and e.t < 40:
@@ -2720,7 +2816,7 @@ func foeFrame(e: Ent, key: String) -> String:
 		"taunt":
 			if gr: return "stance"
 			return "cross" if (key == "b4" and fl(e.t / 35.0) % 2) else "taunt"
-		"hurt", "held": return "hurt"
+		"hurt", "held", "frozen": return "hurt"
 		"down":
 			if e.z > 0 or t < 10: return "dive"
 			return "getup" if (gr and e.hp > 0 and t > 44) else "lie"
@@ -2736,7 +2832,7 @@ func drawFS(e: Ent, key: String) -> void:
 	ell(e.x, e.y, (24.0 if key[0] == "g" else 28.0) * s * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	if FS[key].has(k):
 		xf(Transform2D(0, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
-		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else Color.WHITE))
+		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else (Color(.62, .85, 1.25) if e.state == "frozen" else Color.WHITE)))
 		xr()
 	if e.state == "trio" and e.t >= 50 and e.t < 80:
 		stext("!", e.x, e.y - 150, 28, "#ff4a3a")
@@ -2801,8 +2897,56 @@ func drawItem(it: Dictionary) -> void:
 	var tex: Texture2D = ITEMT[it.get("k", "pie")]
 	draw_texture(tex, Vector2(roundf(it.x - tex.get_width() / 2.0), roundf(y - tex.get_height())))
 
+const FX_LIFE := {cf = 90, ring = 26, txt = 40, dust = 14, pillar = 34, bolt = 20, shard = 40, ray = 30, gust = 22}
+
 func drawFx(f: Dictionary) -> void:
+	var oga := ga
 	match f.k:
+		"pillar":  # fire column rising from the ground, fading out
+			if f.t < 0: return
+			var k: float = f.t / 34.0
+			var hgt: float = 200 * minf(1.0, f.t / 6.0)
+			ga = (1 - k) * .85
+			rect(f.x - 18, f.y - hgt, 36, hgt, Color(1, .35, .1))
+			rect(f.x - 10, f.y - hgt * .85, 20, hgt * .85, Color(1, .75, .25))
+			ell(f.x, f.y, 34, 10, Color(1, .4, .1, .6))
+			ga = oga
+		"bolt":  # zigzag from the sky down onto the target
+			var k: float = f.t / 20.0
+			ga = 1 - k
+			var x0: float = f.x
+			var y0: float = f.y - 520
+			var r := RandomNumberGenerator.new()
+			r.seed = f.seed
+			for i in 8:
+				var x1: float = f.x + r.randf_range(-26, 26) if i < 7 else f.x
+				var y1: float = y0 + 520 / 8.0
+				line(x0, y0, x1, y1, 7, f.col)
+				line(x0, y0, x1, y1, 3, "#ffffff")
+				x0 = x1
+				y0 = y1
+			ell(f.x, f.y, 40, 12, Color(1, .95, .5, .5))
+			ga = oga
+		"shard":  # ice crystal popping up out of the ground
+			var k: float = f.t / 40.0
+			var hgt: float = 46 * minf(1.0, f.t / 5.0)
+			ga = 1 - k * k
+			line(f.x, f.y, f.x - 6, f.y - hgt, 6, f.col)
+			line(f.x + 8, f.y, f.x + 12, f.y - hgt * .7, 5, "#ffffff")
+			line(f.x - 8, f.y, f.x - 16, f.y - hgt * .6, 4, "#8fd0ff")
+			ga = oga
+		"ray":  # sun rays spinning out
+			var k: float = f.t / 30.0
+			ga = (1 - k) * .8
+			var a: float = f.a + k * .6
+			line(f.x + cos(a) * 30, f.y + sin(a) * 30, f.x + cos(a) * (60 + k * 240), f.y + sin(a) * (60 + k * 240), 8 * (1 - k) + 2, f.col)
+			ga = oga
+		"gust":  # streaks of wind blowing toward the player
+			var k: float = f.t / 22.0
+			ga = sin(k * PI) * .7
+			line(f.x - 40, f.y - 60, f.x + 40, f.y - 66, 3, f.col)
+			line(f.x - 30, f.y - 40, f.x + 50, f.y - 44, 2, "#ffffff")
+			ga = oga
 		"hit":
 			var r: float = 6 + f.t * 3
 			var col := "#ffffff" if f.t < 4 else "#ffd23f"
@@ -2811,7 +2955,6 @@ func drawFx(f: Dictionary) -> void:
 				var a: float = i * .785 + f.x
 				line(f.x + cos(a) * r * .4, f.y - f.z + sin(a) * r * .4, f.x + cos(a) * r, f.y - f.z + sin(a) * r, lw, col)
 		"ring":
-			var oga := ga
 			ga = 1 - f.t / 26.0
 			ells(f.x, f.y, f.t * 9 * f.s, f.t * 3 * f.s, f.col, 6)
 			ga = oga
@@ -2967,6 +3110,7 @@ func drawCutin() -> void:
 	var t := CUTIN_T - cutin
 	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)
 	var slide := maxf(0, 1 - t / 9.0)
+	var SP := superOf()
 	var y0 := 150.0
 	var bh := 240.0
 	var oga := ga
@@ -2975,26 +3119,22 @@ func drawCutin() -> void:
 	rect(0, y0, W, bh, Color(.06, .05, .1, .92))
 	for i in 14:
 		var lx := fmod(i * 90.0 - t * 22.0, W + 200) - 100
-		line(lx, y0 + bh, lx + 120, y0, 3, "#ffd23f" if i % 3 == 0 else "#ff8a2a")
-	rect(0, y0, W, 6, "#ffd23f")
-	rect(0, y0 + bh - 6, W, 6, "#ffd23f")
-	stext("ไม้ตาย!!", 70 - slide * 400 + 150, y0 + 90, 64, "#ffd23f", "left")
+		line(lx, y0 + bh, lx + 120, y0, 3, SP.c1 if i % 3 == 0 else SP.c2)
+	rect(0, y0, W, 6, SP.c1)
+	rect(0, y0 + bh - 6, W, 6, SP.c1)
+	stext(SP.nm, 70 - slide * 400 + 150, y0 + 90, 60, SP.c1, "left")
 	stext(String(SAVE.name), 70 - slide * 400 + 150, y0 + 160, 34, "#ffffff", "left")
 	ga = oga
-	var ki: int = int(SAVE.kit)
-	if ki <= 0:
-		drawSprite("super", W - 200 + slide * 500, y0 + bh - 8, -1, 1.6)
-		return
+	var ki: int = maxi(0, int(SAVE.kit))
 	if ki == TITLE_ART_KIT:
 		cut_spr.texture = CUTIN_ART
 		cut_spr.region_rect = Rect2(0, 0, 500, 400)
 		cut_spr.scale = Vector2(.58, .58)
 	else:
-		if not title_art.has(ki):
-			title_art[ki] = load("res://assets/kits/%d/art.png" % ki)
-		cut_spr.texture = title_art[ki]
-		cut_spr.region_rect = Rect2(0, 0, 256, 232)
-		cut_spr.scale = Vector2(1.0, 1.0)
+		# the kit's own key art from the title screen, cropped to the upper body
+		cut_spr.texture = titleTex(ki)[0]
+		cut_spr.region_rect = Rect2(30, 40, 480, 360)
+		cut_spr.scale = Vector2(.64, .64)
 	cut_spr.position = Vector2(W - 400 + slide * 500, y0 + 6)
 	cut_spr.modulate = Color(1, 1, 1, a)
 	cut_spr.visible = true
