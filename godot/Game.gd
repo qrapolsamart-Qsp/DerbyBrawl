@@ -293,6 +293,22 @@ func _ready() -> void:
 	title_spr.position = Vector2(W - 405, 0)
 	title_spr.visible = false
 	add_child(title_spr)
+	# title art life: a glow copy that flickers, and a layer of lightning, sparks and embers on top
+	title_glow = Sprite2D.new()
+	title_glow.texture = load("res://assets/title_glow.png")
+	title_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	title_glow.centered = false
+	var addm := CanvasItemMaterial.new()
+	addm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	title_glow.material = addm
+	title_glow.visible = false
+	add_child(title_glow)
+	title_fx = Node2D.new()
+	var addm2 := CanvasItemMaterial.new()
+	addm2.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	title_fx.material = addm2
+	title_fx.draw.connect(_draw_title_fx)
+	add_child(title_fx)
 	cut_spr = Sprite2D.new()
 	cut_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	cut_spr.centered = false
@@ -1649,6 +1665,7 @@ func stepCust() -> void:
 		closeCust()
 
 func stepTitle() -> void:
+	titleFxStep()
 	if pressed.get("u"):
 		menuI = (menuI + 4) % 5
 		snd(440, .03, "triangle", .03)
@@ -1814,6 +1831,10 @@ func _bot() -> void:
 		_snap("menu_" + mode)
 	if mode == "title":
 		bot_phase += 1
+		if OS.get_cmdline_user_args().has("--titleshots"):
+			if bot_phase % 2 == 0: _snap("title_%03d" % bot_phase)
+			if bot_phase > 200: get_tree().quit()
+			return
 		# visit every menu once so their draw code runs, then start
 		if bot_phase == 20: openCust()
 		return
@@ -2070,6 +2091,85 @@ func tumFrame(e: Ent) -> String:
 var title_art := {}
 var title_spr: Sprite2D
 var cut_spr: Sprite2D
+var title_glow: Sprite2D
+var title_fx: Node2D
+var tbolts := []  # live lightning bolts on the title: {pts, br, life}
+var tembers := []  # rising embers on the title
+var tflash := 0.0  # short brightening when a big bolt strikes
+
+# Centre and size of the hero's aura on the title screen.
+func titleAura() -> Rect2:
+	if int(SAVE.kit) == TITLE_ART_KIT:
+		return Rect2(742, 300, 150, 215)
+	return Rect2(730, 340, 120, 190)
+
+func boltPts(x: float, y: float, ang: float, n: int, seg: float) -> PackedVector2Array:
+	var pts := PackedVector2Array([Vector2(x, y)])
+	for i in n:
+		ang += rnd(-.7, .7)
+		x += cos(ang) * seg * rnd(.6, 1.2)
+		y += sin(ang) * seg * rnd(.6, 1.2)
+		pts.append(Vector2(x, y))
+	return pts
+
+func titleFxStep() -> void:
+	var A := titleAura()
+	# new bolt every so often; sometimes a big one with a flash
+	if randf() < .22:
+		var a := rnd(0, TAU)
+		var x := A.position.x + cos(a) * A.size.x * rnd(.55, 1.0)
+		var y := A.position.y + sin(a) * A.size.y * rnd(.55, 1.0)
+		var big := randf() < .25
+		var out := a + rnd(-.9, .9)
+		var pts := boltPts(x, y, out, 8 if big else 5, 34.0 if big else 22.0)
+		var br := []
+		if big:
+			for k in 3:
+				var j := randi_range(1, pts.size() - 2)
+				br.append(boltPts(pts[j].x, pts[j].y, out + rnd(-1.2, 1.2), 4, 18.0))
+			tflash = 1.0
+		tbolts.append({pts = pts, br = br, life = 10 if big else 7, big = big})
+	for b in tbolts:
+		b.life -= 1
+	tbolts = tbolts.filter(func(b): return b.life > 0)
+	if randf() < .8:
+		tembers.append({x = A.position.x + rnd(-A.size.x, A.size.x) * .8, y = A.position.y + A.size.y * rnd(.3, .9),
+			vx = rnd(-.4, .4), vy = rnd(-2.6, -1.2), t = 0, life = randi_range(40, 90), r = rnd(1.6, 3.2)})
+	for e in tembers:
+		e.x += e.vx + sin((G + e.life) * .1) * .4
+		e.y += e.vy
+		e.t += 1
+	tembers = tembers.filter(func(e): return e.t < e.life)
+	tflash = maxf(0, tflash - .12)
+
+func _draw_title_fx() -> void:
+	var A := titleAura()
+	var c := A.position
+	# pulsing aura rings
+	for i in 3:
+		var k := fmod(G * .012 + i / 3.0, 1.0)
+		var r := Vector2(A.size.x, A.size.y) * (.75 + k * .45)
+		var col := Color(.45, .75, 1, .35 * (1 - k))
+		var pts := PackedVector2Array()
+		for j in 41:
+			var a := j / 40.0 * TAU
+			pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y * .95 + (r.y * .05 if sin(a) > 0 else 0)))
+		title_fx.draw_polyline(pts, col, 8 - i * 2, true)
+	# embers
+	for e in tembers:
+		var f: float = 1 - e.t / float(e.life)
+		title_fx.draw_circle(Vector2(e.x, e.y), e.r * 2.2, Color(1, .45, .1, .18 * f))
+		title_fx.draw_circle(Vector2(e.x, e.y), e.r, Color(1, .85, .4, .9 * f))
+	# lightning: wide soft glow, then a bright thin core
+	for b in tbolts:
+		var a: float = clampf(b.life / 4.0, 0, 1) * (.6 + .4 * float(G % 2))
+		var lines: Array = [b.pts] + b.br
+		for pl in lines:
+			title_fx.draw_polyline(pl, Color(.3, .6, 1, .45 * a), 16.0 if b.big else 10.0, true)
+			title_fx.draw_polyline(pl, Color(.6, .85, 1, .9 * a), 6.0 if b.big else 4.0, true)
+			title_fx.draw_polyline(pl, Color(1, 1, 1, a), 2.0, true)
+	if tflash > 0:
+		title_fx.draw_rect(Rect2(W * .55, 0, W * .45, H), Color(.6, .8, 1, .14 * tflash))
 const TITLE_ART_KIT := 4  # the key art is drawn in this kit
 func drawTitleArt() -> void:
 	var ki: int = int(SAVE.kit)
@@ -2458,6 +2558,23 @@ func _draw() -> void:
 		title_spr.visible = mode == "title" and int(SAVE.kit) == TITLE_ART_KIT
 	if cut_spr:
 		cut_spr.visible = false
+	if title_fx:
+		var on := mode == "title"
+		title_fx.visible = on
+		if on:
+			title_fx.queue_redraw()
+		title_glow.visible = on and int(SAVE.kit) == TITLE_ART_KIT
+		if title_glow.visible:
+			# breathe, tremble when lightning hits, and let the flames flicker brighter
+			var s := .75 + .005 * sin(G * .06)
+			var sh := tflash * 2.0
+			var pos := Vector2(W - 405 + rnd(-sh, sh), rnd(-sh, sh) + (1 - s / .75) * 540)
+			title_spr.scale = Vector2(s, s)
+			title_spr.position = pos
+			title_glow.scale = title_spr.scale
+			title_glow.position = pos
+			var fl := .16 + .10 * sin(G * .23) * sin(G * .071) + .25 * tflash
+			title_glow.modulate = Color(1, 1, 1, clampf(fl * 2.2, 0, 1))
 	T = Transform2D.IDENTITY
 	ga = 1.0
 	xr()
