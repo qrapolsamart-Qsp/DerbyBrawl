@@ -5,8 +5,8 @@ extends Node2D
 
 const W := 960
 const H := 540
-const TOP := 350
-const BOT := 518
+const TOP := 412
+const BOT := 526
 const ZB := 170
 const CH_END := 3
 const CH_N := 4
@@ -1734,7 +1734,7 @@ func drawSprite(k: String, x: float, y: float, face: float, s: float, flash := f
 
 func drawTum(e: Ent) -> void:
 	var k := tumFrame(e)
-	ell(e.x, e.y, 26 * maxf(.5, 1 - e.z / 220), 6, Color(0, 0, 0, .3))
+	ell(e.x, e.y, 30 * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	if e.state == "sp":
 		ell(e.x, e.y - 60, 60, 80, Color(1, 224 / 255.0, 102 / 255.0, .35 + .2 * sin(G * .6)))
 	var lie := -22.0 if k == "lie" else 0.0
@@ -1757,7 +1757,7 @@ func boss1Frame(e: Ent) -> String:
 
 func drawBoss1(e: Ent) -> void:
 	var k := boss1Frame(e)
-	ell(e.x, e.y, 30 * maxf(.5, 1 - e.z / 220), 7, Color(0, 0, 0, .3))
+	ell(e.x, e.y, 30 * maxf(.5, 1 - e.z / 220), 9, Color(0, 0, 0, .5))
 	xf(Transform2D(0, Vector2(e.face, 1), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
 	draw_texture(B1[k], Vector2(-META.boss1.anchor[k], -META.boss1.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else Color.WHITE))
 	xr()
@@ -1818,7 +1818,7 @@ func drawFS(e: Ent, key: String) -> void:
 	var M: Dictionary = META.foes[key]
 	var k := foeFrame(e, key)
 	var s := 1.15 if e.k == "b" else (1.2 if (e.k == "M" and key[0] == "g") else 1.0)
-	ell(e.x, e.y, (24.0 if key[0] == "g" else 28.0) * s * maxf(.5, 1 - e.z / 220), 6, Color(0, 0, 0, .3))
+	ell(e.x, e.y, (24.0 if key[0] == "g" else 28.0) * s * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	if FS[key].has(k):
 		xf(Transform2D(0, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else Color.WHITE))
@@ -1847,7 +1847,7 @@ func drawEnt(e: Ent) -> void:
 	if fk != "":
 		drawFS(e, fk)
 		return
-	ell(e.x, e.y, 24, 6, Color(0, 0, 0, .3))
+	ell(e.x, e.y, 28, 8, Color(0, 0, 0, .5))
 	rr(e.x - 14, e.y - e.z - 90, 28, 90, 8, "#d0182b")
 
 func drawObj(o: Ent, x: float, y: float, held: bool) -> void:
