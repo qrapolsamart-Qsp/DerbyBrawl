@@ -38,13 +38,22 @@ def placeholder(a, b, oa, ob):
 LAYOUTS = {
     2: [('art/transitions/s2_street.jpg', 420, 1860), ('art/transitions/s2_tunnel.jpg', 945, 2450),
         ('art/transitions/s2_gate2.jpg', 0, 1740), ('godot/assets/stages/stage2_bg3.jpg', 600, 1700)],
+    3: [('godot/assets/stages/stage3_bg1.jpg', 200, 720), ('pillar',), ('godot/assets/stages/stage3_bg2.jpg', 400, 700),
+        ('art/transitions/s3_plaza_hall.jpg', 0, 1800, 'flip'), ('godot/assets/stages/stage3_bg3.jpg', 0, 700)],
 }
 BLEND = 24
 
 def build_layout(segs):
     pieces = []
-    for f, x0, x1 in segs:
+    pillars = []
+    for seg in segs:
+        if seg[0] == 'pillar':
+            pillars.append(sum(p.width for p in pieces))
+            continue
+        f, x0, x1 = seg[:3]
         im = Image.open(os.path.join(root, '..', '..', f)).convert('RGB')
+        if 'flip' in seg[3:]:
+            im = im.transpose(Image.FLIP_LEFT_RIGHT)
         sc = H / im.height
         if sc != 1:
             im = im.resize((round(im.width * sc), H), Image.LANCZOS)
@@ -63,6 +72,12 @@ def build_layout(segs):
                 d.line([(k, 0), (k, H)], fill=int(255 * (k + 1) / (BLEND + 1)))
             strip.paste(pc, (x - BLEND // 2, 0), m)
         x += pc.width
+    for px in pillars:  # dark pillar over a seam that has no connector art yet
+        band = Image.new('L', (160, H), 0)
+        d = ImageDraw.Draw(band)
+        for k in range(160):
+            d.line([(k, 0), (k, H)], fill=int(235 * min(1, (1 - abs(k - 80) / 80) * 1.6)))
+        strip.paste(Image.new('RGB', (160, H), (10, 12, 16)), (px - 80, 0), band)
     return strip
 
 out = os.path.join(root, 'stages')
