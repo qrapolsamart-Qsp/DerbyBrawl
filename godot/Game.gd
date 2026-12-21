@@ -1830,6 +1830,7 @@ func _process(delta: float) -> void:
 			elif mode == "play" and P.state == "patk" and P.t >= 9: tag = "pipe"
 			elif mode == "play" and P.carry != null and P.state == "walk": tag = "carry"
 			elif mode in ["clear", "chapter"] and mt >= 40: tag = mode
+			if tag == "" and mode == "play" and si == 0 and foes.any(func(o): return o.k == "B" and o.state == "walk" and absf(o.x - P.x) > 120 and G % 30 == 0): tag = "bwalk"
 			if tag != "" and int(shot_tags.get(tag + str(si), 0)) < 1:
 				shot_tags[tag + str(si)] = int(shot_tags.get(tag + str(si), 0)) + 1
 				_snap("%s_s%d_%05d" % [tag, si + 1, G])
@@ -2412,7 +2413,7 @@ func boss1Frame(e: Ent) -> String:
 func drawBoss1(e: Ent) -> void:
 	var k := boss1Frame(e)
 	ell(e.x, e.y, 30 * BOSS_DRAW * maxf(.5, 1 - e.z / 220), 9, Color(0, 0, 0, .5))
-	xf(Transform2D(0, Vector2(e.face * BOSS_DRAW, BOSS_DRAW), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
+	xf(Transform2D(0, Vector2(-e.face * BOSS_DRAW, BOSS_DRAW), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
 	draw_texture(B1[k], Vector2(-META.boss1.anchor[k], -META.boss1.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else Color.WHITE))
 	xr()
 	if e.state == "flop":
