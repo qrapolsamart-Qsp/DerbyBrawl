@@ -73,6 +73,8 @@ const CUTIN_T := 50
 const CUTIN_ART := preload("res://assets/cutin_art.png")  # the key art, edges faded  # frames the super move cut-in holds the game
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
+# per-look size tweaks: the stocky stage-4 fans read bigger than the slim boss, so shrink them and grow him
+const KEY_DRAW := {g4b = .86, g4c = .86, g4d = .86, b4 = 1.14}
 const KITS := [
 	{n = "ลายเดิม (เหลือง 12)", sh = ""},
 	{n = "ปีศาจแดง", sh = "#d8202a", so = "#151515", nu = "#151515"},
@@ -1894,6 +1896,7 @@ func _process(delta: float) -> void:
 			elif mode == "play" and P.state == "patk" and P.t >= 9: tag = "pipe"
 			elif mode == "play" and P.carry != null and P.state == "walk": tag = "carry"
 			elif mode in ["clear", "chapter"] and mt >= 40: tag = mode
+			if tag == "" and mode == "play" and si == 3 and foes.any(func(o): return o.k == "B" and o.hp > 0) and foes.any(func(o): return o.look in ["g4b", "g4c", "g4d"] and o.hp > 0 and o.x > cam and o.x < cam + W): tag = "bossmix"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "trio" and o.t >= 66 and o.t < 80): tag = "trio"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "trio" and o.t >= 86 and o.t < 96): tag = "triohit"
 			if tag == "" and mode == "play" and si == 3 and G % 20 == 0 and foes.filter(func(o): return o.hp > 0 and foeKey(o) in ["g4b", "g4c", "g4d"]).size() >= 2: tag = "g4mix"
@@ -2613,6 +2616,7 @@ func drawFS(e: Ent, key: String) -> void:
 	var k := foeFrame(e, key)
 	# bosses are drawn bigger than everyone else so they read as bosses
 	var s := 1.15 if e.k == "b" else (1.32 if e.k == "M" and key[0] == "g" else (BOSS_DRAW if e.k == "B" else (MINI_DRAW if e.k == "M" else 1.0)))
+	s *= float(KEY_DRAW.get(key, 1.0))
 	ell(e.x, e.y, (24.0 if key[0] == "g" else 28.0) * s * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	if FS[key].has(k):
 		xf(Transform2D(0, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
