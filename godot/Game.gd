@@ -396,8 +396,11 @@ func save_game() -> void:
 	cf.save(SAVE_PATH)
 
 # carry / steel pipe frames (drawn kits only); the old yellow kit borrows the nearest old frame
-const XFR := ["lift", "cwalk1", "cwalk2", "othrow", "p_ready", "p_wind", "p_swing", "p_smash"]
+const XFR := ["lift", "cwalk1", "cwalk2", "othrow", "p_ready", "p_wind", "p_swing", "p_smash",
+	"cwalk_0", "cwalk_1", "cwalk_2", "cwalk_3", "pwalk_0", "pwalk_1", "pwalk_2", "pwalk_3"]
 const XFB := {lift = "block", cwalk1 = "gwk_1", cwalk2 = "gwk_pass", othrow = "throw",
+	cwalk_0 = "gwk_1", cwalk_1 = "gwk_pass", cwalk_2 = "gwk_2", cwalk_3 = "gwk_pass",
+	pwalk_0 = "gwk_1", pwalk_1 = "gwk_pass", pwalk_2 = "gwk_2", pwalk_3 = "gwk_pass",
 	p_ready = "c_guard", p_wind = "c_guard", p_swing = "c_cross", p_smash = "c_upper"}
 func has_xfr() -> bool:
 	var ki: int = int(SAVE.kit)
@@ -2181,9 +2184,9 @@ func tumFrame(e: Ent) -> String:
 			return "p_swing" if t < 18 else "p_ready"
 		"walk":
 			if e.carry != null:
-				return ["cwalk1", "cwalk2"][fl(G / 10.0) % 2]
+				return "cwalk_%d" % (fl(G / 9.0) % 4)
 			if e.wpn != null:
-				return "p_ready"
+				return "pwalk_%d" % (fl(G / 8.0) % 4)
 			return ["gwk_1", "gwk_pass", "gwk_2", "gwk_pass"][fl(G / 8.0) % 4]
 		"atk":
 			if t < 4: return "c_guard"
