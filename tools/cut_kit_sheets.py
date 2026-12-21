@@ -60,10 +60,43 @@ def cut(sheet, i, sx, sy):
     f = 1.0 / (TS * sx)  # back to original sprite scale
     nw, nh = max(1, round(im.width * f)), max(1, round(im.height * f))
     # premultiply-free downscale: scale colour and alpha, then harden alpha
-    out = im.resize((nw, nh), Image.LANCZOS)
+    # premultiplied resize so the white background can't bleed into edge colours
+    out = im.convert("RGBa").resize((nw, nh), Image.LANCZOS).convert("RGBA")
     a = np.asarray(out).copy()
     a[..., 3] = np.where(a[..., 3] > 110, 255, 0)
-    return Image.fromarray(a, "RGBA")
+    return Image.fromarray(despeckle(a), "RGBA")
+
+
+def despeckle(a):
+    """Gemini leaves white glints/gaps inside dark hair; they flicker between frames.
+    A light pixel mostly surrounded by dark pixels takes the dark neighbours' colour."""
+    a = a.copy()
+    for _ in range(2):
+        rgb = a[..., :3].astype(np.int16)
+        lum = rgb.mean(2)
+        sat = rgb.max(2) - rgb.min(2)
+        dark = (lum < 110) & (a[..., 3] > 0)
+        light = (lum > 130) & (sat < 60) & (a[..., 3] > 0)
+        H, W = lum.shape
+        pad = np.pad(dark, 1)
+        cnt = sum(pad[1 + dy:1 + dy + H, 1 + dx:1 + dx + W].astype(int)
+                  for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+        ys, xs = np.nonzero(light & (cnt >= 5))
+        if len(ys) == 0: break
+        for y, x in zip(ys, xs):
+            ny0, ny1, nx0, nx1 = max(0, y - 1), min(H, y + 2), max(0, x - 1), min(W, x + 2)
+            m = dark[ny0:ny1, nx0:nx1]
+            a[y, x, :3] = rgb[ny0:ny1, nx0:nx1][m].mean(0).astype(np.uint8)
+    # lone light pixels on the outline (left over from the white background) go transparent
+    op = a[..., 3] > 0
+    H, W = op.shape
+    pad = np.pad(op, 1)
+    n = sum(pad[1 + dy:1 + dy + H, 1 + dx:1 + dx + W].astype(int)
+            for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx)
+    rgb = a[..., :3].astype(np.int16)
+    lightp = (rgb.mean(2) > 130) & (rgb.max(2) - rgb.min(2) < 60)
+    a[op & lightp & (n <= 2), 3] = 0
+    return a
 
 
 def align(new, orig):
