@@ -103,9 +103,15 @@ const OBJ := {
 	bin = {name = "ถังขยะ", hp = 2, carry = 1, dmg = 26, w = 22, drop = .1},
 	cooler = {name = "ตู้น้ำดื่ม", hp = 3, carry = 0, w = 36, drop = .35},
 	crate = {name = "ลังเครื่องดื่ม", hp = 2, carry = 0, w = 26, drop = .2},
-	board = {name = "ป้ายโฆษณาตั้งพื้น", hp = 2, carry = 0, w = 34, drop = 0.0}}
+	board = {name = "ป้ายโฆษณาตั้งพื้น", hp = 2, carry = 0, w = 34, drop = 0.0},
+	tyre = {name = "ยางรถเก่า", hp = 2, carry = 1, dmg = 22, w = 26},
+	keg = {name = "ถังเบียร์", hp = 3, carry = 1, dmg = 30, w = 22},
+	ballbag = {name = "ถุงลูกบอล", hp = 1, carry = 1, dmg = 18, w = 28},
+	barrier = {name = "แผงกั้นถนน", hp = 2, carry = 1, dmg = 24, w = 34}}
 const OBJC := {cone = ["#ff7a1a", "#ffffff"], chair = ["#d0182b", "#8e0f1c", "#777777"], bin = ["#2f6b3a", "#1f4a28", "#222222"],
-	cooler = ["#2a5fa8", "#9fd8ff", "#ffffff", "#e23b3b"], crate = ["#8a5a2b", "#c8925a", "#6e8a6a"], board = ["#eeeeee", "#9aa0a8", "#cccccc"]}
+	cooler = ["#2a5fa8", "#9fd8ff", "#ffffff", "#e23b3b"], crate = ["#8a5a2b", "#c8925a", "#6e8a6a"], board = ["#eeeeee", "#9aa0a8", "#cccccc"],
+	tyre = ["#222222", "#3a3a3a", "#555555"], keg = ["#c8ccd0", "#8e9499", "#e8ecef"], ballbag = ["#ffffff", "#222222", "#c9b48a"],
+	barrier = ["#d0202a", "#f2f2f2", "#e8c020"]}
 
 const TITLE_M := ["เริ่มเกม", "แต่งตัวเอก", "เลือกด่าน", "วิธีเล่น", "เสียง"]
 const HELP_L := [["← → ↑ ↓ หรือ WASD", "เดิน (เดินเฉียงได้)"], ["J", "ต่อยคอมโบ 3 จังหวะ / หยิบของ / ขว้างของ"], ["K", "เตะแรงล้มศัตรู / ขว้างของ"],
@@ -432,7 +438,8 @@ func punch(v := 1.0) -> void:
 		play(SFX.block, v / .5)
 
 # the sound an object makes when it hits something, by what it is made of
-const MAT := {bin = "clang", cone = "clack", chair = "clack", cooler = "clack", crate = "knock", board = "knock"}
+const MAT := {bin = "clang", cone = "clack", chair = "clack", cooler = "clack", crate = "knock", board = "knock",
+	tyre = "knock", keg = "clang", ballbag = "knock", barrier = "clack"}
 func matSnd(ty: String, v := 1.0) -> void:
 	var m: String = MAT.get(ty, "knock")
 	play(SFX[m + pick(["1", "2"])], v, rnd(.94, 1.08))
@@ -1471,7 +1478,7 @@ func fxStep() -> void:
 # ---------------------------------------------------------------- props
 func mkProps(i: int) -> Array:
 	var out := []
-	var types := ["bin", "cone", "crate", "chair", "cooler", "board", "bin", "chair", "cone", "crate"]
+	var types := ["bin", "tyre", "crate", "chair", "keg", "cooler", "barrier", "cone", "ballbag", "board", "chair", "crate"]
 	var n := 0
 	var x := 300.0
 	var L := stage_len(i)
