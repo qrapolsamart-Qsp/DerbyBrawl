@@ -51,7 +51,7 @@ def run(assets, kit):
     for src, pre, cut in (("cwalk1", "cwalk_", 50), ("p_ready", "pwalk_", 64)):
         up = np.asarray(Image.open(f"{d}/{src}.png").convert("RGBA"))
         for i, lg in enumerate(LEGS):
-            lo = np.asarray(Image.open(f"{d}/{lg}.png").convert("RGBA"))
+            lo = np.asarray(Image.open(f"{assets}/tum/{lg}.png" if kit == 0 else f"{d}/{lg}.png").convert("RGBA"))
             img, ab = splice(up, meta[src], lo, meta[lg], cut)
             Image.fromarray(img).save(f"{d}/{pre}{i}.png")
             meta[f"{pre}{i}"] = ab

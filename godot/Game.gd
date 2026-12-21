@@ -357,6 +357,9 @@ func _ready() -> void:
 	_make_name_box()
 	if autotest:
 		SAVE.kit = 4
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--kit="):
+				SAVE.kit = int(a.substr(6))
 		test_log.append("autotest start")
 
 func _make_name_box() -> void:
@@ -404,13 +407,21 @@ const XFB := {lift = "block", cwalk1 = "gwk_1", cwalk2 = "gwk_pass", othrow = "t
 	p_ready = "c_guard", p_wind = "c_guard", p_swing = "c_cross", p_smash = "c_upper"}
 func has_xfr() -> bool:
 	var ki: int = int(SAVE.kit)
-	return ki > 0 and ResourceLoader.exists("res://assets/kits/%d/lift.png" % ki)
+	return ResourceLoader.exists("res://assets/kits/%d/lift.png" % maxi(ki, 0))
 
 func kit_tex(k: String) -> Texture2D:
 	var ki: int = int(SAVE.kit)
 	if XFB.has(k) and not has_xfr():
 		k = XFB[k]
 	if ki <= 0:
+		if XFB.has(k):  # the old yellow kit's carry / pipe frames
+			if not KITTEX.has(0):
+				var d0 := {}
+				for fr in XFR:
+					d0[fr] = load("res://assets/kits/0/%s.png" % fr)
+				KITTEX[0] = d0
+				KITAB[0] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/kits/0/meta.json"))
+			return KITTEX[0][k]
 		return TUM[k]
 	if not KITTEX.has(ki):
 		var d := {}
@@ -428,6 +439,10 @@ func kit_ab(k: String) -> Vector2:
 	var ki: int = int(SAVE.kit)
 	if XFB.has(k) and not has_xfr():
 		k = XFB[k]
+	if ki <= 0 and XFB.has(k):
+		kit_tex(k)  # loads kit 0's extra frames and their anchors
+		var q: Array = KITAB[0][k]
+		return Vector2(q[0], q[1])
 	if ki <= 0 or not KITAB.has(ki):
 		return Vector2(META.tum.anchor[k], META.tum.base[k])
 	var p: Array = KITAB[ki][k]

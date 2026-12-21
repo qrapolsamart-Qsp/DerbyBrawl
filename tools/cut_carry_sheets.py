@@ -76,7 +76,8 @@ def stand_height(rgba):
 def run(assets, kit, path):
     sheet = Image.open(path)
     cs = cells(sheet)
-    ref = np.asarray(Image.open(f"{assets}/kits/{kit}/c_guard.png"))[..., 3] > 0
+    src = f"{assets}/tum" if kit == 0 else f"{assets}/kits/{kit}"  # kit 0 = the old yellow frames
+    ref = np.asarray(Image.open(f"{src}/c_guard.png"))[..., 3] > 0
     target = ref.shape[0]
     s = target / stand_height(cs[1])  # walking-with-arms-up frame: straightest body
     meta = json.load(open(f"{assets}/kits/{kit}/meta.json"))
