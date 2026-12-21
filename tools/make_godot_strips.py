@@ -36,15 +36,15 @@ def placeholder(a, b, oa, ob):
 # Stages whose joins were drawn as whole scenes: list of (image, x0, x1) in source pixels.
 # Each piece is scaled to 540 tall and butted together (cuts sit on pillars), with a short blend.
 LAYOUTS = {
-    2: [('transitions/s2_street.jpg', 420, 1860), ('transitions/s2_tunnel.jpg', 945, 2450),
-        ('transitions/s2_gate2.jpg', 0, 1740), ('stages/stage2_bg3.jpg', 600, 1700)],
+    2: [('art/transitions/s2_street.jpg', 420, 1860), ('art/transitions/s2_tunnel.jpg', 945, 2450),
+        ('art/transitions/s2_gate2.jpg', 0, 1740), ('godot/assets/stages/stage2_bg3.jpg', 600, 1700)],
 }
 BLEND = 24
 
 def build_layout(segs):
     pieces = []
     for f, x0, x1 in segs:
-        im = Image.open(os.path.join(root, f)).convert('RGB')
+        im = Image.open(os.path.join(root, '..', '..', f)).convert('RGB')
         sc = H / im.height
         if sc != 1:
             im = im.resize((round(im.width * sc), H), Image.LANCZOS)
