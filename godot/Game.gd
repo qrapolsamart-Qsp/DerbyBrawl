@@ -62,13 +62,11 @@ const HERO := {name = "ออยนิว", pos = "แฟนบอลอกห�
 
 const KITS := [
 	{n = "ลายเดิม (เหลือง 12)", sh = ""},
-	{n = "ปืนใหญ่", sh = "#d8121f", so = "#ffffff"}, {n = "สิงห์ผงาด", sh = "#7a1438", so = "#ffffff"}, {n = "เชอร์รี่", sh = "#d7261e", st = "#151515", so = "#151515"},
-	{n = "ผึ้ง", sh = "#e2231a", st = "#ffffff", so = "#151515"}, {n = "นกนางนวล", sh = "#0a57b5", st = "#ffffff", so = "#0a57b5"}, {n = "สิงห์บลู", sh = "#0b4a9e", so = "#0b4a9e"},
-	{n = "สกายบลูส์", sh = "#6db6e6", so = "#ffffff"}, {n = "อินทรี", sh = "#1b458f", st = "#c4122e", so = "#1b458f"}, {n = "ทอฟฟี่", sh = "#1240a0", so = "#ffffff"},
-	{n = "เจ้ากระท่อม", sh = "#f4f4f4", so = "#151515"}, {n = "เสือ", sh = "#f2a01d", st = "#151515", so = "#151515"}, {n = "แทรกเตอร์", sh = "#1652b0", so = "#ffffff"},
-	{n = "ยูงทอง", sh = "#f4f4f4", so = "#f4f4f4"}, {n = "หงส์แดง", sh = "#c8102e", so = "#c8102e"}, {n = "เรือใบสีฟ้า", sh = "#73b4e2", so = "#ffffff"},
-	{n = "ปีศาจแดง", sh = "#da2a1c", so = "#ffffff"}, {n = "สาลิกาดง", sh = "#161616", st = "#f2f2f2", so = "#161616"}, {n = "เจ้าป่า", sh = "#d8121f", so = "#ffffff"},
-	{n = "แมวดำ", sh = "#e0242b", st = "#ffffff", so = "#151515"}, {n = "ไก่เดือยทอง", sh = "#f4f4f4", so = "#132257"}]
+	{n = "ปีศาจแดง", sh = "#d8202a", so = "#151515", nu = "#151515"},
+	{n = "เรือใบฟ้า", sh = "#8cc4ec", so = "#8cc4ec", nu = "#12305e"},
+	{n = "สิงห์บลู", sh = "#1f4fc0", so = "#ffffff", nu = "#ffffff"},
+	{n = "สาลิกาดง", sh = "#161616", st = "#f2f2f2", so = "#161616", nu = "#ffffff"},
+	{n = "สายฟ้าดำทอง", sh = "#1a1a1a", st = "#e0b530", so = "#e0b530", nu = "#e0b530"}]
 
 const FOES := {
 	g = {name = "กองกลางตัวป่วน", hp = 34, spd = 1.6, dmg = 6, reach = 56, sc = 1.0},
@@ -150,6 +148,7 @@ var acc := 0.0
 var META := {}
 var TUM := {}
 var KITTEX := {}
+var KITAB := {}
 var B1 := {}
 var FS := {}
 var OIMG := {}
@@ -289,6 +288,7 @@ func load_game() -> void:
 		SAVE.best = cf.get_value("save", "best", 0)
 		SAVE.name = cf.get_value("save", "name", "ออยนิว")
 		SAVE.kit = cf.get_value("save", "kit", 0)
+		if int(SAVE.kit) < 0 or int(SAVE.kit) >= KITS.size(): SAVE.kit = 0
 	while SAVE.cleared.size() < 4:
 		SAVE.cleared.append(0)
 	if SAVE.name == "ตั้ม":
@@ -311,7 +311,16 @@ func kit_tex(k: String) -> Texture2D:
 		for fr in TUM:
 			d[fr] = load("res://assets/kits/%d/%s.png" % [ki, fr])
 		KITTEX[ki] = d
+		KITAB[ki] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/kits/%d/meta.json" % ki))
 	return KITTEX[ki][k]
+
+# anchor/base of frame k for the current kit (each drawn kit has its own frame sizes)
+func kit_ab(k: String) -> Vector2:
+	var ki: int = int(SAVE.kit)
+	if ki <= 0 or not KITAB.has(ki):
+		return Vector2(META.tum.anchor[k], META.tum.base[k])
+	var p: Array = KITAB[ki][k]
+	return Vector2(p[0], p[1])
 
 # ---------------------------------------------------------------- audio
 func play(st: AudioStream, vol := 1.0, pitch := 1.0) -> void:
@@ -533,7 +542,7 @@ func startGame() -> void:
 	var K: Dictionary = KITS[int(SAVE.kit)]
 	if K.sh != "":
 		h.shirt = K.sh
-		h.num = "#ffffff" if K.so == K.sh else K.so
+		h.num = K.nu
 		h.pos = "แฟน" + K.n
 	P = Ent.new()
 	P.h = h
@@ -1716,8 +1725,9 @@ func tumFrame(e: Ent) -> String:
 
 func drawSprite(k: String, x: float, y: float, face: float, s: float, flash := false) -> void:
 	var tex := kit_tex(k)
-	var a: float = META.tum.anchor[k]
-	var b: float = META.tum.base[k]
+	var ab := kit_ab(k)
+	var a: float = ab.x
+	var b: float = ab.y
 	xf(Transform2D(0, Vector2(face * s, s), 0, Vector2(roundf(x), roundf(y))))
 	draw_texture(tex, Vector2(-a, -b), cc(Color(1.6, 1.6, 1.6) if flash else Color.WHITE))
 	xr()
