@@ -2143,18 +2143,6 @@ func titleFxStep() -> void:
 	tflash = maxf(0, tflash - .12)
 
 func _draw_title_fx() -> void:
-	var A := titleAura()
-	var c := A.position
-	# pulsing aura rings
-	for i in 3:
-		var k := fmod(G * .012 + i / 3.0, 1.0)
-		var r := Vector2(A.size.x, A.size.y) * (.75 + k * .45)
-		var col := Color(.45, .75, 1, .35 * (1 - k))
-		var pts := PackedVector2Array()
-		for j in 41:
-			var a := j / 40.0 * TAU
-			pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y * .95 + (r.y * .05 if sin(a) > 0 else 0)))
-		title_fx.draw_polyline(pts, col, 8 - i * 2, true)
 	# embers
 	for e in tembers:
 		var f: float = 1 - e.t / float(e.life)
