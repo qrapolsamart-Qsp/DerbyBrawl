@@ -48,6 +48,24 @@ def main_component(fg):
     return np.isin(lab, keep)
 
 
+def cut_full(sheet, i, sx, sy):
+    """Same cell at the sheet's own resolution (for the title-screen character art)."""
+    c, r = i % 7, i // 7
+    box = (int(c * CW * sx), int(r * CH * sy), int((c + 1) * CW * sx), int((r + 1) * CH * sy))
+    cell = np.asarray(sheet.crop(box).convert("RGB"))
+    fg = main_component(~bg_mask(cell))
+    # peel the light anti-aliased halo left from the white background
+    from scipy import ndimage
+    for _ in range(3):
+        edge = fg & ~ndimage.binary_erosion(fg)
+        light = cell.astype(np.int16).min(2) > 150
+        fg = fg & ~(edge & light)
+    fg = ndimage.binary_erosion(fg) | (fg & (cell.astype(np.int16).max(2) < 120))
+    ys, xs = np.nonzero(fg)
+    rgba = np.dstack([cell, (fg * 255).astype(np.uint8)])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    return Image.fromarray(rgba, "RGBA")
+
+
 def cut(sheet, i, sx, sy):
     c, r = i % 7, i // 7
     box = (int(c * CW * sx), int(r * CH * sy), int((c + 1) * CW * sx), int((r + 1) * CH * sy))
@@ -135,6 +153,7 @@ def run(assets, kit, path):
         new.save(f"{assets}/kits/{kit}/{k}.png")
         out[k] = [int(meta["anchor"][k] - ox), int(meta["base"][k] - oy)]
     json.dump(out, open(f"{assets}/kits/{kit}/meta.json", "w"))
+    cut_full(sheet, ORDER.index("c_guard"), sx, sy).save(f"{assets}/kits/{kit}/art.png")
     print(kit, path, "ok")
 
 

@@ -138,7 +138,7 @@ var menuI := 0
 var muted := false
 var pauseI := 0
 var swell := 0.0
-var SAVE := {cleared = [0, 0, 0, 0], best = 0, name = "ออยนิว", kit = 0}
+var SAVE := {cleared = [0, 0, 0, 0], best = 0, name = "ออยนิว", kit = 4}  # default kit: สาลิกาดง
 
 var keys := {}
 var pressed := {}
@@ -257,6 +257,15 @@ func _ready() -> void:
 			rooms.append(load("res://assets/stages/%s.jpg" % f))
 		ZT.append(rooms)
 	_prebeep()
+	# Title key art (สาลิกาดง kit): its own node so it can use smooth filtering
+	title_spr = Sprite2D.new()
+	title_spr.texture = load("res://assets/title_art.png")
+	title_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	title_spr.centered = false
+	title_spr.scale = Vector2(.75, .75)
+	title_spr.position = Vector2(W - 405, 0)
+	title_spr.visible = false
+	add_child(title_spr)
 	FB = load("res://assets/fonts/Kanit-Bold.ttf")
 	FX = load("res://assets/fonts/Kanit-ExtraBold.ttf")
 	FM = load("res://assets/fonts/Kanit-Medium.ttf")
@@ -279,7 +288,7 @@ func _ready() -> void:
 	load_game()
 	_make_name_box()
 	if autotest:
-		SAVE.kit = 5
+		SAVE.kit = 4
 		test_log.append("autotest start")
 
 func _make_name_box() -> void:
@@ -303,8 +312,8 @@ func load_game() -> void:
 		SAVE.cleared = cf.get_value("save", "cleared", [0, 0, 0, 0])
 		SAVE.best = cf.get_value("save", "best", 0)
 		SAVE.name = cf.get_value("save", "name", "ออยนิว")
-		SAVE.kit = cf.get_value("save", "kit", 0)
-		if int(SAVE.kit) < 0 or int(SAVE.kit) >= KITS.size(): SAVE.kit = 0
+		SAVE.kit = cf.get_value("save", "kit", 4)
+		if int(SAVE.kit) < 0 or int(SAVE.kit) >= KITS.size(): SAVE.kit = 4
 	while SAVE.cleared.size() < 4:
 		SAVE.cleared.append(0)
 	if SAVE.name == "ตั้ม":
@@ -1821,6 +1830,28 @@ func tumFrame(e: Ent) -> String:
 		return "block"
 	return "br2" if fl(G / 30.0) % 2 else "c_guard"
 
+# Title screen character: the full-resolution drawing of the current kit (cut from its sheet),
+# breathing slowly. The old yellow kit has no drawing, so it falls back to the sprite.
+var title_art := {}
+var title_spr: Sprite2D
+const TITLE_ART_KIT := 4  # the key art is drawn in this kit
+func drawTitleArt() -> void:
+	var ki: int = int(SAVE.kit)
+	if ki == TITLE_ART_KIT:
+		return  # title_spr shows the key art
+	if ki <= 0:
+		var k := "win" if fl(G / 50.0) % 4 == 3 else ("br2" if fl(G / 30.0) % 2 else "c_guard")
+		drawSprite(k, W - 230, 500, 1, 2.4)
+		return
+	if not title_art.has(ki):
+		title_art[ki] = load("res://assets/kits/%d/art.png" % ki)
+	var tex: Texture2D = title_art[ki]
+	var s := 1.12 + .008 * sin(G * .05)
+	ell(W - 230, 504, 130, 16, Color(0, 0, 0, .45))
+	xf(Transform2D(0, Vector2(s, s), 0, Vector2(W - 230, 508)))
+	draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height()))
+	xr()
+
 func drawSprite(k: String, x: float, y: float, face: float, s: float, flash := false) -> void:
 	var tex := kit_tex(k)
 	var ab := kit_ab(k)
@@ -2063,8 +2094,7 @@ func drawMenu() -> void:
 				if v: nc += 1
 			text("แต้มสูงสุด %s · ผ่านแล้ว %d/4 ด่าน" % [fmt(SAVE.best), nc], 74, 474, 15, "#bcd6c8", "left", 500)
 		text("↑ ↓ เลือก · Enter หรือ J ตกลง · คลิกที่เมนูก็ได้", 74, 506, 14, "#bcd6c8", "left", 500)
-		var k := "win" if fl(G / 50.0) % 4 == 3 else ("br2" if fl(G / 30.0) % 2 else "c_guard")
-		drawSprite(k, W - 230, 500, 1, 2.4)
+		drawTitleArt()
 	elif mode == "cust":
 		stext("แต่งตัวเอก", 70, 74, 46, "#ffd23f", "left")
 		var K: Dictionary = KITS[int(SAVE.kit)]
@@ -2129,6 +2159,8 @@ func ov(t1: String, t2: String, t3: String, col: String) -> void:
 		text(t3, W / 2.0, H / 2.0 + 60, 18, "#ffd23f")
 
 func _draw() -> void:
+	if title_spr:
+		title_spr.visible = mode == "title" and int(SAVE.kit) == TITLE_ART_KIT
 	T = Transform2D.IDENTITY
 	ga = 1.0
 	xr()
