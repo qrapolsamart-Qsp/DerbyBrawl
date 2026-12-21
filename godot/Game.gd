@@ -77,13 +77,13 @@ const FOES := {
 
 const STAGES := [
 	{name = "โรงละครแห่งความฝัน", hint = "สนามแมนยู", city = "แมนเชสเตอร์", boss = "บรูโน่ แฟนแน่นเดซ", rain = 1,
-		waves = [[420, "gg"], [1000, "gsg"], [1680, "Bg"]]},
+		waves = [[0, 560, "gg"], [0, 1120, "gsg"], [1, 560, "gsg"], [1, 1120, "sgg"], [2, 560, "gg"], [2, 1120, "Bg"]]},
 	{name = "ถิ่นเดอะค็อป", hint = "สนามลิเวอร์พูล", city = "ลิเวอร์พูล", boss = "เวอร์จิ้น แวนดิ้น", mini = "โม ซาลาด",
-		waves = [[420, "gsg"], [1000, "Mg"], [1680, "Bgs"]]},
+		waves = [[0, 560, "gsg"], [0, 1120, "gg"], [1, 560, "gs"], [1, 1120, "Mg"], [2, 560, "gsg"], [2, 1120, "Bgs"]]},
 	{name = "ป้อมปืนใหญ่ลอนดอนเหนือ", hint = "สนามอาร์เซน่อล", city = "ลอนดอนเหนือ", boss = "มิเกล อาเต๊ะท่า", mini = "ดีแคลน ไรซ์เบอร์รี่",
-		waves = [[420, "ssg"], [1000, "Mgg"], [1680, "Bss"]]},
+		waves = [[0, 560, "ssg"], [0, 1120, "gs"], [1, 560, "gg"], [1, 1120, "Mgg"], [2, 560, "sg"], [2, 1120, "Bss"]]},
 	{name = "บ้านสิงห์ลอนดอนตะวันตก", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "โคล ปาล์มเย็น",
-		waves = [[420, "ggb"], [1000, "sgsg"], [1680, "Bbg"]]}]
+		waves = [[0, 560, "ggb"], [0, 1120, "gs"], [1, 560, "sgsg"], [1, 1120, "gb"], [2, 560, "gs"], [2, 1120, "Bbg"]]}]
 
 const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "มาเลย!!", "ง่ายไป!!"], m2 = ["ชู่ว~", "เงียบไปเลย!!", "ซ้ายเข้าใน!!"],
 	m3 = ["ใจเย็นๆ!!", "คุมเกมไว้!!", "ฟรีคิกมาแน่!!"], b3 = ["เชื่อในกระบวนการ!!", "ไฟต์!!", "ใครทำทีมผมพัง!!"], b4 = ["หนาวจัง~", "ใจเย็นๆ", "ชิลๆ"]}
@@ -158,15 +158,18 @@ var ZT := []  # ZT[stage][room] = room background (one painting, no joins)
 const ROOM_IMG := [["stage1_bg", "stage1_tunnel", "stage1_goal"], ["stage2_bg1", "stage2_bg2", "stage2_bg3"],
 	["stage3_bg1", "stage3_bg2", "stage3_bg3"], ["stage4_bg1", "stage4_bg2", "stage4_bg3"]]
 const RW := 1672.0  # room width in world px (= picture width)
-const WAVE_AT := 820.0  # wave starts when the player reaches this far into a room
 const CUT_T := 44  # frames of the black cut between rooms
 var rm := 0  # current room
 var cut := 0  # >0 while cutting to the next room
+var camv := 0.0  # camera speed, px/frame
+var cam_hold := 0  # frames the camera stays put after a wave is cleared
+var cam_acc_max := 0.0  # autotest: biggest one-frame change of camera speed (jerk check)
 var FB: Font
 var FX: Font
 var FM: Font
 var SFX := {}
 var beeps := {}
+const PREBEEPS := [[1250, .12, "square", .05], [140, .2, "square", .06], [150, .8, "triangle", .06], [180, .5, "sawtooth", .05], [200, .06, "square", .04], [200, .2, "sawtooth", .03], [220, .15, "sawtooth", .04], [300, .08, "triangle", .04], [300, .2, "triangle", .04], [300, .3, "sawtooth", .03], [320, .12, "square", .05], [392, .5, "triangle", .04], [440, .03, "triangle", .03], [440, .1, "triangle", .03], [500, .3, "square", .04], [520, .04, "triangle", .03], [60, .5, "sawtooth", .08], [620, .18, "triangle", .05], [660, .06, "triangle", .04], [660, .3, "triangle", .05], [70, .45, "sawtooth", .08], [70, .6, "sawtooth", .07], [700, .04, "triangle", .03], [880, .15, "triangle", .05], [900, .4, "sine", .04], [990, .4, "triangle", .05]]
 var players: Array = []
 var pidx := 0
 var crowdP: AudioStreamPlayer
@@ -253,6 +256,7 @@ func _ready() -> void:
 		for f in ROOM_IMG[i]:
 			rooms.append(load("res://assets/stages/%s.jpg" % f))
 		ZT.append(rooms)
+	_prebeep()
 	FB = load("res://assets/fonts/Kanit-Bold.ttf")
 	FX = load("res://assets/fonts/Kanit-ExtraBold.ttf")
 	FM = load("res://assets/fonts/Kanit-Medium.ttf")
@@ -396,6 +400,13 @@ func snd(f: float, d := .08, type := "square", v := .04) -> void:
 	if not beeps.has(key):
 		beeps[key] = _mkbeep(f, d, type, v)
 	play(beeps[key])
+
+# build every fixed beep up front so the first KO / stage clear doesn't stall on synthesis
+func _prebeep() -> void:
+	for b in PREBEEPS:
+		var key := "%s|%s|%s|%s" % [float(b[0]), float(b[1]), b[2], float(b[3])]
+		if not beeps.has(key):
+			beeps[key] = _mkbeep(b[0], b[1], b[2], b[3])
 
 func _mkbeep(f: float, d: float, type: String, v: float) -> AudioStreamWAV:
 	var sr := 22050
@@ -563,7 +574,7 @@ func startGame() -> void:
 	startStage(ss)
 
 func stage_len(i: int) -> float:
-	return RW * STAGES[i].waves.size()
+	return RW * ROOM_IMG[i].size()
 
 func room_x0() -> float:
 	return rm * RW
@@ -579,6 +590,9 @@ func startStage(i: int) -> void:
 	items = []
 	fx = []
 	cam = 0
+	camv = 0
+	cam_hold = 0
+	cam_acc_max = 0.0
 	rm = 0
 	cut = 0
 	lock = null
@@ -700,8 +714,10 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		setst(t, "down")
 		t.vz = 6.5
 		t.vx = kb * 1.2
-		shake = maxf(shake, 7)
-		hitstop = 5
+		# the wave's last KO gets a lighter freeze, so clearing a wave doesn't read as a hitch
+		var last := t != P and t.hp <= 0 and spawnQ.is_empty() and foes.filter(func(o): return o.hp > 0).is_empty()
+		shake = maxf(shake, 3.0 if last else 7.0)
+		hitstop = 2 if last else 5
 		thud(1.25)
 		if a == P:
 			swell += .1 if t.hp <= 0 else .05
@@ -718,7 +734,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 func die(e: Ent) -> void:
 	score += 3000 if is_boss(e) else 300
 	if is_boss(e) or randf() < .22:
-		items.append({x = e.x, y = clampf(e.y, TOP + 6, BOT), t = 0})
+		items.append({x = clampf(e.x, room_x0() + 40, room_x0() + RW - 40), y = clampf(e.y, TOP + 6, BOT), t = 0})
 	if is_boss(e):
 		swell += .25
 		snd(70, .6, "sawtooth", .07)
@@ -1044,6 +1060,7 @@ func upFoe(e: Ent) -> void:
 			if e.t > 48:
 				e.gone = true
 	e.y = clampf(e.y, TOP, BOT)
+	e.x = clampf(e.x, room_x0() - 60, room_x0() + RW + 60)
 
 func mkball(src: Ent, x: float, y: float, z: float, vx: float, dmg: float, kd: bool, curve: bool) -> Dictionary:
 	return {src = src, x = x, y = y, z = z, vx = vx, dmg = dmg, kd = kd, curve = curve, life = 130 if curve else 120, r = 0.0, done = false}
@@ -1103,7 +1120,6 @@ func upHaz() -> void:
 
 func stepStage() -> void:
 	var S: Dictionary = STAGES[si]
-	var L := stage_len(si)
 	upHaz()
 	if chant > 0:
 		chant -= 1
@@ -1113,9 +1129,11 @@ func stepStage() -> void:
 		for e in foes:
 			e.rage = 420
 	var x0 := room_x0()
-	if lock == null and wi == rm and wi < S.waves.size() and P.x >= x0 + WAVE_AT:
-		lock = clampf(x0 + WAVE_AT - W * .5, x0, x0 + RW - W)
-		queue(S.waves[wi][1])
+	# waves are [room, x in room, foes]; each room holds two waves before the cut
+	if lock == null and wi < S.waves.size() and int(S.waves[wi][0]) == rm and P.x >= x0 + S.waves[wi][1]:
+		# lock where the camera already is (it follows at P.x - 0.42W), so it never swings back
+		lock = clampf(maxf(cam, x0 + S.waves[wi][1] - W * .42), x0, x0 + RW - W)
+		queue(S.waves[wi][2])
 	for q in spawnQ:
 		q.d -= 1
 	while spawnQ.size() > 0 and spawnQ[0].d <= 0:
@@ -1145,11 +1163,13 @@ func stepStage() -> void:
 			snd(660, .3, "triangle", .05)
 			get_tree().create_timer(.18).timeout.connect(func(): snd(990, .4, "triangle", .05))
 			if autotest:
-				test_log.append("stage %d clear in %d frames, score %d, hp %d" % [si + 1, stage_frames, score, P.hp])
+				test_log.append("stage %d clear in %d frames, score %d, hp %d, max cam speed change %.2f" % [si + 1, stage_frames, score, P.hp, cam_acc_max])
+				cam_acc_max = 0.0
 		else:
 			go = 170
 	# room cleared: walk off the right edge to cut to the next room
-	if cut == 0 and lock == null and wi > rm and rm < S.waves.size() - 1 and P.x >= x0 + RW - 40:
+	var room_done: bool = wi >= S.waves.size() or int(S.waves[wi][0]) > rm
+	if cut == 0 and lock == null and room_done and rm < ROOM_IMG[si].size() - 1 and P.x >= x0 + RW - 40:
 		cut = 1
 	if cut > 0:
 		cut += 1
@@ -1159,16 +1179,43 @@ func stepStage() -> void:
 			P.x = x0 + 90
 			P.vx = 0
 			cam = x0
+			camv = 0
+			cam_hold = 0
+			items = []
 			haz = []
 			balls = []
 			fx = []
 			go = 0
 		if cut >= CUT_T:
 			cut = 0
+	# The camera has a speed that changes gently (no sudden start/stop), and waits a moment
+	# after a wave ends, so the last KO doesn't turn straight into a lurching pan.
+	var camv_was := camv
+	var tgt := cam
 	if lock != null:
-		cam += (lock - cam) * .08
+		tgt = lock
+		cam_hold = 24
+	elif cam_hold > 0:
+		cam_hold -= 1
+		if P.x > cam + W - 80 and keys.get("r", false):
+			cam_hold = 0  # don't pin a player who is already pushing at the right edge
 	else:
-		cam = maxf(cam, clampf(P.x - W * .42, x0, x0 + RW - W))
+		tgt = maxf(cam, clampf(P.x - W * .42, x0, x0 + RW - W))
+	var d := tgt - cam
+	var want := clampf(d * .08, -7.0, 7.0)
+	if absf(want) < minf(absf(d), 1.0):  # finish at a steady 1 px/frame, no sub-pixel crawl
+		want = signf(d) * minf(absf(d), 1.0)
+	camv = move_toward(camv, want, .3)
+	cam += camv
+	if absf(tgt - cam) < .3 and absf(camv) < .35:
+		cam = tgt
+		camv = 0
+	var cc := clampf(cam, x0, x0 + RW - W)
+	if cc != cam:
+		cam = cc
+		camv = 0
+	if cut == 0 or cut > CUT_T / 2:
+		cam_acc_max = maxf(cam_acc_max, absf(camv - camv_was))
 
 func fxStep() -> void:
 	for f in fx:
@@ -1337,6 +1384,7 @@ func upProps() -> void:
 						o.vx *= .4
 			if o.z <= 0:
 				o.z = 0
+				o.x = clampf(o.x, room_x0() + 20, room_x0() + RW - 20)
 				if o.thrown and (o.ty == "chair" or o.ty == "bin" or absf(o.vx) > 6):
 					breakObj(o)
 				else:
@@ -1475,7 +1523,16 @@ func step() -> void:
 		"cust": stepCust()
 		"play":
 			stage_frames += 1
-			upPlayer()
+			if cut > 0:  # no control while the screen cuts to the next room
+				var kk := keys
+				var pp := pressed
+				keys = {}
+				pressed = {}
+				upPlayer()
+				keys = kk
+				pressed = pp
+			else:
+				upPlayer()
 			for e in foes.duplicate():
 				upFoe(e)
 			foes = foes.filter(func(e): return not e.gone)
@@ -1725,9 +1782,12 @@ func drawImgBG(tex: Texture2D, cx: float, split: float, a := 0.0, b := float(W),
 					PackedColorArray([ca, cb, cb, ca]),
 					PackedVector2Array([Vector2(ua, y0 / th), Vector2(ub, y0 / th), Vector2(ub, y1 / th), Vector2(ua, y1 / th)]), tex)
 
-func drawStageBG(i: int, cx: float) -> void:
+func drawStageBG(i: int, cx: float, room := -1) -> void:
 	# Only the current room's picture; rooms never share the screen.
-	drawImgBG(ZT[i][rm], cx - room_x0(), 0)
+	if room < 0:  # menus: first room, no room offset
+		drawImgBG(ZT[i][0], cx, 0)
+	else:
+		drawImgBG(ZT[i][room], cx - room * RW, 0)
 
 func drawRain() -> void:
 	var pts := PackedVector2Array()
@@ -2083,7 +2143,7 @@ func _draw() -> void:
 	var base := Transform2D(0, Vector2(sx, sy))
 	T = base
 	xr()
-	drawStageBG(si, cam)
+	drawStageBG(si, cam, rm)
 	T = base * Transform2D(0, Vector2(-roundf(cam), 0))
 	xr()
 	for it in items:
