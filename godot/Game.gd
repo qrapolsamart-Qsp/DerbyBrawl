@@ -60,6 +60,8 @@ class Ent:
 const HERO := {name = "ออยนิว", pos = "แฟนบอลอกหัก เสื้อ 12", no = 12, hp = 110, spd = 3.3, dmg = 10, reach = 60,
 	shirt = "#ffd23f", num = "#12305e"}
 
+const ITEM_KINDS := ["pie", "hotdog", "chips"]  # stadium food health pickups (+35)
+var ITEMT := {}
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
 const KITS := [
@@ -253,6 +255,8 @@ func _ready() -> void:
 			FS[key][fr] = load("res://assets/foes/%s/%s.png" % [key, fr])
 	for k in OBJ:
 		OIMG[k] = load("res://assets/props/%s.png" % k)
+	for k in ITEM_KINDS:
+		ITEMT[k] = load("res://assets/items/%s.png" % k)
 	for i in 4:
 		var rooms := []
 		for f in ROOM_IMG[i]:
@@ -745,7 +749,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 func die(e: Ent) -> void:
 	score += 3000 if is_boss(e) else 300
 	if is_boss(e) or randf() < .22:
-		items.append({x = clampf(e.x, room_x0() + 40, room_x0() + RW - 40), y = clampf(e.y, TOP + 6, BOT), t = 0})
+		items.append({x = clampf(e.x, room_x0() + 40, room_x0() + RW - 40), y = clampf(e.y, TOP + 6, BOT), t = 0, k = pick(ITEM_KINDS)})
 	if is_boss(e):
 		swell += .25
 		snd(70, .6, "sawtooth", .07)
@@ -1341,7 +1345,7 @@ func breakObj(o: Ent) -> void:
 	for i in 14:
 		fx.append({k = "cf", x = o.x, y = o.y, z = o.z + 20, vx = rnd(-4, 4), vz = rnd(3, 8), col = pick(cols), t = 0})
 	if randf() < o.o.get("drop", 0.0):
-		items.append({x = o.x, y = o.y, t = 0})
+		items.append({x = o.x, y = o.y, t = 0, k = pick(ITEM_KINDS)})
 
 func propHit(a: Ent, reach: float, yr := 26.0) -> void:
 	for o in props:
@@ -2009,10 +2013,9 @@ func drawBall(b: Dictionary) -> void:
 
 func drawItem(it: Dictionary) -> void:
 	var y: float = it.y - 6 - absf(sin(it.t * .08)) * 5
-	ell(it.x, it.y, 10, 3, Color(0, 0, 0, .3))
-	rr(it.x - 6, y - 26, 12, 24, 4, "#7fd4ff")
-	rect(it.x - 6, y - 18, 12, 7, "#1d6fb8")
-	rect(it.x - 3, y - 31, 6, 5, "#ffffff")
+	ell(it.x, it.y, 18, 5, Color(0, 0, 0, .4))
+	var tex: Texture2D = ITEMT[it.get("k", "pie")]
+	draw_texture(tex, Vector2(roundf(it.x - tex.get_width() / 2.0), roundf(y - tex.get_height())))
 
 func drawFx(f: Dictionary) -> void:
 	match f.k:

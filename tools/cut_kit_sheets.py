@@ -66,16 +66,16 @@ def cut_full(sheet, i, sx, sy):
     return Image.fromarray(rgba, "RGBA")
 
 
-def cut(sheet, i, sx, sy):
-    c, r = i % 7, i // 7
-    box = (int(c * CW * sx), int(r * CH * sy), int((c + 1) * CW * sx), int((r + 1) * CH * sy))
+def cut(sheet, i, sx, sy, cols=7, cw=CW, ch=CH, ts=TS):
+    c, r = i % cols, i // cols
+    box = (int(c * cw * sx), int(r * ch * sy), int((c + 1) * cw * sx), int((r + 1) * ch * sy))
     cell = np.asarray(sheet.crop(box).convert("RGB"))
     fg = main_component(~bg_mask(cell))
     ys, xs = np.nonzero(fg)
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
     rgba = np.dstack([cell, (fg * 255).astype(np.uint8)])[y0:y1, x0:x1]
     im = Image.fromarray(rgba, "RGBA")
-    f = 1.0 / (TS * sx)  # back to original sprite scale
+    f = 1.0 / (ts * sx)  # back to original sprite scale
     nw, nh = max(1, round(im.width * f)), max(1, round(im.height * f))
     # premultiply-free downscale: scale colour and alpha, then harden alpha
     # premultiplied resize so the white background can't bleed into edge colours
