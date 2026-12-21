@@ -22,6 +22,16 @@ def cells(sheet):
         c, r = i % 4, i // 4
         cell = np.asarray(sheet.crop((int(c * cw), int(r * ch), int((c + 1) * cw), int((r + 1) * ch))).convert("RGB"))
         fg = main_component(~bg_mask(cell))
+        # white background trapped between the legs: big pure-white patches go too
+        from scipy import ndimage
+        c16 = cell.astype(np.int16)
+        white = fg & (c16.min(2) > 225) & (c16.max(2) - c16.min(2) < 25)
+        rows = np.nonzero(fg.any(1))[0]
+        white[:rows.min() + int((rows.max() - rows.min()) * .62)] = False  # only between the legs: shirts can be white
+        lab, n = ndimage.label(white)
+        if n:
+            sz = ndimage.sum(white, lab, range(1, n + 1))
+            fg &= ~np.isin(lab, [i + 1 for i, v in enumerate(sz) if v > 150])
         ys, xs = np.nonzero(fg)
         rgba = np.dstack([cell, (fg * 255).astype(np.uint8)])[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         out.append(rgba)
