@@ -44,6 +44,8 @@ class Ent:
 	var pk := false
 	var gone := false
 	var gv = null  # player: foe being held
+	var wpn = null  # player: steel pipe in hand (a prop)
+	var wuse := 0  # hits left before the pipe gives out
 	var kn := 0  # player: knees landed in this grab
 	var kt := 0  # player: knee animation frames left
 	var pcd := 0
@@ -107,11 +109,12 @@ const OBJ := {
 	tyre = {name = "ยางรถเก่า", hp = 2, carry = 1, dmg = 22, w = 26},
 	keg = {name = "ถังเบียร์", hp = 3, carry = 1, dmg = 30, w = 22},
 	ballbag = {name = "ถุงลูกบอล", hp = 1, carry = 1, dmg = 18, w = 28},
-	barrier = {name = "แผงกั้นถนน", hp = 2, carry = 1, dmg = 24, w = 34}}
+	barrier = {name = "แผงกั้นถนน", hp = 2, carry = 1, dmg = 24, w = 34},
+	pipe = {name = "ท่อเหล็ก", hp = 1, carry = 1, weapon = 1, dmg = 20, w = 36}}
 const OBJC := {cone = ["#ff7a1a", "#ffffff"], chair = ["#d0182b", "#8e0f1c", "#777777"], bin = ["#2f6b3a", "#1f4a28", "#222222"],
 	cooler = ["#2a5fa8", "#9fd8ff", "#ffffff", "#e23b3b"], crate = ["#8a5a2b", "#c8925a", "#6e8a6a"], board = ["#eeeeee", "#9aa0a8", "#cccccc"],
 	tyre = ["#222222", "#3a3a3a", "#555555"], keg = ["#c8ccd0", "#8e9499", "#e8ecef"], ballbag = ["#ffffff", "#222222", "#c9b48a"],
-	barrier = ["#d0202a", "#f2f2f2", "#e8c020"]}
+	barrier = ["#d0202a", "#f2f2f2", "#e8c020"], pipe = ["#9aa0a6", "#6e747a", "#c8ccd0"]}
 
 const TITLE_M := ["เริ่มเกม", "แต่งตัวเอก", "เลือกด่าน", "วิธีเล่น", "เสียง"]
 const HELP_L := [["← → ↑ ↓ หรือ WASD", "เดิน (เดินเฉียงได้)"], ["J", "ต่อยคอมโบ 3 จังหวะ / หยิบของ / ขว้างของ"], ["K", "เตะแรงล้มศัตรู / ขว้างของ"],
@@ -255,7 +258,7 @@ func fmt(n) -> String:
 var shot_tags := {}
 var move_count := {}  # autotest: how often each new move was used per stage
 func setst(e: Ent, s: String) -> void:
-	if autotest and e == P and s in ["dash", "dashatk", "grab", "gthrow", "sp"]:
+	if autotest and e == P and s in ["dash", "dashatk", "grab", "gthrow", "sp", "patk", "throw"]:
 		move_count[s] = int(move_count.get(s, 0)) + 1
 	e.state = s
 	e.t = 0
@@ -392,14 +395,27 @@ func save_game() -> void:
 		cf.set_value("save", k, SAVE[k])
 	cf.save(SAVE_PATH)
 
+# carry / steel pipe frames (drawn kits only); the old yellow kit borrows the nearest old frame
+const XFR := ["lift", "cwalk1", "cwalk2", "othrow", "p_ready", "p_wind", "p_swing", "p_smash"]
+const XFB := {lift = "block", cwalk1 = "gwk_1", cwalk2 = "gwk_pass", othrow = "throw",
+	p_ready = "c_guard", p_wind = "c_guard", p_swing = "c_cross", p_smash = "c_upper"}
+func has_xfr() -> bool:
+	var ki: int = int(SAVE.kit)
+	return ki > 0 and ResourceLoader.exists("res://assets/kits/%d/lift.png" % ki)
+
 func kit_tex(k: String) -> Texture2D:
 	var ki: int = int(SAVE.kit)
+	if XFB.has(k) and not has_xfr():
+		k = XFB[k]
 	if ki <= 0:
 		return TUM[k]
 	if not KITTEX.has(ki):
 		var d := {}
 		for fr in TUM:
 			d[fr] = load("res://assets/kits/%d/%s.png" % [ki, fr])
+		if has_xfr():
+			for fr in XFR:
+				d[fr] = load("res://assets/kits/%d/%s.png" % [ki, fr])
 		KITTEX[ki] = d
 		KITAB[ki] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/kits/%d/meta.json" % ki))
 	return KITTEX[ki][k]
@@ -407,6 +423,8 @@ func kit_tex(k: String) -> Texture2D:
 # anchor/base of frame k for the current kit (each drawn kit has its own frame sizes)
 func kit_ab(k: String) -> Vector2:
 	var ki: int = int(SAVE.kit)
+	if XFB.has(k) and not has_xfr():
+		k = XFB[k]
 	if ki <= 0 or not KITAB.has(ki):
 		return Vector2(META.tum.anchor[k], META.tum.base[k])
 	var p: Array = KITAB[ki][k]
@@ -439,7 +457,7 @@ func punch(v := 1.0) -> void:
 
 # the sound an object makes when it hits something, by what it is made of
 const MAT := {bin = "clang", cone = "clack", chair = "clack", cooler = "clack", crate = "knock", board = "knock",
-	tyre = "knock", keg = "clang", ballbag = "knock", barrier = "clack"}
+	tyre = "knock", keg = "clang", ballbag = "knock", barrier = "clack", pipe = "clang"}
 func matSnd(ty: String, v := 1.0) -> void:
 	var m: String = MAT.get(ty, "knock")
 	play(SFX[m + pick(["1", "2"])], v, rnd(.94, 1.08))
@@ -714,6 +732,7 @@ func startStage(i: int) -> void:
 	P.face = 1
 	P.inv = 60
 	P.carry = null
+	P.wpn = null
 	P.stun = 0
 	setst(P, "idle")
 	banner = 170
@@ -806,6 +825,8 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 	t.hf = 6
 	if t == P and P.carry != null:
 		dropObj()
+	if t == P and P.wpn != null and (kd or t.hp <= 0):
+		dropWpn(false)
 	if t == P and P.gv != null:
 		if P.gv.state == "held":
 			setst(P.gv, "hurt")
@@ -949,6 +970,16 @@ func upPlayer() -> void:
 				snd(700, .04, "triangle", .03)
 			elif p.carry != null and (pr.call("a") or pr.call("k")):
 				setst(p, "throw")
+			elif p.wpn != null and pr.call("a"):
+				p.combo = (p.combo + 1) % 3 if p.la < 34 else 0
+				p.la = 0
+				setst(p, "patk")
+				whoosh(1.0)
+			elif p.wpn != null and pr.call("k"):
+				setst(p, "throw")
+				p.t = 5
+				p.carry = p.wpn
+				p.wpn = null
 			elif pr.call("a") and tryPick(p):
 				pass
 			elif pr.call("a"):
@@ -972,6 +1003,18 @@ func upPlayer() -> void:
 				cutin = CUTIN_T
 				roar(.7)
 				snd(180, .5, "sawtooth", .05)
+		"patk":
+			var smash := p.combo == 2
+			if p.t >= 7 and p.t <= 11:
+				var before := p.hs.size()
+				strikeP(p, h.reach + 34, h.dmg * (2.2 if smash else 1.6), smash)
+				if p.hs.size() > before:
+					matSnd("pipe", 1.0)
+					p.wuse -= 1
+					if p.wuse <= 0:
+						dropWpn(true)
+			if p.t >= (30 if smash else 22):
+				setst(p, "idle")
 		"atk":
 			var fin := p.combo == 2
 			if p.t >= 5 and p.t <= 9:
@@ -1478,7 +1521,7 @@ func fxStep() -> void:
 # ---------------------------------------------------------------- props
 func mkProps(i: int) -> Array:
 	var out := []
-	var types := ["bin", "tyre", "crate", "chair", "keg", "cooler", "barrier", "cone", "ballbag", "board", "chair", "crate"]
+	var types := ["bin", "pipe", "tyre", "crate", "chair", "keg", "cooler", "barrier", "cone", "pipe", "ballbag", "board", "chair", "crate"]
 	var n := 0
 	var x := 300.0
 	var L := stage_len(i)
@@ -1526,10 +1569,39 @@ func tryPick(p: Ent) -> bool:
 		if e.state != "dead" and absf(e.y - p.y) < 26 and (e.x - p.x) * p.face > -12 and (e.x - p.x) * p.face < p.h.reach:
 			return false
 	o.held = true
-	p.carry = o
 	play(SFX.pick1, .8, rnd(.95, 1.05))
+	if o.o.get("weapon", 0) == 1:
+		p.wpn = o
+		p.wuse = 10
+		matSnd(o.ty, .5)
+		return true
+	p.carry = o
 	matSnd(o.ty, .35)
 	return true
+
+# let go of the pipe: dropped when knocked down, or worn out (it bends and breaks)
+func dropWpn(broken: bool) -> void:
+	var o = P.wpn
+	if o == null:
+		return
+	P.wpn = null
+	o.held = false
+	o.st = "fly"
+	o.x = P.x
+	o.y = P.y
+	o.z = 60
+	o.vx = -P.face * 3
+	o.vz = 4
+	o.thrown = false
+	if broken:
+		fx.append({k = "txt", s = "ท่อพัง!", x = P.x, y = P.y, z = 150.0, t = 0})
+		breakObj(o)
+
+func throwWpn(p: Ent) -> void:
+	var o = p.wpn
+	p.wpn = null
+	p.carry = o
+	throwObj(p)
 
 func dropObj() -> void:
 	var o = P.carry
@@ -1737,6 +1809,8 @@ func _process(delta: float) -> void:
 			if mode == "play" and cutin <= CUTIN_T - 12 and cutin > 20: tag = "cutin"
 			elif mode == "play" and P.state == "grab" and P.t >= 16: tag = "grab"
 			elif mode == "play" and P.state == "dash" and P.t >= 6: tag = "dash"
+			elif mode == "play" and P.state == "patk" and P.t >= 9: tag = "pipe"
+			elif mode == "play" and P.carry != null and P.state == "walk": tag = "carry"
 			elif mode in ["clear", "chapter"] and mt >= 40: tag = mode
 			if tag != "" and int(shot_tags.get(tag + str(si), 0)) < 1:
 				shot_tags[tag + str(si)] = int(shot_tags.get(tag + str(si), 0)) + 1
@@ -1909,6 +1983,17 @@ func _bot() -> void:
 	if tgt == null:
 		keys["r"] = true
 		return
+	# go get a steel pipe or something to throw now and then
+	if P.wpn == null and P.carry == null and G % 1500 < 500:
+		for o in props:
+			if o.st == "ground" and not o.held and (o.ty == "pipe" or (G % 3000 < 1500 and o.o.carry)) and absf(o.x - P.x) < 320:
+				var ox: float = o.x - P.x
+				var oy: float = o.y - P.y
+				if absf(oy) > 6: keys["d" if oy > 0 else "u"] = true
+				if absf(ox) > 20: keys["r" if ox > 0 else "l"] = true
+				elif G % 4 == 0: pressed["a"] = true
+				if absf(ox) <= 20 and sign(ox) != P.face and absf(ox) > 2: keys["r" if ox > 0 else "l"] = true
+				return
 	var dx: float = tgt.x - P.x
 	var dy: float = tgt.y - P.y
 	# dash in when the target is far: tap twice
@@ -2084,15 +2169,21 @@ func drawRain() -> void:
 func tumFrame(e: Ent) -> String:
 	var t := e.t
 	match e.state:
-		"throw": return "throw"
 		"dash": return ["gwk_1", "gwk_2"][fl(t / 4.0) % 2]
 		"dashatk": return "c_cross" if t < 16 else "c_guard"
 		"grab": return "knee" if e.kt > 6 else "c_guard"
 		"gthrow": return "throw" if t < 14 else "c_guard"
 		"parry": return "c_guard" if e.pp else "block"
+		"throw": return "lift" if t < 6 else "othrow"
+		"patk":
+			if t < 7: return "p_wind"
+			if e.combo == 2: return "p_smash" if t < 22 else "p_ready"
+			return "p_swing" if t < 18 else "p_ready"
 		"walk":
 			if e.carry != null:
-				return ["gwk_1", "gwk_pass"][fl(G / 10.0) % 2]
+				return ["cwalk1", "cwalk2"][fl(G / 10.0) % 2]
+			if e.wpn != null:
+				return "p_ready"
 			return ["gwk_1", "gwk_pass", "gwk_2", "gwk_pass"][fl(G / 8.0) % 4]
 		"atk":
 			if t < 4: return "c_guard"
@@ -2104,7 +2195,9 @@ func tumFrame(e: Ent) -> String:
 		"down": return "fall" if (e.z > 0 or t < 14) else ("getup" if t > 50 else "lie")
 		"win": return "win"
 	if e.carry != null:
-		return "block"
+		return "lift"
+	if e.wpn != null:
+		return "p_ready"
 	return "br2" if fl(G / 30.0) % 2 else "c_guard"
 
 # Title screen character: the full-resolution drawing of the current kit (cut from its sheet),
@@ -2280,7 +2373,10 @@ func drawTum(e: Ent) -> void:
 	var lie := -22.0 if k == "lie" else 0.0
 	drawSprite(k, e.x + e.face * lie, e.y - e.z, e.face, 1, e.hf > 0)
 	if e.carry != null:
-		drawObj(e.carry, e.x + e.face * 4, e.y - e.z - 136, true)
+		var hy := 136.0
+		if has_xfr() and k in ["lift", "cwalk1", "cwalk2"]:
+			hy = kit_ab(k).y - 6
+		drawObj(e.carry, e.x + e.face * 4, e.y - e.z - hy, true)
 
 func boss1Frame(e: Ent) -> String:
 	var t := e.t
