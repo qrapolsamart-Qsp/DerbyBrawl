@@ -43,6 +43,9 @@ class Ent:
 	var jy := 0.0
 	var pk := false
 	var gone := false
+	var gv = null  # player: foe being held
+	var kn := 0  # player: knees landed in this grab
+	var kt := 0  # player: knee animation frames left
 	var pcd := 0
 	var pp := false
 	var stun := 0
@@ -62,6 +65,8 @@ const HERO := {name = "ออยนิว", pos = "แฟนบอลอกห�
 
 const ITEM_KINDS := ["pie", "hotdog", "chips"]  # stadium food health pickups (+35)
 var ITEMT := {}
+const CUTIN_T := 50
+const CUTIN_ART := preload("res://assets/cutin_art.png")  # the key art, edges faded  # frames the super move cut-in holds the game
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
 const KITS := [
@@ -104,9 +109,10 @@ const OBJC := {cone = ["#ff7a1a", "#ffffff"], chair = ["#d0182b", "#8e0f1c", "#7
 
 const TITLE_M := ["เริ่มเกม", "แต่งตัวเอก", "เลือกด่าน", "วิธีเล่น", "เสียง"]
 const HELP_L := [["← → ↑ ↓ หรือ WASD", "เดิน (เดินเฉียงได้)"], ["J", "ต่อยคอมโบ 3 จังหวะ / หยิบของ / ขว้างของ"], ["K", "เตะแรงล้มศัตรู / ขว้างของ"],
+	["← ← หรือ → →", "วิ่งพุ่ง (กด J ระหว่างวิ่ง = พุ่งตี)"], ["เดินดันศัตรู", "จับตัว: J ตีเข่า 3 ที แล้วทุ่ม · K หรือ Space ทุ่มเลย"],
 	["Space", "กระโดด (กด J หรือ K กลางอากาศ = กระโดดเตะ)"], ["I หรือ U", "ปัด กดตอนศัตรูจะโดนพอดี = ไม่เจ็บ ศัตรูเสียหลัก"],
 	["L", "ไม้ตาย เมื่อเกจเชียร์เต็ม"], ["P หรือ Esc", "หยุดเกม · F11 เต็มจอ · จอยเกมก็ใช้ได้"],
-	["ของในฉาก", "ถังขยะ กรวย เก้าอี้ หยิบขว้างได้ ตู้น้ำ ลัง ป้าย ตีพังได้ ได้ขวดน้ำเพิ่มพลัง"], ["บอสโวยวาย", "ตอนบอสกางแขนบ่น เข้าไปซัดได้เต็มๆ"]]
+	["ของในฉาก", "ถังขยะ กรวย เก้าอี้ หยิบขว้างได้ ตู้น้ำ ลัง ป้าย ตีพังได้ มีของกินเพิ่มพลัง"], ["บอสโวยวาย", "ตอนบอสกางแขนบ่น เข้าไปซัดได้เต็มๆ"]]
 
 # ---------------------------------------------------------------- state
 var mode := "title"
@@ -136,6 +142,13 @@ var lastFoe = null
 var lastT := 0
 var intro = null
 var comboN := 0
+var st_combo := 0  # best combo this stage (grade)
+var st_taken := 0.0  # damage taken this stage (grade)
+var grade := ""  # S / A / B / C after a stage clear
+var grade_bonus := 0
+var cutin := 0  # frames left of the super move cut-in (the game waits while it shows)
+var tapG := {"l": -99, "r": -99}  # frame of the last left/right tap (double tap = dash)
+var grabT := 0  # frames the player has been pushing into a foe (grab after a few)
 var comboG := -999
 var chant := 0
 var menuI := 0
@@ -177,6 +190,10 @@ const PREBEEPS := [[1250, .12, "square", .05], [140, .2, "square", .06], [150, .
 var players: Array = []
 var pidx := 0
 var crowdP: AudioStreamPlayer
+var musicP: AudioStreamPlayer
+var MUSIC := {}
+var music_want := ""  # track that should be playing ("" = silence)
+var musicV := 0.0
 var crowdV := 0.0
 var sb := StyleBoxFlat.new()
 var sbs := StyleBoxFlat.new()
@@ -229,7 +246,11 @@ func fmt(n) -> String:
 		s = s.substr(0, s.length() - 3)
 	return ("-" if neg else "") + s + out
 
+var shot_tags := {}
+var move_count := {}  # autotest: how often each new move was used per stage
 func setst(e: Ent, s: String) -> void:
+	if autotest and e == P and s in ["dash", "dashatk", "grab", "gthrow", "sp"]:
+		move_count[s] = int(move_count.get(s, 0)) + 1
 	e.state = s
 	e.t = 0
 	e.hs = {}
@@ -272,11 +293,18 @@ func _ready() -> void:
 	title_spr.position = Vector2(W - 405, 0)
 	title_spr.visible = false
 	add_child(title_spr)
+	cut_spr = Sprite2D.new()
+	cut_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	cut_spr.centered = false
+	cut_spr.region_enabled = true
+	cut_spr.visible = false
+	add_child(cut_spr)
 	FB = load("res://assets/fonts/Kanit-Bold.ttf")
 	FX = load("res://assets/fonts/Kanit-ExtraBold.ttf")
 	FM = load("res://assets/fonts/Kanit-Medium.ttf")
 	for n in ["punch1", "punch2", "punch3", "punch_l1", "punch_l2", "block", "heavy1", "heavy2", "whoosh1", "whoosh2",
-			"grunt_a", "grunt_b", "grunt_c", "grunt_boss", "ko_a", "ko_b", "ko_boss", "hurt_p", "hurt_p2", "whistle", "crowd"]:
+			"grunt_a", "grunt_b", "grunt_c", "grunt_boss", "ko_a", "ko_b", "ko_boss", "hurt_p", "hurt_p2", "whistle", "crowd",
+			"punch_h1", "punch_h2", "punch_h3", "kd_boom1", "kd_boom2", "fall1", "fall2", "roar"]:
 		SFX[n] = load("res://assets/sfx/%s.wav" % n)
 	for i in 24:
 		var p := AudioStreamPlayer.new()
@@ -288,6 +316,14 @@ func _ready() -> void:
 	add_child(crowdP)
 	crowdP.finished.connect(func(): crowdP.play())
 	crowdP.play()
+	# music: one looping track per stage, a boss track once the boss walks in
+	musicP = AudioStreamPlayer.new()
+	musicP.volume_db = -80
+	add_child(musicP)
+	for m in ["stage1", "stage2", "stage3", "stage4", "boss"]:
+		var ms: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % m)
+		ms.loop = true
+		MUSIC[m] = ms
 	sbs.draw_center = false
 	sbs.anti_aliasing = true
 	sb.anti_aliasing = true
@@ -372,14 +408,17 @@ func play(st: AudioStream, vol := 1.0, pitch := 1.0) -> void:
 
 func punch(v := 1.0) -> void:
 	if v >= .9:
-		play(SFX[pick(["punch1", "punch2", "punch3"])], v, rnd(.95, 1.06))
+		play(SFX[pick(["punch_h1", "punch_h2", "punch_h3"])], v, rnd(.95, 1.06))
 	elif v >= .6:
 		play(SFX[pick(["punch_l1", "punch_l2"])], v / .75, rnd(.95, 1.06))
 	else:
 		play(SFX.block, v / .5)
 
 func heavy(v := 1.0) -> void:
-	play(SFX[pick(["heavy1", "heavy2"])], v, rnd(.96, 1.04))
+	play(SFX[pick(["kd_boom1", "kd_boom2"])], v, rnd(.96, 1.04))
+
+func roar(v := 1.0) -> void:
+	play(SFX.roar, v, rnd(.97, 1.03))
 
 func whoosh(v := 1.0) -> void:
 	play(SFX[pick(["whoosh1", "whoosh2"])], v, rnd(.94, 1.08))
@@ -453,9 +492,26 @@ func _mkbeep(f: float, d: float, type: String, v: float) -> AudioStreamWAV:
 func crowdTick() -> void:
 	swell *= .985
 	var on := mode == "play" and not paused and not muted
-	var tg := (.035 + minf(.1, swell) + .012 * sin(G * .02)) if on else 0.0
+	# the crowd gets louder with the combo: a long combo makes the stands roar
+	var cb := minf(.08, maxf(0, comboN - 2) * .008) if G - comboG < 75 else 0.0
+	var tg := (.035 + minf(.16, swell) + cb + .012 * sin(G * .02)) if on else 0.0
 	crowdV += (tg - crowdV) * .23
-	crowdP.volume_db = linear_to_db(maxf(crowdV * .6, 0.00001))
+	crowdP.volume_db = linear_to_db(maxf(crowdV * .9, 0.00001))
+	musicTick()
+
+func musicTick() -> void:
+	var want := music_want if (mode in ["play", "clear", "over"] and not muted) else ""
+	if want != "" and (musicP.stream != MUSIC[want] or not musicP.playing):
+		if musicP.stream != MUSIC[want] and musicV > .02:
+			musicV *= .9  # fade the old track out first
+		else:
+			musicP.stream = MUSIC[want]
+			musicP.play()
+	var tg := 0.0
+	if want != "" and musicP.stream == MUSIC[want]:
+		tg = .42 if mode == "play" and not paused else .18
+	musicV += (tg - musicV) * .05
+	musicP.volume_db = linear_to_db(maxf(musicV, 0.00001))
 
 # ---------------------------------------------------------------- input
 const KM := {KEY_LEFT: "l", KEY_A: "l", KEY_RIGHT: "r", KEY_D: "r", KEY_UP: "u", KEY_W: "u", KEY_DOWN: "d", KEY_S: "d",
@@ -604,6 +660,11 @@ func startStage(i: int) -> void:
 	balls = []
 	items = []
 	fx = []
+	music_want = "stage%d" % (i + 1)
+	st_combo = 0
+	st_taken = 0.0
+	grade = ""
+	cutin = 0
 	cam = 0
 	camv = 0
 	cam_hold = 0
@@ -709,10 +770,16 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		fx.append({k = "txt", s = "กัน", x = P.x, y = P.y, z = 140.0, t = 0})
 		return true
 	dmg = round(dmg)
+	if t == P:
+		st_taken += minf(dmg, t.hp)
 	t.hp = maxf(0, t.hp - dmg)
 	t.hf = 6
 	if t == P and P.carry != null:
 		dropObj()
+	if t == P and P.gv != null:
+		if P.gv.state == "held":
+			setst(P.gv, "hurt")
+		P.gv = null
 	fx.append({k = "hit", x = t.x - sign(kb) * 12, y = t.y, z = t.z + 62 * t.sc, t = 0})
 	if a == P:
 		meter = minf(100, meter + 6)
@@ -721,8 +788,11 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		lastT = 160
 		comboN = comboN + 1 if G - comboG < 75 else 1
 		comboG = G
+		st_combo = maxi(st_combo, comboN)
 		if comboN >= 5:
 			swell += .015
+		if comboN >= 5 and comboN % 5 == 0:
+			roar(.55 + minf(.4, comboN * .02))
 	t.face = -1 if kb > 0 else 1
 	grunt_hit(t, kd)
 	if t.hp <= 0 or kd:
@@ -746,12 +816,26 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		thud(.75)
 	return true
 
+# Stage grade from time, damage taken and best combo (S best). Bonus points go to the score.
+func calcGrade() -> void:
+	var pts := 0
+	var secs := stage_frames / 60.0
+	pts += 2 if secs < 110 else (1 if secs < 150 else 0)
+	pts += 2 if st_taken < 40 else (1 if st_taken < 100 else 0)
+	pts += 2 if st_combo >= 10 else (1 if st_combo >= 6 else 0)
+	grade = "S" if pts >= 5 else ("A" if pts >= 3 else ("B" if pts >= 1 else "C"))
+	grade_bonus = {"S": 5000, "A": 3000, "B": 1000, "C": 0}[grade]
+	score += grade_bonus
+	if autotest:
+		test_log.append("stage %d grade %s (%.0fs, taken %d, combo %d)" % [si + 1, grade, secs, st_taken, st_combo])
+
 func die(e: Ent) -> void:
 	score += 3000 if is_boss(e) else 300
 	if is_boss(e) or randf() < .22:
 		items.append({x = clampf(e.x, room_x0() + 40, room_x0() + RW - 40), y = clampf(e.y, TOP + 6, BOT), t = 0, k = pick(ITEM_KINDS)})
 	if is_boss(e):
 		swell += .25
+		roar(1.0)
 		snd(70, .6, "sawtooth", .07)
 		for i in 46:
 			fx.append({k = "cf", x = e.x, y = e.y, z = 80.0, vx = rnd(-5, 5), vz = rnd(4, 11), col = pick(["#ffd23f", "#ffffff", "#ff5468", "#3dfcff"]), t = 0})
@@ -766,6 +850,7 @@ func fall(e: Ent) -> void:
 			e.vz = 0
 			e.vx = 0
 			shake = maxf(shake, 3)
+			play(SFX[pick(["fall1", "fall2"])], 1.0 if is_boss(e) else .8, rnd(.9, 1.1) * (.85 if is_boss(e) else 1.0))
 
 func busy() -> int:
 	var n := 0
@@ -799,7 +884,36 @@ func upPlayer() -> void:
 			p.x += mx * h.spd
 			p.y += my * h.spd * .7
 			p.state = "walk" if (mx != 0 or my != 0) else "idle"
-			if pr.call("g") and p.pcd <= 0 and p.carry == null:
+			# double tap left/right = dash
+			var dashed := false
+			for d in ["l", "r"]:
+				if pr.call(d):
+					if G - tapG[d] < 14 and p.carry == null:
+						p.face = -1 if d == "l" else 1
+						setst(p, "dash")
+						whoosh(.9)
+						dashed = true
+					tapG[d] = G
+			# walking into a grunt for a moment = grab him
+			var gfoe = null
+			if mx != 0 and p.carry == null and not dashed:
+				for e in foes:
+					if not is_boss(e) and e.state in ["idle", "walk", "hurt"] and e.z <= 0 and absf(e.y - p.y) < 12 \
+							and (e.x - p.x) * mx > 0 and absf(e.x - p.x) < 38:
+						gfoe = e
+						break
+			grabT = grabT + 1 if gfoe != null else 0
+			if dashed:
+				pass
+			elif grabT >= 8:
+				grabT = 0
+				setst(p, "grab")
+				p.gv = gfoe
+				p.kn = 0
+				p.kt = 0
+				setst(gfoe, "held")
+				snd(300, .08, "triangle", .04)
+			elif pr.call("g") and p.pcd <= 0 and p.carry == null:
 				setst(p, "parry")
 				p.pcd = 26
 				snd(700, .04, "triangle", .03)
@@ -825,6 +939,8 @@ func upPlayer() -> void:
 				meter = 0
 				setst(p, "sp")
 				p.inv = 50
+				cutin = CUTIN_T
+				roar(.7)
 				snd(180, .5, "sawtooth", .05)
 		"atk":
 			var fin := p.combo == 2
@@ -834,6 +950,61 @@ func upPlayer() -> void:
 				setst(p, "parry")
 				p.pcd = 26
 			elif p.t >= (20 if fin else 14):
+				setst(p, "idle")
+		"dash":
+			p.x += p.face * (7.5 if p.t < 16 else 7.5 - (p.t - 16) * .9)
+			if p.t % 4 == 0:
+				fx.append({k = "dust", x = p.x - p.face * 14, y = p.y, t = 0})
+			if pr.call("a") or pr.call("k"):
+				setst(p, "dashatk")
+				whoosh(1.2)
+			elif pr.call("j"):
+				setst(p, "jump")
+				p.vz = 10
+				p.jx = p.face * h.spd * 1.9
+				p.jk = false
+			elif p.t >= 22:
+				setst(p, "idle")
+		"dashatk":
+			p.x += p.face * maxf(0, 7 - p.t * .35)
+			if p.t >= 3 and p.t <= 10:
+				strikeP(p, h.reach + 14, h.dmg * 1.4, true)
+			if p.t >= 26:
+				setst(p, "idle")
+		"grab":
+			var v = p.gv
+			if v == null or v.state != "held" or v.hp <= 0:
+				p.gv = null
+				setst(p, "idle")
+			else:
+				if p.kt > 0:
+					p.kt -= 1
+				if p.kt == 0 and (pr.call("a") and p.kn < 3):
+					p.kt = 14
+					p.kn += 1
+					hit(p, v, h.dmg * .6, false, 0)
+					fx.append({k = "hit", x = v.x, y = v.y, z = 50.0, t = 0})
+					if v.hp > 0:
+						v.state = "held"
+						v.vx = 0
+					else:
+						p.gv = null
+						setst(p, "idle")
+				elif p.kt == 0 and ((pr.call("a") and p.kn >= 3) or pr.call("k") or pr.call("j")):
+					# throw him over the shoulder: he lands behind and bowls over anyone there
+					setst(p, "gthrow")
+					p.gv = null
+					v.x = p.x - p.face * 18
+					v.thrown = true
+					hit(p, v, h.dmg * 1.4, true, -p.face * 7)
+					v.vz = 8.5
+					whoosh(1.2)
+				elif p.t >= 120:
+					p.gv = null
+					setst(v, "hurt")
+					setst(p, "idle")
+		"gthrow":
+			if p.t >= 22:
 				setst(p, "idle")
 		"parry":
 			p.x += p.vx
@@ -911,6 +1082,23 @@ func _boss_special(e: Ent, adx: float, ady: float) -> bool:
 func upFoe(e: Ent) -> void:
 	var f := e.f
 	e.t += 1
+	if e.state == "held":
+		if P.state != "grab" or P.gv != e:
+			setst(e, "hurt")
+		else:
+			e.x = P.x + P.face * 30
+			e.y = P.y
+			e.z = 0
+			e.face = -P.face
+			return
+	if e.thrown:
+		if e.z <= 0 and e.vz <= 0:
+			e.thrown = false
+		else:
+			for o in foes:
+				if o != e and o.state != "down" and o.state != "dead" and o.state != "held" and absf(o.x - e.x) < 34 and absf(o.y - e.y) < 18 and not o.hs.has(e):
+					o.hs[e] = true
+					hit(P, o, 10, true, sg1(e.vx) * 5)
 	if e.inv > 0: e.inv -= 1
 	if e.cd > 0: e.cd -= 1
 	if e.hf > 0: e.hf -= 1
@@ -1111,6 +1299,8 @@ func sep() -> void:
 		for j in range(i + 1, foes.size()):
 			var a: Ent = foes[i]
 			var b: Ent = foes[j]
+			if a.state == "held" or b.state == "held":
+				continue
 			var dx := b.x - a.x
 			var dy := b.y - a.y
 			if absf(dx) < 28 and absf(dy) < 12:
@@ -1159,6 +1349,8 @@ func stepStage() -> void:
 		foes.append(e)
 		if (q.k == "B" or q.k == "M") and intro == null:
 			intro = {e = e, t = 0, boss = q.k == "B"}
+			if q.k == "B":
+				music_want = "boss"
 			whistle()
 			P.inv = maxi(P.inv, 70)
 			for o in foes:
@@ -1172,6 +1364,8 @@ func stepStage() -> void:
 		lock = null
 		wi += 1
 		if wi >= S.waves.size():
+			calcGrade()
+			roar(.9)
 			SAVE.cleared[si] = 1
 			SAVE.best = maxi(int(SAVE.best), score)
 			save_game()
@@ -1181,6 +1375,8 @@ func stepStage() -> void:
 			get_tree().create_timer(.18).timeout.connect(func(): snd(990, .4, "triangle", .05))
 			if autotest:
 				test_log.append("stage %d clear in %d frames, score %d, hp %d, max cam speed change %.2f" % [si + 1, stage_frames, score, P.hp, cam_acc_max])
+				test_log.append("stage %d moves %s" % [si + 1, str(move_count)])
+				move_count = {}
 				cam_acc_max = 0.0
 		else:
 			go = 170
@@ -1247,7 +1443,7 @@ func fxStep() -> void:
 				f.vz = 0
 		if f.k == "txt":
 			f.z += .8
-	fx = fx.filter(func(f): return f.t < (90 if f.k == "cf" else (26 if f.k == "ring" else (40 if f.k == "txt" else 10))))
+	fx = fx.filter(func(f): return f.t < (90 if f.k == "cf" else (26 if f.k == "ring" else (40 if f.k == "txt" else (14 if f.k == "dust" else 10)))))
 
 # ---------------------------------------------------------------- props
 func mkProps(i: int) -> Array:
@@ -1500,6 +1696,15 @@ func _process(delta: float) -> void:
 		if shots and G - last_shot >= 240:
 			last_shot = G
 			_snap("%05d_%s_s%d" % [G, mode, si + 1])
+		if shots and P != null:
+			var tag := ""
+			if mode == "play" and cutin <= CUTIN_T - 12 and cutin > 20: tag = "cutin"
+			elif mode == "play" and P.state == "grab" and P.t >= 16: tag = "grab"
+			elif mode == "play" and P.state == "dash" and P.t >= 6: tag = "dash"
+			elif mode in ["clear", "chapter"] and mt >= 40: tag = mode
+			if tag != "" and int(shot_tags.get(tag + str(si), 0)) < 1:
+				shot_tags[tag + str(si)] = int(shot_tags.get(tag + str(si), 0)) + 1
+				_snap("%s_s%d_%05d" % [tag, si + 1, G])
 		return
 	acc += minf(.1, delta)
 	var n := 0
@@ -1539,6 +1744,10 @@ func step() -> void:
 		"help": stepHelp()
 		"cust": stepCust()
 		"play":
+			if cutin > 0:  # the world waits while the super move cut-in shows
+				cutin -= 1
+				clearPressed()
+				return
 			stage_frames += 1
 			if cut > 0:  # no control while the screen cuts to the next room
 				var kk := keys
@@ -1660,6 +1869,20 @@ func _bot() -> void:
 		return
 	var dx: float = tgt.x - P.x
 	var dy: float = tgt.y - P.y
+	# dash in when the target is far: tap twice
+	if absf(dx) > 180 and absf(dy) < 30 and P.state in ["idle", "walk"]:
+		var dk := "r" if dx > 0 else "l"
+		var ph := G % 200
+		if ph == 0 or ph == 6: pressed[dk] = true
+	if P.state == "dash" and absf(dx) < 90: pressed["a"] = true
+	# every so often walk straight into a grunt to grab and throw him
+	if G % 900 < 300 and not is_boss(tgt):
+		if absf(dy) > 4:
+			keys["d" if dy > 0 else "u"] = true
+		keys["r" if dx > 0 else "l"] = true
+		if P.state == "grab" and P.t % 18 == 17: pressed["a"] = true
+		if meter >= 100: pressed["s"] = true
+		return
 	if absf(dy) > 8:
 		keys["d" if dy > 0 else "u"] = true
 	if absf(dx) > 54:
@@ -1820,6 +2043,10 @@ func tumFrame(e: Ent) -> String:
 	var t := e.t
 	match e.state:
 		"throw": return "throw"
+		"dash": return ["gwk_1", "gwk_2"][fl(t / 4.0) % 2]
+		"dashatk": return "c_cross" if t < 16 else "c_guard"
+		"grab": return "knee" if e.kt > 6 else "c_guard"
+		"gthrow": return "throw" if t < 14 else "c_guard"
 		"parry": return "c_guard" if e.pp else "block"
 		"walk":
 			if e.carry != null:
@@ -1842,6 +2069,7 @@ func tumFrame(e: Ent) -> String:
 # breathing slowly. The old yellow kit has no drawing, so it falls back to the sprite.
 var title_art := {}
 var title_spr: Sprite2D
+var cut_spr: Sprite2D
 const TITLE_ART_KIT := 4  # the key art is drawn in this kit
 func drawTitleArt() -> void:
 	var ki: int = int(SAVE.kit)
@@ -1947,7 +2175,7 @@ func foeFrame(e: Ent, key: String) -> String:
 		"taunt":
 			if gr: return "stance"
 			return "cross" if (key == "b4" and fl(e.t / 35.0) % 2) else "taunt"
-		"hurt": return "hurt"
+		"hurt", "held": return "hurt"
 		"down":
 			if e.z > 0 or t < 10: return "dive"
 			return "getup" if (gr and e.hp > 0 and t > 44) else "lie"
@@ -2038,6 +2266,9 @@ func drawFx(f: Dictionary) -> void:
 			rect(f.x - 3, f.y - f.z - 3, 6, 6, f.col)
 		"txt":
 			stext(f.s, f.x, f.y - f.z, 22, "#7fffa0")
+		"dust":
+			var k: float = f.t / 14.0
+			ell(f.x, f.y - 4 - k * 6, 8 + k * 10, 4 + k * 4, Color(.78, .74, .66, .55 * (1 - k)))
 
 func drawHaz(h: Dictionary) -> void:
 	var k: float = h.t / 56.0
@@ -2157,10 +2388,63 @@ func drawMenu() -> void:
 	else:
 		stext("วิธีเล่น", 70, 80, 44, "#ffd23f", "left")
 		for i in HELP_L.size():
-			rr(70, 112 + i * 44, 820, 38, 10, Color(0, 0, 0, .55))
-			text(HELP_L[i][0], 90, 131 + i * 44, 17, "#ffd23f", "left")
-			text(HELP_L[i][1], 280, 131 + i * 44, 16, "#ffffff", "left", 500)
+			rr(70, 110 + i * 36, 820, 32, 10, Color(0, 0, 0, .55))
+			text(HELP_L[i][0], 90, 126 + i * 36, 16, "#ffd23f", "left")
+			text(HELP_L[i][1], 280, 126 + i * 36, 15, "#ffffff", "left", 500)
 		text("กดปุ่มไหนก็ได้หรือคลิกเพื่อกลับ", W / 2.0, 526, 15, "#bcd6c8", "center", 500)
+
+func drawGrade() -> void:
+	if grade == "":
+		return
+	var gc: String = {"S": "#ffd23f", "A": "#7dff9a", "B": "#bfe9ff", "C": "#cccccc"}[grade]
+	var pop := 1.0 + maxf(0, 1 - mt / 12.0) * .8
+	var px := W - 120.0
+	var py := 300.0
+	rr(px - 100, py, 200, 214, 14, Color(0, 0, 0, .6))
+	text("เกรดด่าน", px, py + 26, 16, "#bcd6c8")
+	stext(grade, px, py + 92, roundf(96 * pop), gc)
+	var secs := int(stage_frames / 60.0)
+	text("เวลา %d:%02d · โดนตี %d" % [secs / 60, secs % 60, int(st_taken)], px, py + 140, 14, "#ffffff")
+	text("คอมโบสูงสุด %d" % st_combo, px, py + 162, 14, "#ffffff")
+	if grade_bonus > 0:
+		text("โบนัส +%s" % fmt(grade_bonus), px, py + 190, 16, gc)
+
+# Super move cut-in: a dark band slides over the screen with the hero's art and the move name.
+func drawCutin() -> void:
+	var t := CUTIN_T - cutin
+	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)
+	var slide := maxf(0, 1 - t / 9.0)
+	var y0 := 150.0
+	var bh := 240.0
+	var oga := ga
+	ga = a
+	rect(0, 0, W, H, Color(0, 0, 0, .35))
+	rect(0, y0, W, bh, Color(.06, .05, .1, .92))
+	for i in 14:
+		var lx := fmod(i * 90.0 - t * 22.0, W + 200) - 100
+		line(lx, y0 + bh, lx + 120, y0, 3, "#ffd23f" if i % 3 == 0 else "#ff8a2a")
+	rect(0, y0, W, 6, "#ffd23f")
+	rect(0, y0 + bh - 6, W, 6, "#ffd23f")
+	stext("ไม้ตาย!!", 70 - slide * 400 + 150, y0 + 90, 64, "#ffd23f", "left")
+	stext(String(SAVE.name), 70 - slide * 400 + 150, y0 + 160, 34, "#ffffff", "left")
+	ga = oga
+	var ki: int = int(SAVE.kit)
+	if ki <= 0:
+		drawSprite("super", W - 200 + slide * 500, y0 + bh - 8, -1, 1.6)
+		return
+	if ki == TITLE_ART_KIT:
+		cut_spr.texture = CUTIN_ART
+		cut_spr.region_rect = Rect2(0, 0, 500, 400)
+		cut_spr.scale = Vector2(.58, .58)
+	else:
+		if not title_art.has(ki):
+			title_art[ki] = load("res://assets/kits/%d/art.png" % ki)
+		cut_spr.texture = title_art[ki]
+		cut_spr.region_rect = Rect2(0, 0, 256, 232)
+		cut_spr.scale = Vector2(1.0, 1.0)
+	cut_spr.position = Vector2(W - 400 + slide * 500, y0 + 6)
+	cut_spr.modulate = Color(1, 1, 1, a)
+	cut_spr.visible = true
 
 func ov(t1: String, t2: String, t3: String, col: String) -> void:
 	rect(0, 0, W, H, Color(0, 0, 0, .6))
@@ -2172,6 +2456,8 @@ func ov(t1: String, t2: String, t3: String, col: String) -> void:
 func _draw() -> void:
 	if title_spr:
 		title_spr.visible = mode == "title" and int(SAVE.kit) == TITLE_ART_KIT
+	if cut_spr:
+		cut_spr.visible = false
 	T = Transform2D.IDENTITY
 	ga = 1.0
 	xr()
@@ -2250,12 +2536,15 @@ func _draw() -> void:
 		stext("บอสมาแล้ว!!" if intro.boss else "มินิบอส!", W / 2.0 + slide, H / 2.0 - 34, 26, "#ff5468" if intro.boss else "#ffd23f")
 		stext(intro.e.nm, W / 2.0 + slide, H / 2.0 + 10, 44, "#ffffff")
 		ga = 1
+	if cutin > 0 and mode == "play":
+		drawCutin()
 	if cut > 0:
 		rect(0, 0, W, H, Color(0, 0, 0, clampf(1 - absf(cut - CUT_T / 2.0) / (CUT_T / 2.0 - 6), 0, 1)))
 	if go > 0 and fl(go / 12.0) % 2:
 		stext("ไปต่อ ▶", W - 110, H / 2.0, 40, "#ffd23f")
 	if mode == "clear":
 		ov("ชนะที่" + S.city + "!", "แต้ม " + fmt(score) + " · ฟื้นพลัง +40", "กด Enter หรือคลิกเพื่อไปด่านต่อไป", "#ffd23f")
+		drawGrade()
 	if mode == "over":
 		ov("หมดแรง!", "ศัตรูที่" + S.name + "แรงเกินไป", "กด Enter หรือคลิกเพื่อฟื้นสู้ต่อตรงนี้ (แต้มหายครึ่ง)", "#ff5468")
 	if mode == "chapter":
@@ -2263,6 +2552,7 @@ func _draw() -> void:
 		stext("จบบทที่ 1!", W / 2.0, H / 2.0 - 110, 64, "#ffd23f")
 		text("ล้มบอสครบ 4 สนาม · แต้ม " + fmt(score), W / 2.0, H / 2.0 - 44, 22, "#ffffff")
 		drawSprite("win" if fl(G / 30.0) % 2 else "br2", W / 2.0, H / 2.0 + 120, 1, 1.3)
+		drawGrade()
 		text("บทที่ 2 เร็วๆ นี้: สเปอร์ส · ซิตี้ · ห้อง VAR", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)
 		if mt > 90 and fl(G / 30.0) % 2:
 			text("กด Enter หรือคลิกเพื่อกลับเมนู", W / 2.0, H / 2.0 + 192, 18, "#ffd23f")
