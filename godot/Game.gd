@@ -290,7 +290,7 @@ func _ready() -> void:
 	title_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	title_spr.centered = false
 	title_spr.scale = Vector2(.75, .75)
-	title_spr.position = Vector2(W - 405, 0)
+	title_spr.position = Vector2(W - 480, 0)
 	title_spr.visible = false
 	add_child(title_spr)
 	# title art life: a glow copy that flickers, and a layer of lightning, sparks and embers on top
@@ -2100,8 +2100,8 @@ var tflash := 0.0  # short brightening when a big bolt strikes
 # Centre and size of the hero's aura on the title screen.
 func titleAura() -> Rect2:
 	if int(SAVE.kit) == TITLE_ART_KIT:
-		return Rect2(742, 300, 150, 215)
-	return Rect2(730, 340, 120, 190)
+		return Rect2(667, 300, 150, 215)
+	return Rect2(670, 340, 120, 190)
 
 func boltPts(x: float, y: float, ang: float, n: int, seg: float) -> PackedVector2Array:
 	var pts := PackedVector2Array([Vector2(x, y)])
@@ -2163,14 +2163,14 @@ func drawTitleArt() -> void:
 		return  # title_spr shows the key art
 	if ki <= 0:
 		var k := "win" if fl(G / 50.0) % 4 == 3 else ("br2" if fl(G / 30.0) % 2 else "c_guard")
-		drawSprite(k, W - 230, 500, 1, 2.4)
+		drawSprite(k, W - 290, 500, 1, 2.4)
 		return
 	if not title_art.has(ki):
 		title_art[ki] = load("res://assets/kits/%d/art.png" % ki)
 	var tex: Texture2D = title_art[ki]
 	var s := 1.12 + .008 * sin(G * .05)
-	ell(W - 230, 504, 130, 16, Color(0, 0, 0, .45))
-	xf(Transform2D(0, Vector2(s, s), 0, Vector2(W - 230, 508)))
+	ell(W - 290, 504, 130, 16, Color(0, 0, 0, .45))
+	xf(Transform2D(0, Vector2(s, s), 0, Vector2(W - 290, 508)))
 	draw_texture(tex, Vector2(-tex.get_width() / 2.0, -tex.get_height()))
 	xr()
 
@@ -2554,7 +2554,7 @@ func _draw() -> void:
 			# breathe, tremble when lightning hits, and let the flames flicker brighter
 			var s := .75 + .005 * sin(G * .06)
 			var sh := tflash * 2.0
-			var pos := Vector2(W - 405 + rnd(-sh, sh), rnd(-sh, sh) + (1 - s / .75) * 540)
+			var pos := Vector2(W - 480 + rnd(-sh, sh), rnd(-sh, sh) + (1 - s / .75) * 540)
 			title_spr.scale = Vector2(s, s)
 			title_spr.position = pos
 			title_glow.scale = title_spr.scale
