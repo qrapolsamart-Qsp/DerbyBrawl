@@ -161,6 +161,7 @@ var wi := 0
 var meter := 0.0
 var score := 0
 var shake := 0.0
+var trail := []  # hero afterimages while dashing: {x, y, z, k, f}
 var hitstop := 0
 var banner := 0
 var go := 0
@@ -956,7 +957,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		setst(t, "hurt")
 		t.vx = kb
 		shake = maxf(shake, 3)
-		hitstop = 3
+		hitstop = 4 if a == P else 3
 		thud(.95 if dmg >= 13 else .75)
 	return true
 
@@ -1106,7 +1107,7 @@ func upPlayer() -> void:
 			elif pr.call("s") and meter >= 100 and p.carry == null:
 				meter = 0
 				setst(p, "sp")
-				p.inv = 50
+				p.inv = 50 + SP_LEAD
 				cutin = CUTIN_T
 				roar(.7)
 				snd(180, .5, "sawtooth", .05)
@@ -1132,6 +1133,9 @@ func upPlayer() -> void:
 			elif p.t >= (20 if fin else 14):
 				setst(p, "idle")
 		"dash":
+			if p.t % 3 == 0:
+				trail.push_front({x = p.x, y = p.y, z = p.z, k = tumFrame(p), f = p.face})
+				if trail.size() > 4: trail.pop_back()
 			p.x += p.face * (7.5 if p.t < 16 else 7.5 - (p.t - 16) * .9)
 			if p.t % 4 == 0:
 				fx.append({k = "dust", x = p.x - p.face * 14, y = p.y, t = 0})
@@ -1157,6 +1161,11 @@ func upPlayer() -> void:
 				p.gv = null
 				setst(p, "idle")
 			else:
+				var vx: float = p.x + p.face * 30
+				if vx < cam + 28:
+					p.x += minf(3.0, cam + 28 - vx)
+				elif vx > cam + W - 28:
+					p.x -= minf(3.0, vx - (cam + W - 28))
 				if p.kt > 0:
 					p.kt -= 1
 				if p.kt == 0 and (pr.call("a") and p.kn < 3):
@@ -1219,9 +1228,11 @@ func upPlayer() -> void:
 			if p.z <= 0:
 				p.z = 0
 				setst(p, "idle")
+				for sd in [-1, 1]:
+					fx.append({k = "dust", x = p.x + sd * 16, y = p.y, t = 0})
 		"sp":
 			superStep(p)
-			if p.t >= 44:
+			if p.t >= 44 + SP_LEAD:
 				setst(p, "idle")
 		"hurt":
 			p.x += p.vx
@@ -1244,9 +1255,12 @@ func upPlayer() -> void:
 func superOf() -> Dictionary:
 	return SUPERS.get(maxi(0, int(SAVE.kit)), SUPERS[4])
 
+# the wind-up pose holds this many frames after the cut-in before the move plays out
+const SP_LEAD := 12
+
 func superStep(p: Ent) -> void:
 	var S := superOf()
-	var t := p.t
+	var t := p.t - SP_LEAD
 	match S.kind:
 		"storm":  # twin tornadoes pull everyone in, then a big one blows them away
 			if t == 12:
@@ -2101,7 +2115,7 @@ func _process(delta: float) -> void:
 			elif mode == "play" and P.carry != null and P.state == "walk": tag = "carry"
 			elif mode in ["clear", "chapter"] and mt >= 40: tag = mode
 			if tag == "" and mode == "play" and si == 3 and foes.any(func(o): return o.k == "B" and o.hp > 0) and foes.any(func(o): return o.look in ["g4b", "g4c", "g4d"] and o.hp > 0 and o.x > cam and o.x < cam + W): tag = "bossmix"
-			if mode == "play" and P.state == "sp" and P.t >= 20 and P.t < 40 and not shot_tags.has("spfx" + str(si)): tag = "spfx"
+			if mode == "play" and P.state == "sp" and P.t >= 20 + SP_LEAD and P.t < 40 + SP_LEAD and not shot_tags.has("spfx" + str(si)): tag = "spfx"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "hug" and o.t >= 20 and o.t < 40): tag = "hug"
 			if not shot_tags.has("slide" + str(si)) and mode == "play" and foes.any(func(o): return o.state == "slide" and o.t >= 11 and o.t < 40): tag = "slide"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "order" and o.t >= 30 and o.t < 50): tag = "order"
@@ -2493,6 +2507,7 @@ func tumFrame(e: Ent) -> String:
 		"jump": return "jumpkick" if e.jk else "jump"
 		"sp":
 			var R := 34 if superOf().kind == "storm" else 16
+			t -= SP_LEAD
 			return gfr("sup_0") if t < R * .55 else (gfr("sup_1") if t < R else gfr("sup_2"))
 		"hurt": return "hurt"
 		"down": return "fall" if (e.z > 0 or t < 14) else ("getup" if t > 50 else "lie")
@@ -2501,7 +2516,7 @@ func tumFrame(e: Ent) -> String:
 		return "lift"
 	if e.wpn != null:
 		return "p_ready"
-	return "br2" if fl(G / 30.0) % 2 else "c_guard"
+	return "c_guard"
 
 # Title screen character: the full-resolution drawing of the current kit (cut from its sheet),
 # breathing slowly. The old yellow kit has no drawing, so it falls back to the sprite.
@@ -2670,6 +2685,15 @@ func drawSprite(k: String, x: float, y: float, face: float, s: float, flash := f
 
 func drawTum(e: Ent) -> void:
 	var k := tumFrame(e)
+	if e == P and not trail.is_empty():
+		if not (e.state in ["dash", "dashatk"]) or G % 2 == 0 and e.state == "dashatk" and e.t > 8:
+			trail.pop_back()
+		var oga := ga
+		for i in trail.size():
+			var a: Dictionary = trail[i]
+			ga = .32 - i * .07
+			drawSprite(a.k, a.x, a.y - a.z, a.f, 1, false)
+		ga = oga
 	ell(e.x, e.y, 30 * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	if e.state == "sp":
 		var sc := Color(superOf().c1)
