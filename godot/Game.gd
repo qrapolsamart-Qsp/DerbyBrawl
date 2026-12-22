@@ -2681,7 +2681,7 @@ func drawTum(e: Ent) -> void:
 	drawSprite(k, e.x + e.face * lie, e.y - e.z - air, e.face, 1, e.hf > 0, breath)
 	if e.carry != null:
 		var hy := 136.0
-		if has_xfr() and k in ["lift", "cwalk1", "cwalk2"]:
+		if has_xfr() and (k == "lift" or k.begins_with("cwalk")):
 			hy = kit_ab(k).y - 6
 		drawObj(e.carry, e.x + e.face * 4, e.y - e.z - hy, true)
 
