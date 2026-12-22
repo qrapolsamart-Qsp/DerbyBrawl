@@ -1570,7 +1570,7 @@ func upPlayer() -> void:
 		"hurt":
 			p.x += p.vx
 			p.vx *= .85
-			if p.t >= 16:
+			if p.t >= 16 and p.z <= 0:
 				setst(p, "idle")
 		"down":
 			fall(p)
@@ -1582,6 +1582,11 @@ func upPlayer() -> void:
 				else:
 					setst(p, "idle")
 					p.inv = 70
+	# hit, hugged or stunned in mid-air: he still has to come down (jump and down have their own fall)
+	if p.z > 0 and not p.state in ["jump", "down"]:
+		p.vz = minf(p.vz, 2) - .6
+		p.z = maxf(0, p.z + p.vz)
+		if p.z <= 0: p.vz = 0
 	p.y = clampf(p.y, TOP, BOT)
 	p.x = clampf(p.x, maxf(room_x0() + 24, cam + 24), minf(room_x0() + room_w() - 24, cam + W - 24))
 
@@ -1748,6 +1753,9 @@ func upFoe(e: Ent) -> void:
 			e.z = 0
 			e.face = -P.face
 			return
+	if e.z > 0 and e.state in ["idle", "walk", "frozen"]:  # stopped in mid-air: drop to the ground
+		e.z = maxf(0, e.z + minf(e.vz, 0) - .6)
+		e.vz = minf(e.vz, 0) - .6 if e.z > 0 else 0.0
 	if e.thrown:
 		if e.z <= 0 and e.vz <= 0:
 			e.thrown = false
