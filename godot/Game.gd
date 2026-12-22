@@ -63,6 +63,11 @@ class Ent:
 	var ns := 0  # stomps taken in this knockdown
 	var ph := 1  # boss phase; 2 once it has powered up at half health
 	var ucd := 0  # boss phase 2: frames until the next big move
+	var burn := 0  # frames left on fire (red super)
+	var daze := 0  # gold super: frames of dizziness waiting for him when he gets up
+	var drop := false  # storm super: takes a second hit when he lands
+	var frz := 110  # how long the ice holds him
+	var pois := 0.0  # boss: damage taken since the last knockdown
 	var gcd := 0  # โล่น้องรัก: frames until the next shield; คิงหัวโต: until he fixes his hair again
 	var near := 0  # คิงหัวโต: frames the player has stood close to him
 	var chain := 0  # boss 2: ground slams left in the big move
@@ -189,6 +194,12 @@ var injN := 0
 var hotT := 0  # hot-headed mode: frames left
 var hotCd := 0
 var slowT := 0
+var dimT := 0  # the street goes dark behind a super or a boss's big move
+var flashT := 0  # one short flash of flashC over the picture
+var flashC := Color.WHITE
+var bcut := 0  # boss cut-in: the world waits while his big move is announced
+var bcutE = null
+var prop_hit := false  # the hit being dealt comes from a thrown prop
 var sayCd := 0
 var nHit := 0  # tallies for the end-of-stage receipt
 var nStomp := 0
@@ -887,6 +898,10 @@ func startStage(i: int) -> void:
 	hotT = 0
 	hotCd = 0
 	slowT = 0
+	dimT = 0
+	flashT = 0
+	bcut = 0
+	bcutE = null
 	sayCd = 0
 	nHit = 0
 	nStomp = 0
@@ -972,6 +987,12 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		dmg *= 1.5
 		t.gcd = 300
 		fx.append({k = "txt", s = "ผมเสียทรง!!", x = t.x, y = t.y, z = 170.0, t = 0})
+	if t.state == "frozen" and a is Ent and a == P and P.state != "sp":
+		dmg *= 2
+		kd = true
+		t.pois = 999
+		t.state = "hurt"  # before the splinters fly, so a chain of frozen foes can't loop back to him
+		shatter(t)
 	if t.state == "shield" and a == P and hotT <= 0 and int(sign(kb)) == -t.face:
 		if P.state in ["atk", "patk", "dashatk", "jump"]:  # from the front: bounces off
 			P.vx = 0
@@ -1056,7 +1077,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		P.gv = null
 	fx.append({k = "hit", x = t.x - sign(kb) * 12, y = t.y, z = t.z + 62 * t.sc, t = 0})
 	if a == P:
-		meter = minf(100, meter + 6)
+		meter = minf(100, meter + (1 if P.state == "sp" else 6))  # a super must not refill itself
 		score += int(dmg * 10)
 		lastFoe = t
 		lastT = 160
@@ -1064,7 +1085,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		comboG = G
 		st_combo = maxi(st_combo, comboN)
 		nHit += 1
-		if comboN >= 10 and hotT <= 0 and hotCd <= 0:
+		if comboN >= 10 and hotT <= 0 and hotCd <= 0 and P.state != "sp":
 			hotT = 360
 			hotCd = 1100
 			fx.append({k = "ring", x = P.x, y = P.y, t = 0, s = 1.2, col = "#ff3a1a"})
@@ -1086,6 +1107,14 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 			swell += .015
 		if comboN >= 5 and comboN % 5 == 0:
 			roar(.55 + minf(.4, comboN * .02))
+	if a is Ent and a == P and is_boss(t) and t.hp > 0:  # bosses stay up until enough damage has built up
+		t.pois += dmg
+		if kd and P.state != "sp" and not prop_hit and t.pois < (45 if t.k == "M" else 60):
+			kd = false
+			kb *= 1.6
+			t.cd = minf(t.cd, 16)
+			fx.append({k = "dust", x = t.x, y = t.y, t = 0})
+		if kd: t.pois = 0
 	var hugged: bool = t == P and P.state == "caught" and not kd and t.hp > 0
 	# the hero hit from behind lurches forward instead of turning round
 	var from_back: bool = t == P and not kd and t.hp > 0 and kb != 0 and int(sign(kb)) == P.face
@@ -1423,7 +1452,8 @@ func upPlayer() -> void:
 			elif pr.call("s") and meter >= 100 and p.carry == null:
 				meter = 0
 				setst(p, "sp")
-				p.inv = 50 + SP_LEAD
+				p.inv = spLen() + 8
+				dimT = spLen()
 				cutin = CUTIN_T
 				roar(.7)
 				snd(180, .5, "sawtooth", .05)
@@ -1565,7 +1595,7 @@ func upPlayer() -> void:
 					fx.append({k = "dust", x = p.x + sd * 16, y = p.y, t = 0})
 		"sp":
 			superStep(p)
-			if p.t >= 44 + SP_LEAD:
+			if p.t >= spLen():
 				setst(p, "idle")
 		"hurt":
 			p.x += p.vx
@@ -1595,26 +1625,157 @@ func superOf() -> Dictionary:
 
 # the wind-up pose holds this many frames after the cut-in before the move plays out
 const SP_LEAD := 12
+const SP_LEN := {gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
+const GOLD_BEATS := [8, 24, 42]
+
+func spLen() -> int:
+	return SP_LEAD + int(SP_LEN.get(superOf().kind, 44))
+
+func flash(c, n := 8) -> void:
+	flashC = Color(c)
+	flashT = n
+
+# coloured bits thrown up from a point
+func burst(x: float, y: float, z: float, n: int, cols: Array, v := 6.0) -> void:
+	for i in n:
+		fx.append({k = "cf", x = x + rnd(-14, 14), y = y + rnd(-5, 5), z = z, vx = rnd(-v, v), vz = rnd(v * .5, v * 1.5), col = pick(cols), t = 0, r = rnd(4, 9), n = 60})
+
+# a mark left on the ground: crack, scorch or frost
+func mark(kind: String, x: float, y: float, size: float, n := 110) -> void:
+	fx.append({k = "mark", m = kind, x = x, y = y, s = size, t = 0, n = n, seed = randi() % 1000})
+
+const ICE_COLS := ["#ffffff", "#bfe9ff", "#7fd4ff"]
+const FIRE_COLS := ["#ffd23f", "#ff8a2a", "#ff4a2a"]
+const ROCK_COLS := ["#8a7a66", "#5f564a", "#b8a88e", "#ffb03a"]
+
+# a frozen foe is hit: the ice bursts and the splinters hurt whoever stands close
+func shatter(t: Ent) -> void:
+	fx.append({k = "txt", s = "แตกกระจาย!!", x = t.x, y = t.y, z = 175.0, t = 0})
+	fx.append({k = "ring", x = t.x, y = t.y, t = 0, s = .8, col = "#bfe9ff"})
+	burst(t.x, t.y, 60, 26, ICE_COLS, 7.0)
+	snd(1500, .14, "triangle", .06)
+	snd(2100, .1, "square", .03)
+	shake = maxf(shake, 9)
+	for o in foes.duplicate():
+		if o != t and o.hp > 0 and o.state != "dead" and absf(o.x - t.x) < 95 and absf(o.y - t.y) < 40:
+			hit(P, o, 14, true, sg1(o.x - t.x) * 5)
+
+func onScreen(e: Ent) -> bool:
+	return e.hp > 0 and e.state != "dead" and e.x > cam - 10 and e.x < cam + W + 10
+
+func setBurn(e: Ent, n: int) -> void:
+	if e.hp > 0 and not e.state in ["dead", "groggy", "enrage"]: e.burn = maxi(e.burn, n)
 
 func superStep(p: Ent) -> void:
 	var S := superOf()
 	var t := p.t - SP_LEAD
 	match S.kind:
-		"storm":  # twin tornadoes pull everyone in, then a big one blows them away
-			if t == 12:
+		"storm":  # the wind picks everyone up, spins them round, then flings them and the street's junk away
+			var cx := p.x + p.face * 80
+			if t == 8:
 				for sd in [-1, 1]:
-					anim("storm", p.x + sd * 150, p.y + 4, 34, 1.0)
-			if t >= 12 and t < 34:
+					anim("storm", p.x + sd * 170, p.y + 4, 40, 1.1)
+				snd(140, .8, "sawtooth", .05)
+			if t == 20: anim("storm", cx, p.y + 8, 44, 1.45)
+			if t >= 12 and t < 54:
+				var n := 0
 				for e in foes:
-					if e.hp > 0 and e.state != "dead" and absf(e.x - p.x) < 340 and absf(e.y - p.y) < 90:
-						e.x += clampf(p.x - e.x, -5, 5)
-						e.y += clampf(p.y - e.y, -2, 2)
-			if t == 34:
-				anim("storm", p.x + p.face * 70, p.y + 6, 30, 1.35)
-				shake = 14
+					if onScreen(e) and e.inv <= 0 and not e.state in ["groggy", "enrage"] and absf(e.x - p.x) < 460:
+						if e.state != "swirl": setst(e, "swirl")
+						var a := G * .24 + n * 1.7
+						e.x += (cx + cos(a) * 95 - e.x) * .16
+						e.y += (p.y + sin(a) * 16 - e.y) * .16
+						e.z += ((44.0 if is_boss(e) else 84.0) + 22 * sin(a * .7) - e.z) * .14
+						e.face = 1 if fl(G / 5.0) % 2 else -1
+						n += 1
+			if t in [22, 30, 38, 46]:
 				for e in foes.duplicate():
-					if absf(e.x - p.x) < 200 and absf(e.y - p.y) < 80:
-						hit(p, e, 26, true, sg1(e.x - p.x) * 8)
+					if e.state == "swirl":
+						hit(p, e, 5, false, 0)
+						if e.hp > 0 and e.state == "hurt": e.state = "swirl"
+				burst(cx, p.y, 70, 8, ["#ffffff", "#9fe3ff"], 8.0)
+			if t == 54:
+				anim("storm", cx, p.y + 8, 34, 1.75)
+				superBang("#dff4ff")
+				for e in foes.duplicate():
+					if e.state == "swirl":
+						e.state = "hurt"
+						if hit(p, e, 24, true, sg1(e.x - cx) * 9) and e.state == "down":
+							e.thrown = true
+							e.drop = true
+							e.vz = 9
+				var n := 0
+				for o in props:
+					if n < 4 and o.st == "ground" and not o.held and o.o.carry and absf(o.x - p.x) < 420:
+						o.st = "fly"
+						o.thrown = true
+						o.hs = {}
+						o.z = 60
+						o.vx = (1 if n % 2 else -1) * rnd(7, 10)
+						o.vz = 5
+						n += 1
+			return
+		"gold":  # three slams, each ring wider; whoever is left gets up dizzy
+			var b := GOLD_BEATS.find(t)
+			if b < 0: return
+			var R: float = [150.0, 270.0, 1000.0][b]
+			anim("gold", p.x, p.y, 28, [.9, 1.5, 2.5][b])
+			fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = [.7, 1.3, 2.6][b], col = "#ffd23f"})
+			mark("crack", p.x, p.y, [60.0, 100.0, 190.0][b])
+			burst(p.x, p.y, 8, 10 + b * 10, ["#ffd23f", "#ffffff", "#ff9a2a"], 6.0 + b * 2)
+			shake = maxf(shake, 8.0 + b * 3)
+			thud(1.1)
+			if b == 2:
+				superBang("#ffe9a0")
+				for i in 6:
+					anim("sun", p.x + (i - 2.5) * 150, p.y - 60, 24, .55, -absi(i * 2 - 5))
+			for e in foes.duplicate():
+				if onScreen(e) and absf(e.x - p.x) < R and absf(e.y - p.y) < 70 + b * 60:
+					hit(p, e, [14, 14, 28][b], b == 2, sg1(e.x - p.x) * (3 + b * 2))
+					if b == 2: e.daze = 45 if is_boss(e) else 120
+			return
+		"fire":  # a wall of fire runs down the street, then it all blows up; foes keep burning
+			for i in 8:
+				if t == 10 + i * 3:
+					var x := p.x + p.face * (50 + i * 58)
+					anim("fire", x, p.y + rnd(-5, 5), 40, 1.45 + .06 * i)
+					mark("scorch", x, p.y, 40)
+					shake = maxf(shake, 6)
+					snd(110, .2, "sawtooth", .05)
+					for e in foes.duplicate():
+						if onScreen(e) and not p.hs.has(e) and absf(e.x - x) < 40 and absf(e.y - p.y) < 75:
+							p.hs[e] = true
+							hit(p, e, 14, false, p.face * 2)
+							setBurn(e, 180)
+			if t == 10: anim("fire", p.x - p.face * 60, p.y - 4, 36, 1.1)
+			if t == 44:
+				var cx := p.x + p.face * 230
+				superBang("#ffb03a")
+				anim("sun", cx, p.y - 80, 30, 1.7, 0, Color(1, .62, .4))
+				for i in 7:
+					anim("fire", cx + (i - 3) * 78, p.y + rnd(-14, 14), 36, 1.9 - absf(i - 3) * .2, -absi(i - 3) * 2)
+				burst(cx, p.y, 40, 40, FIRE_COLS, 10.0)
+				mark("scorch", cx, p.y, 150)
+				for e in foes.duplicate():
+					if onScreen(e) and absf(e.x - cx) < 330 and absf(e.y - p.y) < 90:
+						hit(p, e, 26, true, sg1(e.x - cx) * 6)
+						setBurn(e, 180)
+			return
+		"ice":  # the whole street freezes; punch a frozen foe and he bursts
+			if t == 14:
+				superBang("#dff4ff")
+				mark("frost", p.x, p.y, 420, 170)
+				for i in 5:
+					for sd in [-1, 1]:
+						anim("ice", p.x + sd * (70 + i * 105), p.y + rnd(-26, 26), 46, 1.15 + rnd(0, .5), -i * 3)
+				burst(p.x, p.y, 60, 34, ICE_COLS, 9.0)
+				snd(1300, .5, "sine", .05)
+				for e in foes.duplicate():
+					if onScreen(e) and hit(p, e, 16, false, sg1(e.x - p.x) * 2) and e.hp > 0 and not e.state in ["groggy", "down"]:
+						e.frz = 85 if is_boss(e) else 200
+						e.burn = 0
+						setst(e, "frozen")
+			if t == 34: fx.append({k = "txt", s = "ต่อยให้แตก!!", x = p.x, y = p.y, z = 175.0, t = 0})
 			return
 		"bolt":  # lightning finds up to five foes anywhere on screen
 			if t == 16:
@@ -1632,20 +1793,6 @@ func superStep(p: Ent) -> void:
 		return
 	shake = 14
 	match S.kind:
-		"fire":  # a wall of fire rolling out in front, plus a little behind
-			for i in 6:
-				anim("fire", p.x + p.face * (46 + i * 50), p.y + rnd(-6, 6), 34, 1.25 - i * .05, -i * 2)
-			anim("fire", p.x - p.face * 60, p.y - 4, 30, .9, -4)
-			for e in foes.duplicate():
-				if absf(e.x - p.x) < 260 and absf(e.y - p.y) < 70:
-					hit(p, e, 34, true, sg1(e.x - p.x) * 6)
-		"ice":  # crystals burst up and freeze everyone close by for a while
-			for i in 4:
-				anim("ice", p.x + (i - 1.5) * 110 + rnd(-15, 15), p.y + rnd(-20, 20), 40, 1.1, -i * 2)
-			for e in foes.duplicate():
-				if absf(e.x - p.x) < 220 and absf(e.y - p.y) < 75 and hit(p, e, 20, false, sg1(e.x - p.x) * 2) and e.hp > 0 and not e.state in ["groggy", "down"]:
-					setst(e, "frozen")
-					anim("ice", e.x, e.y + 3, 44, 1.25)
 		"sun":  # a burst of sunlight that also patches you up
 			anim("sun", p.x + p.face * 30, p.y - 80, 30, 1.0)
 			anim("gold", p.x, p.y, 26, .9)
@@ -1654,15 +1801,18 @@ func superStep(p: Ent) -> void:
 			for e in foes.duplicate():
 				if absf(e.x - p.x) < 190 and absf(e.y - p.y) < 70:
 					hit(p, e, 26, true, sg1(e.x - p.x) * 6)
-		_:  # golden shockwave
-			anim("gold", p.x, p.y, 28, 1.4)
-			for e in foes.duplicate():
-				if absf(e.x - p.x) < 230 and absf(e.y - p.y) < 70:
-					hit(p, e, 32, true, sg1(e.x - p.x) * 6)
 
-# drawn effect strips (assets/fx/<name>_0..5.png), played once over n frames; t0 < 0 delays it
-func anim(nm: String, x: float, y: float, n: int, sc := 1.0, t0 := 0) -> void:
-	fx.append({k = "anim", a = nm, x = x, y = y, t = t0, n = n, s = sc, mir = 1 if randf() < .5 else -1})
+# the last beat of a super: flash, a moment of slow motion, and the stand goes wild
+func superBang(c: String) -> void:
+	flash(c, 9)
+	slowT = 24
+	shake = 20
+	roar(1.0)
+	thud(1.25)
+	snd(60, .6, "sawtooth", .08)
+
+func anim(nm: String, x: float, y: float, n: int, sc := 1.0, t0 := 0, tint := Color.WHITE) -> void:
+	fx.append({k = "anim", a = nm, x = x, y = y, t = t0, n = n, s = sc, c = tint, mir = 1 if randf() < .5 else -1})
 
 var FXT := {}
 var FXM := {}
@@ -1690,6 +1840,8 @@ func _boss_special(e: Ent, adx: float, ady: float) -> bool:
 	return false
 
 # phase 2: colour of the aura and what the boss shouts
+const BCUT_T := 46
+const ULT_NM := ["ฟรีคิกเพลิงแค้น!!", "กำแพงถล่มปฐพี!!", "ระดมยิงปืนใหญ่!!", "หนาวสะท้านโลก!!"]
 const PH2 := [{c = "#ff3a2a", s = "กรรมการ!! พอกันที!!"}, {c = "#ffb03a", s = "กำแพงนี้ไม่มีวันล้ม!!"},
 	{c = "#ff4a6a", s = "ขั้นสุดท้ายของกระบวนการ!!"}, {c = "#7fd4ff", s = "ทีนี้หนาวจริงแล้วนะ!!"}]
 var phase_t := 0  # frames left of the phase 2 banner
@@ -1710,7 +1862,11 @@ func _boss_ult(e: Ent) -> void:
 					e.y += clampf(e.uy - e.y, -7, 7)
 				if e.t == at:
 					balls.append(mkball(e, e.x + e.face * 24, e.uy, 22, e.face * 11, e.dmg * .9, i == 2, false))
+					balls[-1].fire = 1.0 if i < 2 else 1.7
+					burst(e.x + e.face * 20, e.uy, 20, 12, FIRE_COLS, 6.0)
+					shake = maxf(shake, 6)
 					snd(320, .12, "square", .05)
+					snd(100, .3, "sawtooth", .06)
 			done = e.t >= 104
 		2:  # shells march across the whole screen; one column is left safe
 			if e.t == 16:
@@ -1733,6 +1889,17 @@ func _boss_ult(e: Ent) -> void:
 			done = true
 	if done:
 		tired(e)
+
+# powering up at half health: each boss's own element bursts out of the ground around him
+func bossBlast(e: Ent) -> void:
+	for i in 5:
+		var x := e.x + (i - 2) * 62
+		match si:
+			0: anim("fire", x, e.y + 4, 36, 1.5 - absf(i - 2) * .25, -absi(i - 2) * 3)
+			1: burst(x, e.y, 4, 10, ROCK_COLS, 10.0)
+			2: anim("bolt", x, e.y + 4, 26, .9, -i * 4, Color(1, .5, .5))
+			3: anim("ice", x, e.y + 4, 44, 1.7 - absf(i - 2) * .3, -absi(i - 2) * 3)
+	mark(["scorch", "crack", "scorch", "frost"][si], e.x, e.y, 150)
 
 func tired(e: Ent) -> void:
 	setst(e, "taunt")
@@ -1773,6 +1940,15 @@ func upFoe(e: Ent) -> void:
 			and (e.state in ["idle", "walk", "taunt"] or (e.state == "hurt" and e.t >= 6)):
 		setst(e, "enrage")
 	if e.gcd > 0: e.gcd -= 1
+	if e.burn > 0:
+		e.burn -= 1
+		if e.hp <= 0 or e.state in ["dead", "groggy", "frozen"]: e.burn = 0
+		elif e.burn % 20 == 0:
+			e.hp = maxf(1, e.hp - 2)  # the fire hurts, but the last hit is the player's
+			burst(e.x, e.y, 70, 2, FIRE_COLS, 3.0)
+			for o in foes:  # and it jumps to whoever stands too close
+				if o != e and o.burn <= 0 and e.burn > 60 and absf(o.x - e.x) < 44 and absf(o.y - e.y) < 18:
+					setBurn(o, e.burn - 40)
 	if e.sayT > 0:
 		e.sayT -= 1
 		if e.sayT == 0: e.say = ""
@@ -1796,6 +1972,11 @@ func upFoe(e: Ent) -> void:
 				if e.ph == 2 and e.cd <= 0 and e.ucd <= 0 and P.state != "down" and e.x > cam + 12 and e.x < cam + W - 12:
 					e.chain = 3
 					setst(e, "slam" if si == 1 else "ult")
+					bcut = BCUT_T
+					bcutE = e
+					dimT = [115, 200, 130, 130][si]
+					snd(90, .5, "sawtooth", .07)
+					roar(.7)
 				elif e.k == "B" and si == 0 and e.cd <= 0 and adx < 380 and randf() < .02:
 					setst(e, "flop")
 				elif e.k == "B" and si > 0 and si < 4 and e.cd <= 0 and adx < 440 and randf() < .03 and _boss_special(e, adx, ady):
@@ -1860,6 +2041,8 @@ func upFoe(e: Ent) -> void:
 				roar(1.0)
 				thud(1.25)
 				fx.append({k = "ring", x = e.x, y = e.y, t = 0, s = 1.6, col = PH2[si].c})
+				flash(PH2[si].c, 8)
+				bossBlast(e)
 				if adx < 170 and ady < 60 and P.z <= 0 and P.state in ["idle", "walk", "atk", "patk", "kick", "parry", "dash", "dashatk", "stomp"]:
 					setst(P, "hurt")  # blown back, no damage
 					P.hk = "hurt"
@@ -2029,9 +2212,15 @@ func upFoe(e: Ent) -> void:
 			if e.t >= 58:
 				setst(e, "dizzy")
 		"frozen":  # iced by the blue super: stands still until it thaws (or is hit)
-			if e.t >= 110:
+			if e.t >= e.frz:
+				burst(e.x, e.y, 50, 10, ICE_COLS, 4.0)
 				setst(e, "idle")
 				e.cd = 20
+		"swirl":  # spinning in the storm super, which moves him; if it ends early he just drops
+			if P.state != "sp":
+				setst(e, "down")
+				e.vz = 1
+				e.vx = 0
 		"dizzy":  # missed: stumbles and stands there, open to a counter
 			if e.t >= 50:
 				setst(e, "idle")
@@ -2059,6 +2248,10 @@ func upFoe(e: Ent) -> void:
 					shake = 13
 					snd(60, .5, "sawtooth", .08)
 					fx.append({k = "ring", x = e.x, y = e.y, t = 0, s = 1.2, col = "#ffd23f"})
+					anim("gold", e.x, e.y, 26, .9 if e.ph == 1 else 1.3, 0, Color(1, .8, .55))
+					mark("crack", e.x, e.y, 90 if e.ph == 1 else 140)
+					burst(e.x, e.y, 6, 18 if e.ph == 1 else 32, ROCK_COLS, 8.0)
+					if e.ph == 2: flash("#ffcf80", 5)
 					if e.ph == 2:  # the ground ripples outward: jump over it
 						haz.append({x = e.x, y = e.y, t = 0, src = e, done = false, kind = "wave"})
 					if P.hp > 0 and absf(P.x - e.x) < 125 and absf(P.y - e.y) < 52 and P.z < 25:
@@ -2111,6 +2304,7 @@ func upFoe(e: Ent) -> void:
 		"curl":
 			if e.t == 18:
 				balls.append(mkball(e, e.x + e.face * 24, e.y, 26, e.face * 6.5, e.dmg * 1.1, true, true))
+				balls[-1].ice = 1.0
 				snd(320, .12, "square", .05)
 			if e.t >= 34:
 				setst(e, "idle")
@@ -2118,6 +2312,14 @@ func upFoe(e: Ent) -> void:
 		"chill":
 			if e.t == 30:
 				fx.append({k = "ring", x = e.x, y = e.y, t = 0, s = 1.6, col = "#bfe9ff"})
+				flash("#bfe9ff", 7)
+				shake = maxf(shake, 7)
+				mark("frost", e.x, e.y, 280, 130)
+				for i in 12:
+					var a := i * TAU / 12
+					var q := 130 if i % 2 else 235
+					anim("ice", e.x + cos(a) * q, clampf(e.y + sin(a) * q * .4, TOP, BOT + 20), 38, .8 + .3 * (i % 2), -(i % 2) * 6)
+				burst(e.x, e.y, 80, 24, ICE_COLS, 9.0)
 				snd(900, .4, "sine", .04)
 				if P.hp > 0 and Vector2(P.x - e.x, (P.y - e.y) * 2).length() < 290 and P.inv <= 0:
 					P.stun = 75
@@ -2134,6 +2336,13 @@ func upFoe(e: Ent) -> void:
 				setst(e, "idle")
 		"down":
 			fall(e)
+			if e.drop and e.z <= 0 and e.vz <= 0:
+				e.drop = false
+				if e.hp > 0: e.hp = maxf(1, e.hp - 8)
+				e.hf = 6
+				shake = maxf(shake, 7)
+				mark("crack", e.x, e.y, 34)
+				fx.append({k = "hit", x = e.x, y = e.y, z = 14.0, t = 0})
 			if e.z == 0 and e.t > 18 and e.hp <= 0:
 				setst(e, "dead")
 				die(e)
@@ -2141,6 +2350,11 @@ func upFoe(e: Ent) -> void:
 				setst(e, "idle")
 				e.inv = 40
 				e.cd = 40
+				if e.daze > 0:
+					setst(e, "dizzy")
+					e.t = 50 - e.daze
+					e.daze = 0
+					e.inv = 0
 		"dead":
 			if e.t > 48:
 				e.gone = true
@@ -2160,6 +2374,12 @@ func upBalls() -> void:
 		if not b.done and absf(P.x - b.x) < 22 and absf(P.y - b.y) < 20 and P.z < 70 and P.hp > 0:
 			if hit(b.src, P, b.dmg, b.kd, sign(b.vx) * 4):
 				b.done = true
+				if b.has("fire"):
+					anim("fire", P.x, P.y + 3, 30, .8 * b.fire)
+					burst(P.x, P.y, 50, 18, FIRE_COLS, 7.0)
+					shake = maxf(shake, 9 * b.fire)
+				elif b.has("ice"):
+					burst(P.x, P.y, 50, 14, ICE_COLS, 5.0)
 		if b.life <= 0 or b.x < cam - 80 or b.x > cam + W + 80:
 			b.done = true
 	balls = balls.filter(func(b): return not b.done)
@@ -2204,7 +2424,11 @@ func upHaz() -> void:
 		elif kind == "ice":
 			if h.t == 42:
 				h.done = true
-				anim("ice", h.x, h.y + 3, 40, 1.2)
+				anim("ice", h.x, h.y + 3, 40, 1.6)
+				for sd in [-1, 1]:
+					anim("ice", h.x + sd * 34, h.y + 1, 34, .8, -4)
+				burst(h.x, h.y, 20, 14, ICE_COLS, 7.0)
+				mark("frost", h.x, h.y, 70)
 				snd(700, .25, "triangle", .06)
 				shake = maxf(shake, 6)
 				if P.hp > 0 and absf(P.x - h.x) < 46 and absf(P.y - h.y) < 24 and P.z < 40 and hit(h.src, P, 10, false, sg1(P.x - h.x) * 3):
@@ -2214,6 +2438,10 @@ func upHaz() -> void:
 			shake = maxf(shake, 11)
 			snd(70, .45, "sawtooth", .08)
 			fx.append({k = "ring", x = h.x, y = h.y, t = 0, s = .75, col = "#ffd23f"})
+			anim("fire", h.x, h.y + 4, 30, 1.0)
+			anim("sun", h.x, h.y - 24, 16, .5, 0, Color(1, .7, .45))
+			burst(h.x, h.y, 10, 8, ["#ffd23f", "#ff6a2a", "#4a4038"], 7.0)
+			mark("scorch", h.x, h.y, 52)
 			var tl := [P]
 			tl.append_array(foes)
 			for t in tl:
@@ -2552,7 +2780,10 @@ func upProps() -> void:
 					if o.hs.has(e) or e.state == "dead":
 						continue
 					if absf(e.x - o.x) < 28 and absf(e.y - o.y) < 24 and o.z < 110:
-						if hit(P, e, o.o.dmg * (1 + si * .05), true, sg1(o.vx) * 6):
+						prop_hit = true
+						var landed := hit(P, e, o.o.dmg * (1 + si * .05), true, sg1(o.vx) * 6)
+						prop_hit = false
+						if landed:
 							o.hs[e] = true
 							matSnd(o.ty, 1.0)
 							fx.append({k = "hit", x = e.x, y = e.y, z = 60.0, t = 0})
@@ -2724,7 +2955,7 @@ func _process(delta: float) -> void:
 		if shots and P != null:
 			var tag := ""
 			if mode == "play" and foes.any(func(o): return o.state == "groggy" and o.t > 90): tag = "injury"
-			elif mode == "play" and slowT > 0 and slowT < 55: tag = "lastpunch"
+			elif mode == "play" and slowT > 0 and slowT < 55 and P.state != "sp": tag = "lastpunch"
 			elif mode == "play" and goalT > 0 and goalT < 100: tag = "goal"
 			elif mode == "play" and hotT > 0 and hotT < 340: tag = "hot"
 			elif mode == "play" and foes.any(func(o): return o.state == "shield" and o.t > 8 and o.x > cam + 60 and o.x < cam + W - 60): tag = "shield"
@@ -2788,6 +3019,7 @@ func step() -> void:
 			pauseAct(pauseI)
 		clearPressed()
 		return
+	if flashT > 0: flashT -= 1  # fades in real time, also through hit-stop and slow motion
 	if hitstop > 0:
 		hitstop -= 1
 		return
@@ -2802,6 +3034,11 @@ func step() -> void:
 		"help": stepHelp()
 		"cust": stepCust()
 		"play":
+			if dimT > 0: dimT -= 1
+			if bcut > 0:
+				bcut -= 1
+				clearPressed()
+				return
 			if cutin > 0:  # the world waits while the super move cut-in shows
 				cutin -= 1
 				clearPressed()
@@ -3176,8 +3413,14 @@ func tumFrame(e: Ent) -> String:
 		"kick": return "knee" if t < 8 else "kick_ext"
 		"jump": return "jumpkick" if e.jk else "jump"
 		"sp":
-			var R := 34 if superOf().kind == "storm" else 16
+			var kind: String = superOf().kind
+			var R: int = {storm = 54, fire = 44}.get(kind, 16)
 			t -= SP_LEAD
+			if kind == "gold":  # wind up and slam on every beat
+				for b in GOLD_BEATS:
+					if t >= b - 5 and t < b: return gfr("sup_1")
+					if t >= b and t < b + (10 if b < 40 else 99): return gfr("sup_2")
+				return gfr("sup_0")
 			return gfr("sup_0") if t < R * .55 else (gfr("sup_1") if t < R else gfr("sup_2"))
 		"hurt": return gfr(e.hk) if e.hk != "hurt" else "hurt"
 		"down": return "fall" if (e.z > 0 or t < 14) else ("getup" if t > 50 else "lie")
@@ -3406,7 +3649,8 @@ func boss1Frame(e: Ent) -> String:
 		"flop": return "dive" if t < 14 else ("lie" if t < 64 else ("run" if e.pk and t >= 66 else "stance"))
 		"taunt", "enrage": return "taunt"
 		"ult": return "run" if (t >= 28 and t < 90 and (t - 36 + 24) % 24 < 8) else "stance"
-		"hurt", "frozen", "groggy": return "hurt"
+		"hurt", "frozen", "groggy", "dizzy": return "hurt"
+		"swirl": return "dive"
 		"down": return "dive" if (e.z > 0 or t < 10) else "lie"
 		"dead": return "lie"
 	return "stance"
@@ -3437,19 +3681,103 @@ func drawAura(e: Ent) -> void:
 		return
 	var c := Color(PH2[si].c)
 	var g: float = minf(1, e.t / 40.0) if e.state == "enrage" and e.ph == 1 else 1.0
+	var big: bool = e.state in ["ult", "enrage"] or (e.state == "slam" and e.chain > 0)
 	if e.state != "down":
+		# a turning ring of light on the ground, and a soft glow behind him
+		for i in 10:
+			var q := i * TAU / 10 + G * .035
+			var u := q + .38
+			line(e.x + cos(q) * 78 * g, e.y + sin(q) * 23 * g, e.x + cos(u) * 78 * g, e.y + sin(u) * 23 * g, 4, Color(c.r, c.g, c.b, .85))
+		ells(e.x, e.y, 60 * g, 17 * g, Color(1, 1, 1, .35), 2)
 		for i in 3:
-			ell(e.x, e.y - e.z - 84, (44 + i * 13) * g, (88 + i * 11) * g, Color(c.r, c.g, c.b, .13 + .04 * sin(G * .2 + i)))
-	for i in 7:  # sparks rising off him
-		var q := fmod(G * .022 + hashf(i * 5) , 1.0)
-		circ(e.x + (hashf(i * 3 + 1) - .5) * 110, e.y - e.z - q * 170, 3.5 * (1 - q) + 1, Color(c.r, c.g, c.b, (1 - q) * g))
+			ell(e.x, e.y - e.z - 84, (44 + i * 14) * g, (88 + i * 12) * g, Color(c.r, c.g, c.b, .07 + (.05 if big else .02)))
+		if e.z <= 0 and e.state != "flop": _aura_kind(e, g * (1.25 if big else 1.0))
+	for i in 12 if big else 7:  # sparks rising off him
+		var q := fmod(G * .022 + hashf(i * 5), 1.0)
+		var sz := 4.5 * (1 - q) + 1
+		rect(e.x + (hashf(i * 3 + 1) - .5) * 130, e.y - e.z - q * 190, sz, sz, Color(c.r, c.g, c.b, (1 - q) * g))
 	if e.state == "ult" and si == 0:
 		for i in 3:
 			if e.t > 14 + i * 24 and e.t <= 36 + i * 24:
 				var x1: float = cam + W if e.face > 0 else cam
-				rect(minf(e.x, x1), e.uy - 9, absf(x1 - e.x), 18, Color(1, .2, .15, .22 + .2 * absf(sin(G * .5))))
+				var len := absf(x1 - e.x)
+				rect(minf(e.x, x1), e.uy - 11, len, 22, Color(1, .2, .1, .2 + .14 * absf(sin(G * .5))))
+				for sd in [-11, 9]: rect(minf(e.x, x1), e.uy + sd, len, 2, Color(1, .75, .3, .9))
+				for j in int(len / 54):  # arrows run down the lane
+					var x: float = e.x + e.face * (fmod(j * 54 + G * 5.0, len))
+					line(x - e.face * 8, e.uy - 7, x, e.uy, 4, Color(1, .85, .4, .9))
+					line(x - e.face * 8, e.uy + 7, x, e.uy, 4, Color(1, .85, .4, .9))
 	if e.state == "enrage":
 		stext(PH2[si].s, clampf(e.x, cam + 190, cam + W - 190), e.y - 215, 26, "#ffffff")
+
+# each boss's own element around him
+func _aura_kind(e: Ent, g: float) -> void:
+	match si:
+		0:  # flames
+			for i in 5:
+				var tex: Texture2D = fx_tex("fire")[1 + (fl(G / 6.0) + i) % 3]
+				var s := (.55 + .25 * hashf(i)) * g
+				xf(Transform2D(0, Vector2(s, s), 0, Vector2(e.x + (i - 2) * 27, e.y + 2)))
+				draw_texture(tex, Vector2(-FXM.fire[0], -FXM.fire[1]), cc(Color(1, .75, .7, .8)))
+			xr()
+		1:  # broken paving circles him
+			for i in 7:
+				var q := i * TAU / 7 + G * .03
+				var x := e.x + cos(q) * 72 * g
+				var y := e.y - 60 - 44 * hashf(i) + sin(q) * 18 + sin(G * .07 + i) * 6
+				var s := 7 + 6 * hashf(i * 3)
+				var pts := PackedVector2Array([Vector2(x - s, y), Vector2(x - s * .3, y - s), Vector2(x + s, y - s * .4), Vector2(x + s * .6, y + s * .7)])
+				draw_colored_polygon(pts, cc("#8a7a66"))
+				pts.append(pts[0])
+				draw_polyline(pts, cc("#1c1712"), 2)
+		2:  # red lightning
+			for i in 4:
+				if hashf(i + fl(G / 4.0) * 3.1) < .35: continue
+				var q := hashf(i * 7 + fl(G / 4.0)) * TAU
+				var at := Vector2(e.x + cos(q) * 34, e.y - 90 + sin(q) * 66)
+				for j in 4:
+					var to := at + Vector2(cos(q) * 15 + rnd(-10, 10), sin(q) * 13 + rnd(-10, 10)) * g
+					line(at.x, at.y, to.x, to.y, 4, Color(1, .25, .35, .8))
+					line(at.x, at.y, to.x, to.y, 1.5, Color(1, .92, .92))
+					at = to
+		3:  # snow blowing round him, ice at his feet
+			for i in 3:
+				var s := (.5 + .16 * hashf(i)) * g
+				xf(Transform2D(0, Vector2(s, s), 0, Vector2(e.x + [-46, 44, 4][i], e.y + [0, 1, -5][i])))
+				draw_texture(fx_tex("ice")[2], Vector2(-FXM.ice[0], -FXM.ice[1]), cc(Color(1, 1, 1, .85)))
+			xr()
+			for i in 22:
+				var q := i * 1.31 + G * (.03 + .02 * hashf(i))
+				var d := 50 + 46 * hashf(i * 3)
+				circ(e.x + cos(q) * d * g, e.y - 175 * fmod(hashf(i * 5) + G * .003, 1.0) + sin(q) * 14, 2 + 1.5 * hashf(i * 9), Color(1, 1, 1, .85))
+
+# his big move is announced: a dark band, the move's name and his picture, big
+func drawBossCut() -> void:
+	var e: Ent = bcutE
+	if e == null: return
+	var t := BCUT_T - bcut
+	var c := Color(PH2[si].c)
+	var slide := maxf(0, 1 - t / 8.0)
+	var oga := ga
+	ga = clampf(minf(t / 4.0, bcut / 7.0), 0, 1)
+	var y0 := 158.0
+	var bh := 196.0
+	rect(0, 0, W, H, Color(0, 0, 0, .4))
+	rect(0, y0, W, bh, Color(c.r * .16, c.g * .13, c.b * .18, .95))
+	for i in 16:  # speed lines run the other way from the hero's
+		var lx := fmod(i * 83.0 + t * 24.0, W + 200) - 100
+		line(lx, y0 + bh, lx - 110, y0, 3, Color(c.r, c.g, c.b, .5 if i % 3 else .9))
+	rect(0, y0, W, 6, c)
+	rect(0, y0 + bh - 6, W, 6, c)
+	var tex: Texture2D
+	if si == 0: tex = B1["taunt"]
+	else: tex = FS[foeKey(e)]["taunt"]
+	var s := 400.0 / tex.get_height()  # head and chest fill the band
+	var src := Rect2(0, 0, tex.get_width(), bh / s - 4)
+	draw_texture_rect_region(tex, Rect2(40 - slide * 420, y0 + 6, tex.get_width() * s, bh - 12), src, cc(Color(1.05, 1.05, 1.05)))
+	stext(e.nm, W - 50 + slide * 420, y0 + 56, 26, "#ffffff", "right")
+	stext(ULT_NM[si], W - 50 + slide * 420, y0 + 116, 50, c, "right")
+	ga = oga
 
 func drawBoss1(e: Ent) -> void:
 	var k := boss1Frame(e)
@@ -3463,7 +3791,7 @@ func drawBoss1(e: Ent) -> void:
 			stext("โอ๊ยย! จุดโทษ!!", e.x, e.y - 110, 22, "#ffffff")
 		elif e.t >= 40 and e.t < 72:
 			stext("ปี๊ดด! ฟรีคิก!", e.x, e.y - 110, 24, "#ffd23f")
-	if e.state == "taunt" and e.t < 50:
+	if e.state == "taunt" and e.t < 50 and (e.ph == 1 or e.t > 10):
 		stext(["ฟาวล์!!", "กรรมการ!!", "จุดโทษสิ!!"][fl(e.x) % 3], e.x, e.y - 205, 22, "#ffffff")
 
 # stage 4: when all three fan looks are on screen and free, they surround the player and punch together.
@@ -3612,6 +3940,7 @@ func foeFrame(e: Ent, key: String) -> String:
 			if gr: return "stance"
 			return "cross" if (key == "b4" and fl(e.t / 35.0) % 2) else "taunt"
 		"hurt", "held", "frozen": return "hurt"
+		"swirl": return "dive"
 		"down":
 			if e.z > 0 or t < 10: return "dive"
 			return "getup" if (gr and e.hp > 0 and t > 92) else "lie"
@@ -3649,7 +3978,7 @@ func drawFS(e: Ent, key: String) -> void:
 	if e.state == "slam" and e.t < 30: stext("ฮึบ!!", e.x, e.y - e.z - 205, 22, "#ffffff")
 	if e.rage > 0 and fl(G / 6.0) % 2:
 		stext("!!", e.x, e.y - e.z - (140 if key[0] == "g" else 165), 20, "#ff5468")
-	if e.state == "taunt" and e.t < 50 and TAUNTS.has(key):
+	if e.state == "taunt" and e.t < 50 and (e.ph == 1 or e.t > 10) and TAUNTS.has(key):
 		var L: Array = TAUNTS[key]
 		stext(L[fl(e.x) % L.size()], e.x, e.y - 205, 22, "#ffffff")
 
@@ -3717,9 +4046,21 @@ func drawScreen(o: Ent, flash: bool) -> void:
 			line(q[0], y0 + q[1], q[2], y0 + q[3], 2, "#ffffff")
 
 func drawBall(b: Dictionary) -> void:
-	ell(b.x, b.y, 9, 3, Color(0, 0, 0, .3))
-	xf(Transform2D(b.r, Vector2(b.x, b.y - b.z - 8)))
-	circ(0, 0, 9, "#ffffff")
+	var s: float = b.get("fire", 1.0)
+	ell(b.x, b.y, 9 * s, 3 * s, Color(0, 0, 0, .3))
+	var c := Vector2(b.x, b.y - b.z - 8)
+	var back := -signf(b.vx)
+	if b.has("fire"):  # the flame strip laid on its side is the tail
+		var tex: Texture2D = fx_tex("fire")[2 + fl(G / 4.0) % 2]
+		ell(c.x, c.y, 26 * s, 24 * s, Color(1, .45, .1, .3))
+		xf(Transform2D(back * PI / 2, Vector2(.62 * s, .72 * s), 0, c - Vector2(back * 12 * s, 0)))
+		draw_texture(tex, Vector2(-38, -190), cc(Color.WHITE))
+	elif b.has("ice"):
+		for i in 7:
+			var q := i * 11.0
+			circ(c.x + back * q, c.y + sin(G * .4 + i) * 4, 11 - i * 1.4, Color(.7, .92, 1, .55 - i * .07))
+	xf(Transform2D(b.r, Vector2(s, s), 0, c))
+	circ(0, 0, 9, "#fff0c0" if b.has("fire") else ("#d8f2ff" if b.has("ice") else "#ffffff"))
 	circ(0, 0, 3.5, "#222222")
 	for i in 5:
 		var a := i * 1.2566
@@ -3744,7 +4085,7 @@ func drawFx(f: Dictionary) -> void:
 			var tex: Texture2D = frs[i]
 			var m: Array = FXM[f.a]
 			xf(Transform2D(0, Vector2(f.s * f.mir, f.s), 0, Vector2(roundf(f.x), roundf(f.y))))
-			draw_texture(tex, Vector2(-m[0], -m[1]), cc(Color.WHITE))
+			draw_texture(tex, Vector2(-m[0], -m[1]), cc(f.c))
 			xr()
 		"hit":
 			var r: float = 6 + f.t * 3
@@ -3758,7 +4099,8 @@ func drawFx(f: Dictionary) -> void:
 			ells(f.x, f.y, f.t * 9 * f.s, f.t * 3 * f.s, f.col, 6)
 			ga = oga
 		"cf":
-			rect(f.x - 3, f.y - f.z - 3, 6, 6, f.col)
+			var q: float = f.get("r", 6.0)
+			rect(f.x - q / 2, f.y - f.z - q / 2, q, q, f.col)
 		"txt":
 			stext(f.s, f.x, f.y - f.z, 22, "#7fffa0")
 		"dust":
@@ -3769,22 +4111,104 @@ func drawHaz(h: Dictionary) -> void:
 	if h.t < 0:
 		return
 	var kind: String = h.get("kind", "")
-	if kind == "wave":
+	if kind == "wave":  # a ring of rock thrust up out of the road; the ring itself is what hits
 		var a: float = 1 - h.t / 62.0
-		ells(h.x, h.y, waveR(h.t), waveR(h.t) / 3, Color(1, .82, .3, a), 8)
-		ells(h.x, h.y, waveR(h.t) - 12, waveR(h.t) / 3 - 4, Color(.8, .6, .4, a * .6), 5)
+		var R := waveR(h.t)
+		ells(h.x, h.y, R, R / 3, Color(1, .72, .25, a), 7)
+		var n := 30
+		for i in n:
+			var g := i * TAU / n + hashf(i) * .1
+			var x: float = h.x + cos(g) * R
+			var y: float = h.y + sin(g) * R / 3
+			if y < TOP - 26 or y > BOT + 40: continue
+			var hh := (26 + 30 * hashf(i * 7 + fl(h.t / 5.0))) * minf(1, a * 1.5)
+			var w := 9 + 5 * hashf(i * 3)
+			var col := Color("#6e6252").lerp(Color("#a8957a"), hashf(i * 11))
+			draw_colored_polygon(PackedVector2Array([Vector2(x - w, y), Vector2(x - w * .2, y - hh), Vector2(x + w, y)]), cc(Color("#1c1712")))
+			draw_colored_polygon(PackedVector2Array([Vector2(x - w + 3, y - 1), Vector2(x - w * .2, y - hh + 5), Vector2(x + w - 3, y - 1)]), cc(col))
+			draw_colored_polygon(PackedVector2Array([Vector2(x - w + 3, y - 1), Vector2(x - w * .2, y - hh + 5), Vector2(x, y - 1)]), cc(col.lightened(.25)))
 		return
 	if kind == "ice":
 		var q: float = h.t / 42.0
-		ell(h.x, h.y, 50, 18, Color(.5, .85, 1, .2 + .15 * absf(sin(h.t * .3))))
+		ell(h.x, h.y, 50, 18, Color(.5, .85, 1, .25 + .15 * absf(sin(h.t * .3))))
 		ell(h.x, h.y, 50 * q, 18 * q, Color(.8, .95, 1, .45))
-		ells(h.x, h.y, 50, 18, Color(.85, .97, 1, .9), 2.5)
+		ells(h.x, h.y, 50, 18, Color(.85, .97, 1, .95), 3)
+		for i in 7:  # cold lines run out to the edge as it is about to burst
+			var g: float = i * TAU / 7 + h.x
+			line(h.x, h.y, h.x + cos(g) * 50 * q, h.y + sin(g) * 18 * q, 2, Color(1, 1, 1, .8))
+		if h.t > 14:
+			var tex: Texture2D = fx_tex("ice")[0 if h.t < 30 else 1]
+			xf(Transform2D(0, Vector2(.9, .9), 0, Vector2(h.x + rnd(-1, 1), h.y + 4)))
+			draw_texture(tex, Vector2(-FXM.ice[0], -FXM.ice[1]), cc(Color.WHITE))
+			xr()
 		return
 	var k: float = h.t / 56.0
-	ell(h.x, h.y, 58 * (.4 + .6 * k), 20 * (.4 + .6 * k), Color(1, 48 / 255.0, 64 / 255.0, .35 + .35 * absf(sin(h.t * .3))))
-	var yy: float = h.y - (56 - h.t) * 9 - 10
-	circ(h.x, yy, 11, "#222222")
-	circ(h.x - 3, yy - 3, 4, "#666666")
+	ell(h.x, h.y, 58, 20, Color(1, .15, .1, .16 + .2 * k))
+	ell(h.x, h.y, 58 * k, 20 * k, Color(1, .3, .1, .35 + .25 * absf(sin(h.t * .3))))
+	ells(h.x, h.y, 58, 20, Color(1, .35, .25, .95), 3)
+	for i in 4:
+		var g: float = i * PI / 2 + h.t * .05
+		line(h.x + cos(g) * 40, h.y + sin(g) * 14, h.x + cos(g) * 66, h.y + sin(g) * 23, 3, Color(1, .85, .4, .95))
+	var yy: float = h.y - (56 - h.t) * 9 - 14
+	var tex: Texture2D = fx_tex("fire")[2 + fl(G / 4.0) % 2]  # the shell falls with its flame streaming up behind it
+	xf(Transform2D(0, Vector2(.55, .75), 0, Vector2(h.x, yy + 14)))
+	draw_texture(tex, Vector2(-FXM.fire[0], -FXM.fire[1]), cc(Color.WHITE))
+	xr()
+	circ(h.x, yy, 14, "#1a1512")
+	circ(h.x, yy, 11, "#4a2a1c")
+	circ(h.x - 4, yy - 4, 4, "#ffb060")
+
+# cracks, scorch marks and frost stay on the road for a while
+func drawMark(f: Dictionary) -> void:
+	var a := clampf((f.n - f.t) / 40.0, 0, 1)
+	var g := minf(1, f.t / 6.0)
+	match f.m:
+		"scorch":
+			for i in 3:
+				ell(f.x, f.y, f.s * (1 - i * .25) * g, f.s * .3 * (1 - i * .25) * g, Color(.05, .03, .02, .3 * a))
+			for i in 6:
+				if hashf(f.seed + i + fl(f.t / 6.0)) > .4:
+					circ(f.x + (hashf(f.seed + i) - .5) * f.s * 1.4, f.y + (hashf(f.seed + i * 3) - .5) * f.s * .35, 2, Color(1, .5, .15, a))
+		"frost":
+			ell(f.x, f.y, f.s * g, f.s * .3 * g, Color(.72, .92, 1, .22 * a))
+			ell(f.x, f.y, f.s * .7 * g, f.s * .2 * g, Color(.88, .97, 1, .22 * a))
+			ells(f.x, f.y, f.s * g, f.s * .3 * g, Color(1, 1, 1, .5 * a), 2)
+			for i in 14:
+				var q := hashf(f.seed + i) * TAU
+				var d: float = sqrt(hashf(f.seed + i * 5)) * f.s * g
+				var tw := .5 + .5 * sin(f.t * .2 + i)
+				circ(f.x + cos(q) * d, f.y + sin(q) * d * .3, 2, Color(1, 1, 1, a * tw))
+		"crack":
+			for i in 9:
+				var q: float = i * TAU / 9 + hashf(f.seed + i) * .5
+				var at := Vector2(f.x, f.y)
+				for j in 4:
+					var turn := q + (hashf(f.seed + i * 9 + j) - .5) * 1.1
+					var to: Vector2 = at + Vector2(cos(turn), sin(turn) * .34) * f.s * .27 * g
+					line(at.x, at.y, to.x, to.y, 5.5 - j, Color(.06, .05, .04, .8 * a))
+					if f.t < 26: line(at.x, at.y, to.x, to.y, 2, Color(1, .75, .3, 1 - f.t / 26.0))
+					at = to
+
+# what a super leaves on a foe: a block of ice, or flames
+func drawStatus(e: Ent) -> void:
+	if e.state == "frozen":
+		var s := 1.55 if is_boss(e) else 1.1
+		var tex: Texture2D = fx_tex("ice")[2]
+		var j := rnd(-1.5, 1.5) if e.t > e.frz - 30 else 0.0  # shakes before it thaws
+		var oga := ga
+		ga *= .72
+		xf(Transform2D(0, Vector2(s, s), 0, Vector2(roundf(e.x + j), roundf(e.y + 6))))
+		draw_texture(tex, Vector2(-FXM.ice[0], -FXM.ice[1]), cc(Color.WHITE))
+		xr()
+		ga = oga
+	if e.burn > 0 and e.hp > 0:
+		var low: bool = e.state in ["down", "dead"] and e.z <= 0
+		for i in 3:
+			var tex: Texture2D = fx_tex("fire")[1 + (fl(G / 5.0) + i) % 3]
+			var s := (.42 if i == 1 else .32) * (1.35 if is_boss(e) else 1.0) * minf(1, e.burn / 30.0)
+			xf(Transform2D(0, Vector2(s, s), 0, Vector2(e.x + (i - 1) * (26 if low else 15), e.y - e.z - (0 if low else 26 + 22 * (i % 2)))))
+			draw_texture(tex, Vector2(-FXM.fire[0], -FXM.fire[1]), cc(Color.WHITE))
+			xr()
 
 # ---------------------------------------------------------------- HUD & screens
 func drawHUD() -> void:
@@ -4095,8 +4519,11 @@ func _draw() -> void:
 	T = base
 	xr()
 	drawStageBG(si, cam, rm)
+	if dimT > 0 and mode == "play": rect(-30, -30, W + 60, H + 60, Color(.02, .01, .06, .5 * minf(1, dimT / 14.0)))
 	T = base * Transform2D(0, Vector2(-roundf(cam), 0))
 	xr()
+	for f in fx:
+		if f.k == "mark": drawMark(f)
 	for it in items:
 		drawItem(it)
 	for h in haz:
@@ -4116,6 +4543,7 @@ func _draw() -> void:
 			ga = oga
 		else:
 			drawEnt(e)
+			if e != P: drawStatus(e)
 	for b in balls:
 		drawBall(b)
 	for f in fx:
@@ -4139,6 +4567,7 @@ func _draw() -> void:
 		drawRain()
 	T = Transform2D.IDENTITY
 	xr()
+	if flashT > 0: rect(0, 0, W, H, Color(flashC.r, flashC.g, flashC.b, minf(.45, flashT * .055)))
 	drawHUD()
 	if banner > 0:
 		ga = minf(1, minf(banner / 20.0, (170 - banner) / 12.0))
@@ -4194,6 +4623,7 @@ func _draw() -> void:
 		ga = 1
 	if cutin > 0 and mode == "play":
 		drawCutin()
+	if bcut > 0 and mode == "play": drawBossCut()
 	if cut > 0:
 		rect(0, 0, W, H, Color(0, 0, 0, clampf(1 - absf(cut - CUT_T / 2.0) / (CUT_T / 2.0 - 6), 0, 1)))
 	if go > 0 and fl(go / 12.0) % 2:
