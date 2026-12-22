@@ -2272,6 +2272,7 @@ func stepStage() -> void:
 			if vent:
 				goalF = lossN + 1
 			mt = 0
+			P.z = 0
 			setst(P, "win")
 			snd(660, .3, "triangle", .05)
 			get_tree().create_timer(.18).timeout.connect(func(): snd(990, .4, "triangle", .05))
