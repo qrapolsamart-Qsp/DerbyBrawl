@@ -98,7 +98,7 @@ const CUTIN_ART := preload("res://assets/cutin_art.png")  # the key art, edges f
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
 # per-look size tweaks: the stocky stage-4 fans read bigger than the slim boss, so shrink them and grow him
-const HERO_DRAW := 1.1
+const HERO_DRAW := 1.0
 const KEY_DRAW := {g4b = .86, g4c = .86, g4d = .86, b4 = 1.14}
 const KITS := [
 	{n = "ลายเดิม (เหลือง 12)", sh = ""},
@@ -499,9 +499,9 @@ func has_xfr() -> bool:
 const GFR := {g_hold = "c_guard", g_knee = "knee", g_throw = "throw", caught = "hurt", run_0 = "gwk_1", run_1 = "gwk_2",
 	sup_0 = "super", sup_1 = "super", sup_2 = "release",
 	walk6_0 = "gwk_1", walk6_1 = "gwk_pass", walk6_2 = "gwk_pass", walk6_3 = "gwk_2", walk6_4 = "gwk_pass", walk6_5 = "gwk_pass",
-	hurt_hi = "hurt", hurt_back = "hurt", land = "c_guard", win_0 = "win", win_1 = "win", win_2 = "win"}
+	hurt_hi = "hurt", hurt_back = "hurt", land = "c_guard", win_0 = "win", win_1 = "win", win_2 = "win", stomp = "knee"}
 # super poses drawn in mid-air: lifted off the ground while shown
-const SUP_AIR := {"1:sup_1": 34, "4:sup_2": 26}
+const SUP_AIR := {"1:sup_1": 34, "4:sup_1": 8, "4:sup_2": 34}
 var gfr_ok := {}
 var GTEX := {}
 var GAB := {}
@@ -3145,7 +3145,7 @@ func tumFrame(e: Ent) -> String:
 			if t < 7: return "p_wind"
 			if e.combo == 2: return "p_smash" if t < 22 else "p_ready"
 			return "p_swing" if t < 18 else "p_ready"
-		"stomp": return "knee" if t < 9 else "c_guard"
+		"stomp": return gfr("stomp") if t < 9 else "c_guard"
 		"walk":
 			if e.carry != null:
 				return "cwalk_%d" % (fl(G / 9.0) % 4)
@@ -3317,7 +3317,7 @@ func drawTitleArt() -> void:
 		return  # title_spr shows the key art
 	if ki <= 0:
 		var k := "win" if fl(G / 50.0) % 4 == 3 else ("br2" if fl(G / 30.0) % 2 else "c_guard")
-		drawSprite(k, W - 245, 500, 1, 2.4)
+		drawSprite(k, W - 245, 500, 1, 2.2)
 		return
 	if not title_art.has(ki):
 		title_art[ki] = load("res://assets/kits/%d/art.png" % ki)
@@ -3337,15 +3337,13 @@ func drawSprite(k: String, x: float, y: float, face: float, s: float, flash := f
 	draw_texture(tex, Vector2(-a, -b), cc(Color(1.6, 1.6, 1.6) if flash else Color.WHITE))
 	xr()
 
-# the player: a dark outline and a little extra light, so he stands out from foes drawn with thick outlines
+# the player
 func drawHero(k: String, x: float, y: float, face: float, flash: bool, sy: float) -> void:
 	var tex := kit_tex(k)
 	var ab := kit_ab(k)
 	var at := Vector2(-ab.x, -ab.y)
 	xf(Transform2D(0, Vector2(face * HERO_DRAW, HERO_DRAW * sy), 0, Vector2(roundf(x), roundf(y))))
-	for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-		draw_texture(tex, at + o, cc(Color(.05, .03, .05)))
-	draw_texture(tex, at, cc(Color(1.6, 1.6, 1.6) if flash else Color(1.16, 1.14, 1.12)))
+	draw_texture(tex, at, cc(Color(1.6, 1.6, 1.6) if flash else Color(1.05, 1.05, 1.05)))
 	xr()
 
 func drawTum(e: Ent) -> void:
@@ -3859,7 +3857,7 @@ func drawMenu() -> void:
 		text("เสร็จแล้ว", 160, 486, 22, "#1b1b1b")
 		var fr := ["c_guard", "c_cross", "win"]
 		for i in 3:
-			drawSprite(fr[i], 560 + i * 150, 470, 1, 2.0 if i == 1 else 1.7)
+			drawSprite(fr[i], 560 + i * 150, 470, 1, 1.45 if i == 1 else 1.2)
 		text("◀", 500, 300, 40, "#ffd23f")
 		text("▶", W - 40, 300, 40, "#ffd23f")
 	elif mode == "stages":
@@ -3923,7 +3921,7 @@ func drawVentClear() -> void:
 	rect(0, 0, W, H, Color(0, 0, 0, .66))
 	stext("จบเกม! พลิกชนะ %d-%d" % [lossN + 1, lossN], W / 2.0, 62, 50, "#ffd23f")
 	text(ventFoe() + " หน้าจ๋อยคาบ้าน", W / 2.0, 108, 20, "#ffffff")
-	drawSprite(gfr("win_%d" % P.wv), W / 2.0 - 190, 392, 1, 1.5)
+	drawSprite(gfr("win_%d" % P.wv), W / 2.0 - 190, 392, 1, 1.35)
 	drawReceipt(W / 2.0 + 130, 142)
 	text("แพ้แค่นัดเดียว นัดหน้าเอาใหม่ พรุ่งนี้ก็ยังเชียร์อยู่ดี", W / 2.0, 426, 19, "#e7f1ea", "center", 600)
 	for i in 2:
@@ -4180,7 +4178,7 @@ func _draw() -> void:
 		rect(0, 0, W, H, Color(0, 0, 0, .7))
 		stext("จบบทที่ 1!", W / 2.0, H / 2.0 - 110, 64, "#ffd23f")
 		text("ล้มบอสครบ 4 สนาม · แต้ม " + fmt(score), W / 2.0, H / 2.0 - 44, 22, "#ffffff")
-		drawSprite(gfr("win_%d" % P.wv), W / 2.0, H / 2.0 + 124, 1, 1.0)  # small enough to clear the score line
+		drawSprite(gfr("win_%d" % P.wv), W / 2.0, H / 2.0 + 124, 1, .9)  # small enough to clear the score line
 		drawGrade()
 		drawReceipt(170, 288)
 		text("บทที่ 2 เร็วๆ นี้: สเปอร์ส · ซิตี้ · ห้อง VAR", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)
