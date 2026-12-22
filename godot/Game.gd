@@ -1027,7 +1027,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		thud(.5)
 		fx.append({k = "txt", s = "กัน", x = P.x, y = P.y, z = 140.0, t = 0})
 		return true
-	if a is Ent and a != P and a.rage > 0 and si == 3:  # ordered in by the glasses fan: hits harder
+	if a is Ent and a != P and a.rage > 0 and (si == 3 or a.k == "h"):  # ordered in by the glasses fan: hits harder
 		dmg *= 1.25
 	dmg = round(dmg * (.5 if t == P and hotT > 0 else 1.0))
 	if t != P and t.k == "B" and not t.fin and t.hp - dmg <= 0:
