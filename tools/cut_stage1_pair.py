@@ -22,9 +22,9 @@ def cut(path, n, holes):
     a = np.asarray(Image.open(path).convert("RGB"))
     fg = ~bg_mask(a)
     if holes:  # paper showing through between an arm and the head (only for a kit without white shorts)
-        lab, _ = ndimage.label(fg & (a.min(2) > 246))
+        lab, _ = ndimage.label(fg & (a.min(2) > 236))
         size = ndimage.sum(lab > 0, lab, range(1, lab.max() + 1))
-        fg &= ~ndimage.binary_dilation(np.isin(lab, np.nonzero(size > 700)[0] + 1), iterations=2)
+        fg &= ~ndimage.binary_dilation(np.isin(lab, np.nonzero(size > 450)[0] + 1), iterations=2)
     lab, _ = ndimage.label(ndimage.binary_dilation(fg, iterations=6))
     size = ndimage.sum(fg, lab, range(1, lab.max() + 1))
     out = {}

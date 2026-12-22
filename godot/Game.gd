@@ -98,6 +98,7 @@ const CUTIN_ART := preload("res://assets/cutin_art.png")  # the key art, edges f
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
 # per-look size tweaks: the stocky stage-4 fans read bigger than the slim boss, so shrink them and grow him
+const HERO_DRAW := 1.1
 const KEY_DRAW := {g4b = .86, g4c = .86, g4d = .86, b4 = 1.14}
 const KITS := [
 	{n = "ลายเดิม (เหลือง 12)", sh = ""},
@@ -3336,6 +3337,17 @@ func drawSprite(k: String, x: float, y: float, face: float, s: float, flash := f
 	draw_texture(tex, Vector2(-a, -b), cc(Color(1.6, 1.6, 1.6) if flash else Color.WHITE))
 	xr()
 
+# the player: a dark outline and a little extra light, so he stands out from foes drawn with thick outlines
+func drawHero(k: String, x: float, y: float, face: float, flash: bool, sy: float) -> void:
+	var tex := kit_tex(k)
+	var ab := kit_ab(k)
+	var at := Vector2(-ab.x, -ab.y)
+	xf(Transform2D(0, Vector2(face * HERO_DRAW, HERO_DRAW * sy), 0, Vector2(roundf(x), roundf(y))))
+	for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+		draw_texture(tex, at + o, cc(Color(.05, .03, .05)))
+	draw_texture(tex, at, cc(Color(1.6, 1.6, 1.6) if flash else Color(1.16, 1.14, 1.12)))
+	xr()
+
 func drawTum(e: Ent) -> void:
 	var k := tumFrame(e)
 	if e == P and not trail.is_empty():
@@ -3345,7 +3357,7 @@ func drawTum(e: Ent) -> void:
 		for i in trail.size():
 			var a: Dictionary = trail[i]
 			ga = .32 - i * .07
-			drawSprite(a.k, a.x, a.y - a.z, a.f, 1, false)
+			drawSprite(a.k, a.x, a.y - a.z, a.f, HERO_DRAW, false)
 		ga = oga
 	ell(e.x, e.y, 30 * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	if hotT > 0:
@@ -3361,12 +3373,12 @@ func drawTum(e: Ent) -> void:
 	if e.state == "stomp":  # hops up, then drops his weight on the foe
 		air = 14.0 * sin(minf(e.t, 9) / 9.0 * PI)
 		breath = 1.0 if e.t < 9 else minf(1.0, .88 + (e.t - 9) * .015)
-	drawSprite(k, e.x + e.face * lie, e.y - e.z - air, e.face, 1, e.hf > 0, breath)
+	drawHero(k, e.x + e.face * lie, e.y - e.z - air, e.face, e.hf > 0, breath)
 	if e.carry != null:
 		var hy := 136.0
 		if has_xfr() and (k == "lift" or k.begins_with("cwalk")):
 			hy = kit_ab(k).y - 6
-		drawObj(e.carry, e.x + e.face * 4, e.y - e.z - hy, true)
+		drawObj(e.carry, e.x + e.face * 4, e.y - e.z - hy * HERO_DRAW, true)
 
 func boss1Frame(e: Ent) -> String:
 	var t := e.t
