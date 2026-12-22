@@ -1,4 +1,4 @@
-"""Cut the drawn sheets of stage 1's โล่น้องรัก (gdl) and คิงแฮรี่ (gha): 4 columns x 3 rows, white background.
+"""Cut the drawn sheets of stage 1's โล่น้องรัก (gdl) and คิงหัวโต (gha): 4 columns x 3 rows, white background.
 
 usage: python3 tools/cut_stage1_pair.py <godot/assets> <key>=<sheet.jpg>=<stance height px>=<head extra> ...
 <head extra>: how much taller than the g1b sheet's stance this one is on the same body (big head), e.g. 1.1.
@@ -24,7 +24,7 @@ def cut(path, n, holes):
     if holes:  # paper showing through between an arm and the head (only for a kit without white shorts)
         lab, _ = ndimage.label(fg & (a.min(2) > 236))
         size = ndimage.sum(lab > 0, lab, range(1, lab.max() + 1))
-        fg &= ~ndimage.binary_dilation(np.isin(lab, np.nonzero(size > 450)[0] + 1), iterations=2)
+        fg &= ~ndimage.binary_dilation(np.isin(lab, np.nonzero(size > 200)[0] + 1), iterations=2)
     lab, _ = ndimage.label(ndimage.binary_dilation(fg, iterations=6))
     size = ndimage.sum(fg, lab, range(1, lab.max() + 1))
     out = {}
@@ -34,6 +34,13 @@ def cut(path, n, holes):
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         cell = int((y0 + y1) / 2 / (a.shape[0] / 3)) * 4 + int((x0 + x1) / 2 / (a.shape[1] / 4))
         assert cell not in out, "two poses in one cell"
+        for i in np.nonzero(size > 1500)[0] + 1:  # a crown knocked off the head: keep it with the nearest pose
+            if i != l and size[i - 1] < size.max() * .2:
+                cy, cx = ndimage.center_of_mass(lab == i)
+                if y0 - 60 < cy < y1 and x0 - 60 < cx < x1 + 90:
+                    m |= (lab == i) & fg
+        ys, xs = np.nonzero(m)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         out[cell] = Image.fromarray(np.dstack([a, (m * 255).astype(np.uint8)])[y0:y1, x0:x1], "RGBA")
     return [out[i] for i in range(n)]
 

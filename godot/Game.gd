@@ -63,8 +63,8 @@ class Ent:
 	var ns := 0  # stomps taken in this knockdown
 	var ph := 1  # boss phase; 2 once it has powered up at half health
 	var ucd := 0  # boss phase 2: frames until the next big move
-	var gcd := 0  # โล่น้องรัก: frames until the next shield; คิงแฮรี่: until he fixes his hair again
-	var near := 0  # คิงแฮรี่: frames the player has stood close to him
+	var gcd := 0  # โล่น้องรัก: frames until the next shield; คิงหัวโต: until he fixes his hair again
+	var near := 0  # คิงหัวโต: frames the player has stood close to him
 	var chain := 0  # boss 2: ground slams left in the big move
 	var say := ""  # speech bubble
 	var sayT := 0  # frames it stays up (negative: waiting to come on screen)
@@ -121,7 +121,7 @@ const FOES := {
 	s = {name = "แบ็กสายเสียบ", hp = 40, spd = 2.2, dmg = 9, reach = 50, sc = .95, dash = 1},
 	j = {name = "จ่าเม้ง ซัมเมอร์ฮิล", hp = 66, spd = 1.7, dmg = 8, reach = 56, sc = 1.0, butt = 1},
 	d = {name = "โล่น้องรัก", hp = 60, spd = 2.1, dmg = 8, reach = 52, sc = 1.0, shield = 1},
-	h = {name = "คิงแฮรี่", hp = 100, spd = 1.25, dmg = 12, reach = 62, sc = 1.15, header = 1},
+	h = {name = "คิงหัวโต", hp = 100, spd = 1.25, dmg = 12, reach = 62, sc = 1.15, header = 1},
 	b = {name = "เซ็นเตอร์ฮาล์ฟยักษ์", hp = 98, spd = 1.2, dmg = 12, reach = 62, sc = 1.22},
 	M = {name = "", hp = 170, spd = 2.3, dmg = 10, reach = 66, sc = 1.25, dash = 1, boss = 1, mini = 1},
 	B = {name = "", hp = 300, spd = 1.8, dmg = 12, reach = 76, sc = 1.35, dash = 1, boss = 1}}
@@ -1959,7 +1959,7 @@ func upFoe(e: Ent) -> void:
 				setst(e, "idle")
 				e.gcd = randi_range(150, 260)
 				e.cd = minf(e.cd, 15)
-		"header":  # คิงแฮรี่: lines up the header, then charges head first; light hits don't stop him
+		"header":  # คิงหัวโต: lines up the header, then charges head first; light hits don't stop him
 			if e.t < 34:
 				e.face = 1 if pdx > 0 else -1
 				e.y += clampf(pdy, -1.2, 1.2)
@@ -1976,7 +1976,7 @@ func upFoe(e: Ent) -> void:
 					e.cd = rnd(110, 170)
 			if e.state == "header" and e.t >= 64:
 				setst(e, "dizzy")
-		"preen":  # คิงแฮรี่ fixes his hair: free hits, but let him finish and he comes back sure of himself
+		"preen":  # คิงหัวโต fixes his hair: free hits, but let him finish and he comes back sure of himself
 			if e.t >= 80:
 				setst(e, "idle")
 				e.gcd = randi_range(420, 640)
@@ -3617,7 +3617,7 @@ func drawFS(e: Ent, key: String) -> void:
 	if e.state == "preen" and e.t > 12:  # a glint that travels across his hair
 		for i in 3:
 			var q := fmod(e.t * .03 + i * .33, 1.0)
-			stext("✦", e.x + (q - .5) * 54, e.y - 158 - sin(q * PI) * 12, roundf(12 + 10 * sin(q * PI)), "#fff2a8")
+			stext("✦", e.x + (q - .5) * 54, e.y - 166 - sin(q * PI) * 12, roundf(12 + 10 * sin(q * PI)), "#fff2a8")
 	if e.state == "scorpion" and e.t < 40: stext("สกอร์เปี้ยนคิก!!", clampf(e.x, cam + 90, cam + W - 90), e.y - 186, 22, "#ffd23f")
 	if e.state == "header" and e.t < 34: stext("!", e.x, e.y - 178, 26, "#ff4a3a")
 	if e.state == "trio" and e.t >= 50 and e.t < 80:
@@ -3940,7 +3940,7 @@ func drawBubble(e: Ent) -> void:
 	if e.say == "" or e.sayT <= 0: return
 	var w := FB.get_string_size(e.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 24
 	var x := clampf(e.x, cam + w / 2 + 8, cam + W - w / 2 - 8)
-	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] else (196.0 if e.k == "h" else 172.0)))
+	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] else (204.0 if e.k == "h" else 172.0)))
 	rr(x - w / 2, y - 17, w, 34, 12, Color(1, 1, 1, .95))
 	draw_colored_polygon(PackedVector2Array([Vector2(e.x - 7, y + 16), Vector2(e.x + 7, y + 16), Vector2(e.x, y + 28)]), cc(Color(1, 1, 1, .95)))
 	text(e.say, x, y, 17, "#1b1b1b")

@@ -42,6 +42,11 @@ def poses(path, extra):
     return out
 
 
+def foot_x(im):
+    """left edge of the front foot"""
+    return int(np.nonzero((np.asarray(im)[-48:, :, 3] > 0).any(0))[0][0])
+
+
 def leg(lower, col, hip, th, sh, size, shade):
     im = Image.new("RGBA", size, (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -72,7 +77,8 @@ def leg(lower, col, hip, th, sh, size, shade):
 def run(assets, key, sheet, extra=1.0):
     st, w1 = poses(sheet, extra)
     up = st.height - HT  # the part of a big head that sticks out above the normal height
-    st = st.crop((0, up, st.width, st.height))
+    st = st.crop((foot_x(st) - 10, up, st.width, st.height))
+    up1, dx = max(0, w1.height - HT - 2), foot_x(w1) - 30  # same for the walk pose (a hat may stick out further)
     s = np.asarray(st).copy()
     yy, xx = np.mgrid[:s.shape[0], :s.shape[1]]
     skin = (s[..., 0] > 120) & (s[..., 0].astype(int) - s[..., 2] > 45)
@@ -86,11 +92,11 @@ def run(assets, key, sheet, extra=1.0):
     col = np.percentile(t, 60, axis=0).astype(int)
     u = np.asarray(w1).copy()
     yy, xx = np.mgrid[:u.shape[0], :u.shape[1]]
-    yy = yy - up
+    yy, xx = yy - up1, xx - dx
     shorts = (yy > 292) & (xx > 58) & (xx < 258)
     shorts |= yy > 350  # hands hang to about here at the sides
     u[..., 3] = np.where(shorts, 0, u[..., 3])
-    PAD = 60 + up
+    PAD = 60 + up1
     size = (w1.width + 2 * PAD, HT + 2 * PAD)
     meta = json.load(open(f"{assets}/meta.json"))
     M = meta["foes"][key]
@@ -101,7 +107,7 @@ def run(assets, key, sheet, extra=1.0):
         for j, sh in ((1, .74), (0, 1)):
             th, kn = CYC[(i + 3 * j) % 6]
             im.alpha_composite(leg(lower, col, (PAD + HIPS[j], PAD + HIP_Y), th, kn, size, sh))
-        im.alpha_composite(Image.fromarray(u, "RGBA"), (PAD, PAD - up))
+        im.alpha_composite(Image.fromarray(u, "RGBA"), (PAD - dx, PAD - up1))
         out = im.convert("RGBa").resize((round(size[0] * f), round(size[1] * f)), Image.LANCZOS).convert("RGBA")
         q = np.asarray(out).copy()
         q[..., 3] = np.where(q[..., 3] > 110, 255, 0)
