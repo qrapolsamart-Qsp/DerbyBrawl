@@ -63,7 +63,8 @@ class Ent:
 	var ns := 0  # stomps taken in this knockdown
 	var ph := 1  # boss phase; 2 once it has powered up at half health
 	var ucd := 0  # boss phase 2: frames until the next big move
-	var gcd := 0  # โล่น้องรัก: frames until he can raise the shield again
+	var gcd := 0  # โล่น้องรัก: frames until the next shield; คิงแฮรี่: until he fixes his hair again
+	var near := 0  # คิงแฮรี่: frames the player has stood close to him
 	var chain := 0  # boss 2: ground slams left in the big move
 	var say := ""  # speech bubble
 	var sayT := 0  # frames it stays up (negative: waiting to come on screen)
@@ -337,7 +338,7 @@ var move_count := {}  # autotest: how often each new move was used per stage
 func setst(e: Ent, s: String) -> void:
 	if autotest and e == P and s in ["dash", "dashatk", "grab", "gthrow", "sp", "patk", "throw", "stomp"]:
 		move_count[s] = int(move_count.get(s, 0)) + 1
-	if autotest and e != P and s in ["butt", "hug", "slide", "order", "enrage", "ult", "slam", "shield", "header"]:
+	if autotest and e != P and s in ["butt", "hug", "slide", "order", "enrage", "ult", "slam", "shield", "header", "preen", "scorpion"]:
 		move_count["f_" + s] = int(move_count.get("f_" + s, 0)) + 1
 	if autotest and e == P and s == "idle" and P.state == "caught":
 		move_count["escaped"] = int(move_count.get("escaped", 0)) + 1
@@ -966,6 +967,10 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		return false
 	if t.state == "down" and t.z <= 0 and t.vz <= 0 and t.t > 6:
 		return false
+	if t.state == "preen" and a == P:
+		dmg *= 1.5
+		t.gcd = 300
+		fx.append({k = "txt", s = "ผมเสียทรง!!", x = t.x, y = t.y, z = 170.0, t = 0})
 	if t.state == "shield" and a == P and hotT <= 0 and int(sign(kb)) == -t.face:
 		if P.state in ["atk", "patk", "dashatk", "jump"]:  # from the front: bounces off
 			P.vx = 0
@@ -1767,6 +1772,8 @@ func upFoe(e: Ent) -> void:
 	var ady := absf(pdy)
 	var pdown := P.hp <= 0
 	var boss := is_boss(e)
+	if e.k == "h":
+		e.near = e.near + 1 if adx < 80 and ady < 24 else maxi(0, e.near - 2)
 	match e.state:
 		"idle", "walk":
 			if pdown:
@@ -1788,6 +1795,12 @@ func upFoe(e: Ent) -> void:
 				elif f.get("shield", 0) and e.cd <= 0 and ady < 14 and adx > 120 and adx < 300 and randf() < .03 and e.x > cam + 12 and e.x < cam + W - 12:
 					setst(e, "slide")
 					talk(e, "น้องรักมาแล้วคร้าบ~", 70)
+				elif f.get("header", 0) and e.near > 70 and e.cd <= 25 and P.state != "down":
+					setst(e, "scorpion")
+					e.near = 0
+				elif f.get("header", 0) and e.gcd <= 0 and adx > 90 and randf() < .02 and e.x > cam + 40 and e.x < cam + W - 40:
+					setst(e, "preen")
+					talk(e, "ขอเสยผมแป๊บ~", 70)
 				elif f.get("header", 0) and e.cd <= 0 and ady < 18 and adx > 52 and adx < 320 and randf() < .06 and e.x > cam + 12 and e.x < cam + W - 12:
 					setst(e, "header")
 					talk(e, "โหม่งเดียวจบ!!", 60)
@@ -1962,6 +1975,31 @@ func upFoe(e: Ent) -> void:
 					e.cd = rnd(110, 170)
 			if e.state == "header" and e.t >= 64:
 				setst(e, "dizzy")
+		"preen":  # คิงแฮรี่ fixes his hair: free hits, but let him finish and he comes back sure of himself
+			if e.t >= 80:
+				setst(e, "idle")
+				e.gcd = randi_range(420, 640)
+				e.cd = 10
+				e.rage = 300
+				talk(e, "หล่อแล้ว ลุย!!", 60)
+				snd(1200, .18, "sine", .05)
+		"scorpion":  # dives forward and whips both heels over: hits in front and behind
+			if e.t == 16:
+				e.vz = 7
+				whoosh(1.2)
+			if e.t >= 16 and (e.vz > 0 or e.z > 0):
+				e.z = maxf(0, e.z + e.vz)
+				e.vz -= .6
+				e.x += e.face * 2.5
+				if e.z <= 0: e.vz = 0
+			if e.t >= 20 and e.t <= 32 and not e.hs.has(P) and adx < 78 and ady < 28 and P.z < 60:
+				if hit(e, P, e.dmg * 1.4, true, sg1(pdx) * 6):
+					e.hs[P] = true
+			if e.t >= 62:  # has to pick himself up afterwards
+				e.z = 0
+				e.vz = 0
+				setst(e, "idle")
+				e.cd = rnd(90, 140)
 		"butt":  # จ่าเม้ง: push the shades up (tell), then a flying headbutt along the row
 			if e.t == 1:
 				fx.append({k = "txt", s = "จ่าสั่งลุย!!", x = e.x, y = e.y, z = 150.0, t = 0})
@@ -2671,6 +2709,8 @@ func _process(delta: float) -> void:
 			elif mode == "play" and goalT > 0 and goalT < 100: tag = "goal"
 			elif mode == "play" and hotT > 0 and hotT < 340: tag = "hot"
 			elif mode == "play" and foes.any(func(o): return o.state == "shield" and o.t > 8 and o.x > cam + 60 and o.x < cam + W - 60): tag = "shield"
+			elif mode == "play" and foes.any(func(o): return o.state == "preen" and o.t > 30): tag = "preen"
+			elif mode == "play" and foes.any(func(o): return o.state == "scorpion" and o.t > 22): tag = "scorpion"
 			elif mode == "play" and foes.any(func(o): return o.state == "header" and o.t > 38): tag = "header"
 			elif mode == "play" and foes.any(func(o): return o.state == "header" and o.t > 16 and o.t < 30): tag = "headprep"
 			elif mode == "play" and foes.any(func(o): return o.sayT > 0 and o.sayT < 100 and o.hp > 0 and not is_boss(o)): tag = "tease"
@@ -3518,8 +3558,13 @@ func foeFrame(e: Ent, key: String) -> String:
 				return "side" if t < 8 else "run"
 			return ("wind" if key == "b3" else "stance") if t < 8 else "atk"
 		"slam": return "atk" if e.z > 0 else "stance"
-		"shield": return "stance"
-		"header": return ("stance" if t < 14 else "hurt") if t < 34 else "charge"  # head back, then forward
+		"shield": return "shield" if FS[key].has("shield") else "stance"
+		"preen": return "preen" if FS[key].has("preen") else "stance"
+		"scorpion":
+			if t < 16: return "prep" if FS[key].has("prep") else "stance"
+			if t < 41: return "scorpion" if FS[key].has("scorpion") else "dive"
+			return "getup"
+		"header": return ("stance" if t < 14 else ("prep" if FS[key].has("prep") else "hurt")) if t < 34 else "charge"  # head back, then forward
 		"butt": return "prep" if t < 32 else "butt"
 		"hugrun": return "stance" if t < 12 else "charge"
 		"hug": return "hug"
@@ -3554,7 +3599,12 @@ func drawFS(e: Ent, key: String) -> void:
 		xf(Transform2D(0, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(foeTint(e)))
 		xr()
-	if e.state == "shield": drawShield(e)
+	if e.state == "shield" and not FS[key].has("shield"): drawShield(e)
+	if e.state == "preen" and e.t > 12:  # a glint that travels across his hair
+		for i in 3:
+			var q := fmod(e.t * .03 + i * .33, 1.0)
+			stext("✦", e.x + (q - .5) * 54, e.y - 150 - sin(q * PI) * 12, roundf(12 + 10 * sin(q * PI)), "#fff2a8")
+	if e.state == "scorpion" and e.t < 40: stext("สกอร์เปี้ยนคิก!!", e.x, e.y - 186, 22, "#ffd23f")
 	if e.state == "header" and e.t < 34: stext("!", e.x, e.y - 178, 26, "#ff4a3a")
 	if e.state == "trio" and e.t >= 50 and e.t < 80:
 		stext("!", e.x, e.y - 150, 28, "#ff4a3a")
