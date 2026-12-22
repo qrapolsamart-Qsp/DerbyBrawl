@@ -43,6 +43,9 @@ class Ent:
 	var jy := 0.0
 	var pk := false
 	var gone := false
+	var wv := 0  # which victory pose (win_0..2)
+	var lt := 0  # frames left of the jump-landing crouch
+	var hk := "hurt"  # hurt pose for the current hit: hurt, hurt_hi or hurt_back
 	var gv = null  # player: foe being held
 	var wpn = null  # player: steel pipe in hand (a prop)
 	var wuse := 0  # hits left before the pipe gives out
@@ -293,6 +296,8 @@ func setst(e: Ent, s: String) -> void:
 		move_count["f_" + s] = int(move_count.get("f_" + s, 0)) + 1
 	if autotest and e == P and s == "idle" and P.state == "caught":
 		move_count["escaped"] = int(move_count.get("escaped", 0)) + 1
+	if s == "win":
+		e.wv = randi() % 3
 	e.state = s
 	e.t = 0
 	e.hs = {}
@@ -444,7 +449,9 @@ func has_xfr() -> bool:
 
 # grab / throw / bear-hug / run frames: kits that have them drawn use them, others fall back to older frames
 const GFR := {g_hold = "c_guard", g_knee = "knee", g_throw = "throw", caught = "hurt", run_0 = "gwk_1", run_1 = "gwk_2",
-	sup_0 = "super", sup_1 = "super", sup_2 = "release"}
+	sup_0 = "super", sup_1 = "super", sup_2 = "release",
+	walk6_0 = "gwk_1", walk6_1 = "gwk_pass", walk6_2 = "gwk_pass", walk6_3 = "gwk_2", walk6_4 = "gwk_pass", walk6_5 = "gwk_pass",
+	hurt_hi = "hurt", hurt_back = "hurt", land = "c_guard", win_0 = "win", win_1 = "win", win_2 = "win"}
 # super poses drawn in mid-air: lifted off the ground while shown
 const SUP_AIR := {"1:sup_1": 34, "4:sup_2": 26}
 var gfr_ok := {}
@@ -929,7 +936,11 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		if comboN >= 5 and comboN % 5 == 0:
 			roar(.55 + minf(.4, comboN * .02))
 	var hugged: bool = t == P and P.state == "caught" and not kd and t.hp > 0
-	if not hugged:
+	# the hero hit from behind lurches forward instead of turning round
+	var from_back: bool = t == P and not kd and t.hp > 0 and kb != 0 and int(sign(kb)) == P.face
+	if t == P:
+		P.hk = "hurt_back" if from_back else ("hurt_hi" if dmg >= 10 else "hurt")
+	if not hugged and not from_back:
 		t.face = -1 if kb > 0 else 1
 	grunt_hit(t, kd)
 	if t == P and (kd or t.hp <= 0):
@@ -1016,6 +1027,7 @@ func upPlayer() -> void:
 	var h := p.h
 	p.t += 1
 	p.la += 1
+	if p.lt > 0: p.lt -= 1
 	if p.inv > 0: p.inv -= 1
 	if p.cd > 0: p.cd -= 1
 	if p.pcd > 0: p.pcd -= 1
@@ -1234,6 +1246,7 @@ func upPlayer() -> void:
 			if p.z <= 0:
 				p.z = 0
 				setst(p, "idle")
+				p.lt = 8
 				for sd in [-1, 1]:
 					fx.append({k = "dust", x = p.x + sd * 16, y = p.y, t = 0})
 		"sp":
@@ -1747,6 +1760,7 @@ func stepStage() -> void:
 			save_game()
 			mode = "chapter" if si >= CH_END else "clear"
 			mt = 0
+			setst(P, "win")
 			snd(660, .3, "triangle", .05)
 			get_tree().create_timer(.18).timeout.connect(func(): snd(990, .4, "triangle", .05))
 			if autotest:
@@ -2502,7 +2516,7 @@ func tumFrame(e: Ent) -> String:
 				return "cwalk_%d" % (fl(G / 9.0) % 4)
 			if e.wpn != null:
 				return "pwalk_%d" % (fl(G / 8.0) % 4)
-			return ["gwk_1", "gwk_pass", "gwk_2", "gwk_pass"][fl(G / 8.0) % 4]
+			return gfr("walk6_%d" % (fl(G / 6.0) % 6))
 		"atk":
 			if t < 4: return "c_guard"
 			return ["c_jab", "c_cross", "c_upper"][e.combo]
@@ -2512,13 +2526,15 @@ func tumFrame(e: Ent) -> String:
 			var R := 34 if superOf().kind == "storm" else 16
 			t -= SP_LEAD
 			return gfr("sup_0") if t < R * .55 else (gfr("sup_1") if t < R else gfr("sup_2"))
-		"hurt": return "hurt"
+		"hurt": return gfr(e.hk) if e.hk != "hurt" else "hurt"
 		"down": return "fall" if (e.z > 0 or t < 14) else ("getup" if t > 50 else "lie")
-		"win": return "win"
+		"win": return gfr("win_%d" % e.wv)
 	if e.carry != null:
 		return "lift"
 	if e.wpn != null:
 		return "p_ready"
+	if e.lt > 0:
+		return gfr("land")
 	return "c_guard"
 
 # Title screen character: the full-resolution drawing of the current kit (cut from its sheet),
@@ -3284,7 +3300,7 @@ func _draw() -> void:
 		rect(0, 0, W, H, Color(0, 0, 0, .7))
 		stext("จบบทที่ 1!", W / 2.0, H / 2.0 - 110, 64, "#ffd23f")
 		text("ล้มบอสครบ 4 สนาม · แต้ม " + fmt(score), W / 2.0, H / 2.0 - 44, 22, "#ffffff")
-		drawSprite("win" if fl(G / 30.0) % 2 else "br2", W / 2.0, H / 2.0 + 120, 1, 1.3)
+		drawSprite(gfr("win_%d" % P.wv), W / 2.0, H / 2.0 + 120, 1, 1.3)
 		drawGrade()
 		text("บทที่ 2 เร็วๆ นี้: สเปอร์ส · ซิตี้ · ห้อง VAR", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)
 		if mt > 90 and fl(G / 30.0) % 2:
