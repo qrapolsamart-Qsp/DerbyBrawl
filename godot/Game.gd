@@ -434,7 +434,10 @@ func has_xfr() -> bool:
 	return ResourceLoader.exists("res://assets/kits/%d/lift.png" % maxi(ki, 0))
 
 # grab / throw / bear-hug / run frames: kits that have them drawn use them, others fall back to older frames
-const GFR := {g_hold = "c_guard", g_knee = "knee", g_throw = "throw", caught = "hurt", run_0 = "gwk_1", run_1 = "gwk_2"}
+const GFR := {g_hold = "c_guard", g_knee = "knee", g_throw = "throw", caught = "hurt", run_0 = "gwk_1", run_1 = "gwk_2",
+	sup_0 = "super", sup_1 = "super", sup_2 = "release"}
+# super poses drawn in mid-air: lifted off the ground while shown
+const SUP_AIR := {"1:sup_1": 34, "4:sup_2": 26}
 var gfr_ok := {}
 var GTEX := {}
 var GAB := {}
@@ -1245,16 +1248,17 @@ func superStep(p: Ent) -> void:
 	var S := superOf()
 	var t := p.t
 	match S.kind:
-		"storm":  # pull everyone in, then blow them away
+		"storm":  # twin tornadoes pull everyone in, then a big one blows them away
+			if t == 12:
+				for sd in [-1, 1]:
+					anim("storm", p.x + sd * 150, p.y + 4, 34, 1.0)
 			if t >= 12 and t < 34:
 				for e in foes:
 					if e.hp > 0 and e.state != "dead" and absf(e.x - p.x) < 340 and absf(e.y - p.y) < 90:
 						e.x += clampf(p.x - e.x, -5, 5)
 						e.y += clampf(p.y - e.y, -2, 2)
-				if t % 4 == 0:
-					fx.append({k = "gust", x = p.x + rnd(-300, 300), y = p.y + rnd(-60, 30), t = 0, col = S.c1})
 			if t == 34:
-				fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = 1.5, col = S.c1})
+				anim("storm", p.x + p.face * 70, p.y + 6, 30, 1.35)
 				shake = 14
 				for e in foes.duplicate():
 					if absf(e.x - p.x) < 200 and absf(e.y - p.y) < 80:
@@ -1265,40 +1269,60 @@ func superStep(p: Ent) -> void:
 				var n := 0
 				for e in foes.duplicate():
 					if n < 5 and e.hp > 0 and e.state != "dead" and e.x > cam and e.x < cam + W:
-						fx.append({k = "bolt", x = e.x, y = e.y, t = 0, seed = randi() % 1000, col = S.c1})
+						anim("bolt", e.x, e.y + 4, 26, 1.0, -n * 3)
 						hit(p, e, 30, true, sg1(e.x - p.x) * 5)
 						n += 1
+				if n == 0:  # nobody on screen: still strike in front so the move reads
+					anim("bolt", p.x + p.face * 120, p.y + 4, 26, 1.0)
 				shake = 16
 			return
 	if t != 16:
 		return
-	fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = 1.0, col = S.c1})
 	shake = 14
 	match S.kind:
-		"fire":  # pillars of fire along the row, wider reach
-			for i in 7:
-				fx.append({k = "pillar", x = p.x + (i - 3) * 70, y = p.y + rnd(-10, 10), t = -(i % 4) * 2, col = S.c1})
+		"fire":  # a wall of fire rolling out in front, plus a little behind
+			for i in 6:
+				anim("fire", p.x + p.face * (46 + i * 50), p.y + rnd(-6, 6), 34, 1.25 - i * .05, -i * 2)
+			anim("fire", p.x - p.face * 60, p.y - 4, 30, .9, -4)
 			for e in foes.duplicate():
 				if absf(e.x - p.x) < 260 and absf(e.y - p.y) < 70:
 					hit(p, e, 34, true, sg1(e.x - p.x) * 6)
-		"ice":  # freezes everyone close by for a while
-			for i in 10:
-				fx.append({k = "shard", x = p.x + rnd(-200, 200), y = p.y + rnd(-50, 30), t = 0, col = S.c1})
+		"ice":  # crystals burst up and freeze everyone close by for a while
+			for i in 4:
+				anim("ice", p.x + (i - 1.5) * 110 + rnd(-15, 15), p.y + rnd(-20, 20), 40, 1.1, -i * 2)
 			for e in foes.duplicate():
 				if absf(e.x - p.x) < 220 and absf(e.y - p.y) < 75 and hit(p, e, 20, false, sg1(e.x - p.x) * 2) and e.hp > 0:
 					setst(e, "frozen")
-		"sun":  # burst of sunlight that also patches you up
-			for i in 12:
-				fx.append({k = "ray", x = p.x, y = p.y - 70, a = i * PI / 6.0, t = 0, col = S.c1})
+					anim("ice", e.x, e.y + 3, 44, 1.25)
+		"sun":  # a burst of sunlight that also patches you up
+			anim("sun", p.x + p.face * 30, p.y - 80, 30, 1.0)
+			anim("gold", p.x, p.y, 26, .9)
 			P.hp = minf(P.mx_hp, P.hp + P.mx_hp * .12)
 			fx.append({k = "txt", s = "+พลัง", x = p.x, y = p.y, z = 170.0, t = 0})
 			for e in foes.duplicate():
 				if absf(e.x - p.x) < 190 and absf(e.y - p.y) < 70:
 					hit(p, e, 26, true, sg1(e.x - p.x) * 6)
-		_:
+		_:  # golden shockwave
+			anim("gold", p.x, p.y, 28, 1.1)
 			for e in foes.duplicate():
 				if absf(e.x - p.x) < 180 and absf(e.y - p.y) < 70:
 					hit(p, e, 28, true, sg1(e.x - p.x) * 6)
+
+# drawn effect strips (assets/fx/<name>_0..5.png), played once over n frames; t0 < 0 delays it
+func anim(nm: String, x: float, y: float, n: int, sc := 1.0, t0 := 0) -> void:
+	fx.append({k = "anim", a = nm, x = x, y = y, t = t0, n = n, s = sc, mir = 1 if randf() < .5 else -1})
+
+var FXT := {}
+var FXM := {}
+func fx_tex(nm: String) -> Array:
+	if not FXT.has(nm):
+		if FXM.is_empty():
+			FXM = JSON.parse_string(FileAccess.get_file_as_string("res://assets/fx/meta.json"))
+		var a := []
+		for i in 6:
+			a.append(load("res://assets/fx/%s_%d.png" % [nm, i]))
+		FXT[nm] = a
+	return FXT[nm]
 
 # ---------------------------------------------------------------- foes
 func _boss_special(e: Ent, adx: float, ady: float) -> bool:
@@ -1775,7 +1799,7 @@ func fxStep() -> void:
 				f.vz = 0
 		if f.k == "txt":
 			f.z += .8
-	fx = fx.filter(func(f): return f.t < FX_LIFE.get(f.k, 10))
+	fx = fx.filter(func(f): return f.t < f.get("n", FX_LIFE.get(f.k, 10)))
 
 # ---------------------------------------------------------------- props
 func mkProps(i: int) -> Array:
@@ -2467,7 +2491,9 @@ func tumFrame(e: Ent) -> String:
 			return ["c_jab", "c_cross", "c_upper"][e.combo]
 		"kick": return "knee" if t < 8 else "kick_ext"
 		"jump": return "jumpkick" if e.jk else "jump"
-		"sp": return "super" if t < 16 else "release"
+		"sp":
+			var R := 34 if superOf().kind == "storm" else 16
+			return gfr("sup_0") if t < R * .55 else (gfr("sup_1") if t < R else gfr("sup_2"))
 		"hurt": return "hurt"
 		"down": return "fall" if (e.z > 0 or t < 14) else ("getup" if t > 50 else "lie")
 		"win": return "win"
@@ -2651,7 +2677,8 @@ func drawTum(e: Ent) -> void:
 	var lie := -22.0 if k == "lie" else 0.0
 	# standing still: a slow breathing bob (stretches up from the feet by a couple of pixels)
 	var breath := 1.0 + .018 * sin(G * .09) if e.state == "idle" and e.z <= 0 else 1.0
-	drawSprite(k, e.x + e.face * lie, e.y - e.z, e.face, 1, e.hf > 0, breath)
+	var air: float = SUP_AIR.get("%d:%s" % [maxi(0, int(SAVE.kit)), k], 0) if e.state == "sp" else 0.0
+	drawSprite(k, e.x + e.face * lie, e.y - e.z - air, e.face, 1, e.hf > 0, breath)
 	if e.carry != null:
 		var hy := 136.0
 		if has_xfr() and k in ["lift", "cwalk1", "cwalk2"]:
@@ -2897,56 +2924,20 @@ func drawItem(it: Dictionary) -> void:
 	var tex: Texture2D = ITEMT[it.get("k", "pie")]
 	draw_texture(tex, Vector2(roundf(it.x - tex.get_width() / 2.0), roundf(y - tex.get_height())))
 
-const FX_LIFE := {cf = 90, ring = 26, txt = 40, dust = 14, pillar = 34, bolt = 20, shard = 40, ray = 30, gust = 22}
+const FX_LIFE := {cf = 90, ring = 26, txt = 40, dust = 14}
 
 func drawFx(f: Dictionary) -> void:
 	var oga := ga
 	match f.k:
-		"pillar":  # fire column rising from the ground, fading out
+		"anim":  # one of the drawn effect strips, six frames over its life
 			if f.t < 0: return
-			var k: float = f.t / 34.0
-			var hgt: float = 200 * minf(1.0, f.t / 6.0)
-			ga = (1 - k) * .85
-			rect(f.x - 18, f.y - hgt, 36, hgt, Color(1, .35, .1))
-			rect(f.x - 10, f.y - hgt * .85, 20, hgt * .85, Color(1, .75, .25))
-			ell(f.x, f.y, 34, 10, Color(1, .4, .1, .6))
-			ga = oga
-		"bolt":  # zigzag from the sky down onto the target
-			var k: float = f.t / 20.0
-			ga = 1 - k
-			var x0: float = f.x
-			var y0: float = f.y - 520
-			var r := RandomNumberGenerator.new()
-			r.seed = f.seed
-			for i in 8:
-				var x1: float = f.x + r.randf_range(-26, 26) if i < 7 else f.x
-				var y1: float = y0 + 520 / 8.0
-				line(x0, y0, x1, y1, 7, f.col)
-				line(x0, y0, x1, y1, 3, "#ffffff")
-				x0 = x1
-				y0 = y1
-			ell(f.x, f.y, 40, 12, Color(1, .95, .5, .5))
-			ga = oga
-		"shard":  # ice crystal popping up out of the ground
-			var k: float = f.t / 40.0
-			var hgt: float = 46 * minf(1.0, f.t / 5.0)
-			ga = 1 - k * k
-			line(f.x, f.y, f.x - 6, f.y - hgt, 6, f.col)
-			line(f.x + 8, f.y, f.x + 12, f.y - hgt * .7, 5, "#ffffff")
-			line(f.x - 8, f.y, f.x - 16, f.y - hgt * .6, 4, "#8fd0ff")
-			ga = oga
-		"ray":  # sun rays spinning out
-			var k: float = f.t / 30.0
-			ga = (1 - k) * .8
-			var a: float = f.a + k * .6
-			line(f.x + cos(a) * 30, f.y + sin(a) * 30, f.x + cos(a) * (60 + k * 240), f.y + sin(a) * (60 + k * 240), 8 * (1 - k) + 2, f.col)
-			ga = oga
-		"gust":  # streaks of wind blowing toward the player
-			var k: float = f.t / 22.0
-			ga = sin(k * PI) * .7
-			line(f.x - 40, f.y - 60, f.x + 40, f.y - 66, 3, f.col)
-			line(f.x - 30, f.y - 40, f.x + 50, f.y - 44, 2, "#ffffff")
-			ga = oga
+			var frs := fx_tex(f.a)
+			var i := clampi(int(f.t * 6 / f.n), 0, 5)
+			var tex: Texture2D = frs[i]
+			var m: Array = FXM[f.a]
+			xf(Transform2D(0, Vector2(f.s * f.mir, f.s), 0, Vector2(roundf(f.x), roundf(f.y))))
+			draw_texture(tex, Vector2(-m[0], -m[1]), cc(Color.WHITE))
+			xr()
 		"hit":
 			var r: float = 6 + f.t * 3
 			var col := "#ffffff" if f.t < 4 else "#ffd23f"
