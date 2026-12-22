@@ -99,7 +99,7 @@ const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
 # per-look size tweaks: the stocky stage-4 fans read bigger than the slim boss, so shrink them and grow him
 const HERO_DRAW := 1.0
-const KEY_DRAW := {g4b = .86, g4c = .86, g4d = .86, b4 = 1.14}
+const KEY_DRAW := {g4b = .95, g4c = .95, g4d = .95, g2 = 1.1, g3 = 1.04, b4 = 1.14}
 const KITS := [
 	{n = "ลายเดิม (เหลือง 12)", sh = ""},
 	{n = "ปีศาจแดง", sh = "#d8202a", so = "#151515", nu = "#151515"},
@@ -1267,7 +1267,7 @@ func lastPunch(e: Ent, kb: float) -> void:
 
 # how much anger is left after this stage, for the receipt
 func heatLeft() -> int:
-	return clampi(int(62 - nHit * .32 - nStomp * 1.0 - nBroke * 1.2 - nThrow * 1.0), 3, 45)
+	return clampi(int(62 - nHit * .14 - nStomp * .5 - nBroke * .6 - nThrow * .6), 3, 45)
 
 # Stage grade from time, damage taken and best combo (S best). Bonus points go to the score.
 func calcGrade() -> void:
@@ -1277,6 +1277,10 @@ func calcGrade() -> void:
 	pts += 2 if st_taken < 70 else (1 if st_taken < 170 else 0)
 	pts += 2 if st_combo >= 10 else (1 if st_combo >= 6 else 0)
 	grade = "S" if pts >= 5 else ("A" if pts >= 3 else ("B" if pts >= 1 else "C"))
+	# speed and combos can't hide a beating (a full health bar is 110)
+	if st_taken > 550: grade = "C"
+	elif st_taken > 330 and grade != "C": grade = "B"
+	elif st_taken >= 110 and grade == "S": grade = "A"
 	grade_bonus = {"S": 5000, "A": 3000, "B": 1000, "C": 0}[grade]
 	score += grade_bonus
 	if autotest:
@@ -1646,10 +1650,10 @@ func superStep(p: Ent) -> void:
 				if absf(e.x - p.x) < 190 and absf(e.y - p.y) < 70:
 					hit(p, e, 26, true, sg1(e.x - p.x) * 6)
 		_:  # golden shockwave
-			anim("gold", p.x, p.y, 28, 1.1)
+			anim("gold", p.x, p.y, 28, 1.4)
 			for e in foes.duplicate():
-				if absf(e.x - p.x) < 180 and absf(e.y - p.y) < 70:
-					hit(p, e, 28, true, sg1(e.x - p.x) * 6)
+				if absf(e.x - p.x) < 230 and absf(e.y - p.y) < 70:
+					hit(p, e, 32, true, sg1(e.x - p.x) * 6)
 
 # drawn effect strips (assets/fx/<name>_0..5.png), played once over n frames; t0 < 0 delays it
 func anim(nm: String, x: float, y: float, n: int, sc := 1.0, t0 := 0) -> void:
@@ -2326,6 +2330,11 @@ func stepStage() -> void:
 		cam_acc_max = maxf(cam_acc_max, absf(camv - camv_was))
 
 func fxStep() -> void:
+	for f in fx:  # a new pop-up text steps above any fresh one close by
+		if f.k == "txt" and f.t == 0:
+			for o in fx:
+				if o.k == "txt" and o.t > 0 and o.t < 20 and absf(o.x - f.x) < 120 and absf((o.y - o.z) - (f.y - f.z)) < 24:
+					f.z = f.y - (o.y - o.z) + 24
 	for f in fx:
 		f.t += 1
 		if f.k == "cf":
@@ -3317,7 +3326,7 @@ func drawTitleArt() -> void:
 		return  # title_spr shows the key art
 	if ki <= 0:
 		var k := "win" if fl(G / 50.0) % 4 == 3 else ("br2" if fl(G / 30.0) % 2 else "c_guard")
-		drawSprite(k, W - 245, 500, 1, 2.2)
+		drawSprite(k, W - 245, 500, 1, 2.5)
 		return
 	if not title_art.has(ki):
 		title_art[ki] = load("res://assets/kits/%d/art.png" % ki)
@@ -3358,12 +3367,13 @@ func drawTum(e: Ent) -> void:
 			drawSprite(a.k, a.x, a.y - a.z, a.f, HERO_DRAW, false)
 		ga = oga
 	ell(e.x, e.y, 30 * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
+	if e.z <= 0: ells(e.x, e.y, 32, 9, Color(1, .82, .25, .75), 2)  # foot ring: finds the hero in a crowd
 	if hotT > 0:
 		for i in 3:
-			ell(e.x, e.y - e.z - 62, 34 + i * 12, 66 + i * 11, Color(1, .25, .08, (.14 + .05 * sin(G * .3 + i)) * minf(1, hotT / 40.0)))
+			ell(e.x, e.y - e.z - 62, 30 + i * 8, 56 + i * 3, Color(1, .25, .08, (.14 + .05 * sin(G * .3 + i)) * minf(1, hotT / 40.0)))
 	if e.state == "sp":
 		var sc := Color(superOf().c1)
-		ell(e.x, e.y - 60, 60, 80, Color(sc.r, sc.g, sc.b, .3 + .1 * sin(G * .3)))
+		ell(e.x, e.y - 58, 46, 58, Color(sc.r, sc.g, sc.b, .2 + .08 * sin(G * .3)))
 	var lie := -22.0 if k == "lie" else 0.0
 	# standing still: a slow breathing bob (stretches up from the feet by a couple of pixels)
 	var breath := 1.0 + .018 * sin(G * .09) if e.state == "idle" and e.z <= 0 else 1.0
@@ -3772,6 +3782,7 @@ func drawHUD() -> void:
 	var h := P.h
 	var S: Dictionary = STAGES[si]
 	rr(12, 12, 330, 74, 14, Color(0, 0, 0, .6))
+	circ(48, 49, 27.5, Color(1, 1, 1, .7))
 	circ(48, 49, 26, h.shirt)
 	text(h.no, 48, 50, 26, h.num)
 	text(h.name, 86, 28, 17, "#ffffff", "left")
@@ -3851,15 +3862,16 @@ func drawMenu() -> void:
 				for q in 3:
 					rect(r.position.x + 5 + q * 9, r.position.y + 2, 4, r.size.y - 12, kk.st)
 			rect(r.position.x + 4, r.position.y + r.size.y - 9, r.size.x - 8, 6, kk.get("so", "#12305e"))
+			rrs(r.position.x, r.position.y, r.size.x, r.size.y, 6, Color(1, 1, 1, .6), 1.5)
 			if i == int(SAVE.kit):
 				rrs(r.position.x - 3, r.position.y - 3, r.size.x + 6, r.size.y + 6, 8, "#ffd23f", 3)
 		rr(70, 462, 180, 46, 12, Color(1, 210 / 255.0, 63 / 255.0, .95))
 		text("เสร็จแล้ว", 160, 486, 22, "#1b1b1b")
 		var fr := ["c_guard", "c_cross", "win"]
 		for i in 3:
-			drawSprite(fr[i], 560 + i * 150, 470, 1, 1.45 if i == 1 else 1.2)
-		text("◀", 500, 300, 40, "#ffd23f")
-		text("▶", W - 40, 300, 40, "#ffd23f")
+			drawSprite(fr[i], [575, 705, 885][i], 470, 1, 1.5 if i == 1 else 1.35)
+		text("◀", 500, 250, 40, "#ffd23f")
+		text("▶", W - 40, 250, 40, "#ffd23f")
 	elif mode == "stages":
 		stext("เลือกด่าน · บทที่ 1", W / 2.0, 70, 40, "#ffd23f")
 		var NL := [["โรงละคร", "แห่งความฝัน"], ["ถิ่นเดอะค็อป", ""], ["ป้อมปืนใหญ่", "ลอนดอนเหนือ"], ["บ้านสิงห์", "ลอนดอนตะวันตก"]]
@@ -3921,7 +3933,7 @@ func drawVentClear() -> void:
 	rect(0, 0, W, H, Color(0, 0, 0, .66))
 	stext("จบเกม! พลิกชนะ %d-%d" % [lossN + 1, lossN], W / 2.0, 62, 50, "#ffd23f")
 	text(ventFoe() + " หน้าจ๋อยคาบ้าน", W / 2.0, 108, 20, "#ffffff")
-	drawSprite(gfr("win_%d" % P.wv), W / 2.0 - 190, 392, 1, 1.35)
+	drawSprite(gfr("win_%d" % P.wv), W / 2.0 - 190, 392, 1, 1.55)
 	drawReceipt(W / 2.0 + 130, 142)
 	text("แพ้แค่นัดเดียว นัดหน้าเอาใหม่ พรุ่งนี้ก็ยังเชียร์อยู่ดี", W / 2.0, 426, 19, "#e7f1ea", "center", 600)
 	for i in 2:
@@ -3973,12 +3985,12 @@ func drawGrade() -> void:
 	if grade == "":
 		return
 	var gc: String = {"S": "#ffd23f", "A": "#7dff9a", "B": "#bfe9ff", "C": "#cccccc"}[grade]
-	var pop := 1.0 + maxf(0, 1 - mt / 12.0) * .8
+	var pop := 1.0 + maxf(0, 1 - mt / 12.0) * .3
 	var px := W - 120.0
 	var py := 300.0
 	rr(px - 100, py, 200, 214, 14, Color(0, 0, 0, .6))
 	text("เกรดด่าน", px, py + 26, 16, "#bcd6c8")
-	stext(grade, px, py + 92, roundf(96 * pop), gc)
+	stext(grade, px, py + 80, roundf(72 * pop), gc)
 	var secs := int(stage_frames / 60.0)
 	text("เวลา %d:%02d · โดนตี %d" % [secs / 60, secs % 60, int(st_taken)], px, py + 140, 14, "#ffffff")
 	text("คอมโบสูงสุด %d" % st_combo, px, py + 162, 14, "#ffffff")
@@ -4025,6 +4037,13 @@ func ov(t1: String, t2: String, t3: String, col: String) -> void:
 	text(t2, W / 2.0, H / 2.0 + 14, 22, "#ffffff")
 	if t3 != "" and fl(G / 30.0) % 2:
 		text(t3, W / 2.0, H / 2.0 + 60, 18, "#ffd23f")
+
+# a prop standing in front of the hero or a boss is drawn see-through
+func hidesFighter(o: Ent) -> bool:
+	if o.y > P.y and absf(o.x - P.x) < 50: return true
+	for e in foes:
+		if is_boss(e) and o.y > e.y and absf(o.x - e.x) < 50: return true
+	return false
 
 func _draw() -> void:
 	var tt: Array = titleTex(int(SAVE.kit)) if title_spr else []
@@ -4074,14 +4093,18 @@ func _draw() -> void:
 	for h in haz:
 		drawHaz(h)
 	var dl: Array = foes.duplicate()
-	dl.append(P)
+	if mode != "clear" or vent:  # the stage-clear screen draws him in front instead
+		dl.append(P)
 	for o in props:
 		if not o.held:
 			dl.append(o)
 	dl.sort_custom(func(a, b): return a.y < b.y)
 	for e in dl:
 		if e.obj:
+			var oga := ga
+			if hidesFighter(e): ga *= .45
 			drawObj(e, e.x, e.y - e.z, false)
+			ga = oga
 		else:
 			drawEnt(e)
 	for b in balls:
@@ -4093,7 +4116,7 @@ func _draw() -> void:
 	if P.stun > 0:
 		for i in 3:
 			var a := G * .15 + i * 2.1
-			stext("★", P.x + cos(a) * 24, P.y - 150 + sin(a) * 6, 16, "#bfe9ff")
+			stext("★", P.x + cos(a) * 24, P.y - 134 + sin(a) * 6, 16, "#bfe9ff")
 	if P.carry == null and P.hp > 0 and (P.state == "idle" or P.state == "walk"):
 		var o = nearObj(P, true)
 		if o != null:
@@ -4170,6 +4193,7 @@ func _draw() -> void:
 		drawVentClear()
 	elif mode == "clear":
 		ov("ชนะที่" + S.city + "!", "แต้ม " + fmt(score) + " · ฟื้นพลัง +40", "กด Enter หรือคลิกเพื่อไปด่านต่อไป", "#ffd23f")
+		drawSprite(gfr("win_%d" % P.wv), W / 2.0, 524, 1, 1.2)
 		drawGrade()
 		drawReceipt(170, 296)
 	if mode == "over":
@@ -4178,7 +4202,7 @@ func _draw() -> void:
 		rect(0, 0, W, H, Color(0, 0, 0, .7))
 		stext("จบบทที่ 1!", W / 2.0, H / 2.0 - 110, 64, "#ffd23f")
 		text("ล้มบอสครบ 4 สนาม · แต้ม " + fmt(score), W / 2.0, H / 2.0 - 44, 22, "#ffffff")
-		drawSprite(gfr("win_%d" % P.wv), W / 2.0, H / 2.0 + 124, 1, .9)  # small enough to clear the score line
+		drawSprite(gfr("win_%d" % P.wv), W / 2.0, H / 2.0 + 124, 1, 1.0)  # small enough to clear the score line
 		drawGrade()
 		drawReceipt(170, 288)
 		text("บทที่ 2 เร็วๆ นี้: สเปอร์ส · ซิตี้ · ห้อง VAR", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)

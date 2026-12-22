@@ -14,7 +14,7 @@ from scipy import ndimage as nd
 from cut_kit_sheets import bg_mask, despeckle
 
 A, SRC = sys.argv[1], sys.argv[2]
-GUARD_H = 143  # height of the fighting stance in the game
+GUARD_H = 124  # height of the fighting stance in the game
 # sheet -> (columns, rows, height of a fighting stance on that sheet in px, frames; "" = not used)
 SHEETS = {
     1: (4, 3, 468, ["c_guard", "gwk_2", "", "c_jab", "", "c_upper", "knee", "kick_ext", "hurt", "fall", "lie", "getup"]),
