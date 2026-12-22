@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cdm3f8q2fl1qy"
-path="res://.godot/imported/cutin_art.png-e0d03ec27ab40477bf98063723d77d97.ctex"
+uid="uid://byshi5hc230hs"
+path="res://.godot/imported/cutin_k2.png-24807f9a2ae56826d32954541028e611.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/cutin_art.png"
-dest_files=["res://.godot/imported/cutin_art.png-e0d03ec27ab40477bf98063723d77d97.ctex"]
+source_file="res://assets/cutin_k2.png"
+dest_files=["res://.godot/imported/cutin_k2.png-24807f9a2ae56826d32954541028e611.ctex"]
 
 [params]
 

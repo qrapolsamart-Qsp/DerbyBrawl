@@ -90,7 +90,7 @@ const HERO := {name = "ออยนิว", pos = "แฟนบอลอกห�
 
 const ITEM_KINDS := ["pie", "hotdog", "chips"]  # stadium food health pickups (+35)
 var ITEMT := {}
-const CUTIN_T := 50
+const CUTIN_T := 50  # frames the super move cut-in holds the game
 # each shirt has its own super, themed like its key art on the title screen
 const SUPERS := {
 	0: {nm = "แสงอาทิตย์!!", c1 = "#ffd23f", c2 = "#ff9a2a", kind = "sun"},
@@ -99,7 +99,10 @@ const SUPERS := {
 	3: {nm = "สิงห์น้ำแข็ง!!", c1 = "#bfe9ff", c2 = "#4aa8ff", kind = "ice"},
 	4: {nm = "สาลิกาฟาด!!", c1 = "#ffd23f", c2 = "#ff8a2a", kind = "gold"},
 	5: {nm = "สายฟ้าดำทอง!!", c1 = "#fff27a", c2 = "#ffd23f", kind = "bolt"}}
-const CUTIN_ART := preload("res://assets/cutin_art.png")  # the key art, edges faded  # frames the super move cut-in holds the game
+const CUTIN_ART := {  # one portrait per kit, side edges faded
+	1: preload("res://assets/cutin_k1.png"), 2: preload("res://assets/cutin_k2.png"),
+	3: preload("res://assets/cutin_k3.png"), 4: preload("res://assets/cutin_k4.png"),
+}
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
 # per-look size tweaks: the stocky stage-4 fans read bigger than the slim boss, so shrink them and grow him
@@ -4451,10 +4454,10 @@ func drawCutin() -> void:
 	stext(String(SAVE.name), 70 - slide * 400 + 150, y0 + 160, 34, "#ffffff", "left")
 	ga = oga
 	var ki: int = maxi(0, int(SAVE.kit))
-	if ki == TITLE_ART_KIT:
-		cut_spr.texture = CUTIN_ART
-		cut_spr.region_rect = Rect2(0, 0, 500, 400)
-		cut_spr.scale = Vector2(.58, .58)
+	if CUTIN_ART.has(ki):
+		cut_spr.texture = CUTIN_ART[ki]
+		cut_spr.region_rect = Rect2(0, 0, 600, 493)
+		cut_spr.scale = Vector2(228 / 493.0, 228 / 493.0)
 	else:
 		# the kit's own key art from the title screen, cropped to the upper body
 		cut_spr.texture = titleTex(ki)[0]

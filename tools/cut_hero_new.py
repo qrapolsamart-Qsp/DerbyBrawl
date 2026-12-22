@@ -2,6 +2,7 @@
 
 usage: python3 tools/cut_hero_new.py <godot/assets> <art/hero>
 art/hero/new_k4_<n>.jpg   sheets 1-5 in the striped kit (kit 4)
+art/hero/new_k4_walk.jpg and new_c_walk.jpg: the walk cycle; on the colour-key one the near sock is yellow.
 art/hero/new_c_<n>.jpg    the same sheets in colour-key clothes: green shirt, blue shorts, magenta socks.
                           They are recoloured here into kits 1 (red), 2 (sky blue) and 3 (blue).
 Carry and pipe walks (cwalk_*, pwalk_*) are built from an upper body and the walk's legs.
@@ -15,15 +16,17 @@ from cut_kit_sheets import bg_mask, despeckle
 
 A, SRC = sys.argv[1], sys.argv[2]
 GUARD_H = 124  # height of the fighting stance in the game
+WALK_H = 652  # what a fighting stance would measure on the walk sheet
 # sheet -> (columns, rows, height of a fighting stance on that sheet in px, frames; "" = not used)
 SHEETS = {
     1: (4, 3, 468, ["c_guard", "gwk_2", "", "c_jab", "", "c_upper", "knee", "kick_ext", "hurt", "fall", "lie", "getup"]),
-    2: (4, 2, 588, ["walk6_1", "walk6_0", "walk6_2", "walk6_4", "walk6_3", "walk6_5", "run_0", "run_1"]),
+    2: (4, 2, 588, ["", "", "", "", "", "", "run_0", "run_1"]),
     3: (4, 3, 468, ["c_cross", "jump", "jumpkick", "land", "block", "release", "othrow", "lift", "g_hold", "g_knee", "g_throw", "caught"]),
     4: (4, 2, 586, ["p_ready", "p_wind", "p_swing", "p_smash", "p_stand", "hurt_hi", "hurt_back", "stomp"]),
     5: (4, 2, 604, ["super", "s_low", "s_spring", "s_rise", "win_0", "win_1", "win_2", "win"]),
+    "walk": (3, 2, WALK_H, [f"walk6_{i}" for i in range(6)]),
 }
-COPY = {"br2": "c_guard", "gwk_1": "walk6_1", "gwk_pass": "walk6_2", "throw": "g_throw"}
+COPY = {"br2": "c_guard", "gwk_1": "walk6_0", "gwk_pass": "walk6_2", "throw": "g_throw"}
 SUPER = {1: ["super", "s_rise", "land"], 2: ["block", "g_throw", "kick_ext"], 3: ["win_2", "block", "release"], 4: ["s_low", "s_spring", "s_rise"]}
 # held steady by the body instead of the feet
 BODY = {"gwk_2", "knee", "kick_ext", "hurt", "hurt_hi", "hurt_back", "jump", "jumpkick", "g_knee", "stomp", "s_spring", "s_rise", "run_0", "run_1"} | {f"walk6_{i}" for i in range(6)}
@@ -34,7 +37,7 @@ KITS = {  # shirt, shorts, socks
     3: ((48, 98, 216), (48, 98, 216), (240, 240, 244)),
 }
 # paper showing through between limbs, as points on the colour-key sheets (teeth are white too, so these are picked by eye)
-GAPS = {1: [(2015, 825), (169, 1353), (2055, 1500), (1565, 1599)], 3: [(2053, 372)],
+GAPS = {"walk": [(2052, 1478)], 1: [(2015, 825), (169, 1353), (2055, 1500), (1565, 1599)], 3: [(2053, 372)],
         4: [(946, 199), (936, 250), (925, 231), (2361, 432), (443, 1009), (255, 1140)],
         5: [(390, 463), (1074, 468), (972, 973), (940, 988), (2263, 1126), (1107, 1128)]}
 
@@ -75,6 +78,20 @@ def parts(a):
     return shirt, shorts, socks
 
 
+def same_socks(a):
+    """walk sheet: the near leg's yellow sock becomes magenta like the far one"""
+    a = a.copy()
+    v = a[..., :3].astype(float)
+    r, g, b = v[..., 0], v[..., 1], v[..., 2]
+    m = (g > r * .72) & (g < r * 1.08) & (b < r * .36) & (r > 90)
+    # its shaded rim is a darker olive: take it too where it touches the sock
+    m |= nd.binary_dilation(m, iterations=9) & (g > r * .68) & (g < r * 1.1) & (b < r * .6) & (r > 34)
+    m[:int(a.shape[0] * .6)] = False
+    a[m, 1] = 10
+    a[m, 2] = (v[..., 0][m] * .6).astype(np.uint8)
+    return a
+
+
 def recolour(a, kit):
     o = a[..., :3].astype(float)
     for w, tone, ch, base in zip(parts(a), KITS[kit], (1, 2, 0), (205., 238., 232.)):
@@ -112,7 +129,7 @@ for n, (c, r, h, names) in SHEETS.items():
     for d, tag in ((key, "c"), (own, "k4")):
         for name, a in zip(names, cut(f"{SRC}/new_{tag}_{n}.jpg", c, r, hole)):
             if name:
-                d[name] = (a, GUARD_H / h)
+                d[name] = (same_socks(a) if n == "walk" and tag == "c" else a, GUARD_H / h)
 
 # "caught" came with a white cushion under the arms: paint shirt over it, from the hem rows below
 for d in (key, own):
@@ -164,7 +181,7 @@ def frames(kit):
         us, uo, _ = mk[top]
         uy = int(np.nonzero(uo.sum(1) > 8)[0][0])
         ux = centre(uo[uy:uy + 12])
-        for i, w in enumerate(("walk6_1", "walk6_2", "walk6_3", "walk6_5")):
+        for i, w in enumerate(("walk6_0", "walk6_2", "walk6_3", "walk6_5")):
             L = out[w][0]
             lo = mk[w][1]
             ly = int(np.nonzero(lo.sum(1) > 8)[0][0])
