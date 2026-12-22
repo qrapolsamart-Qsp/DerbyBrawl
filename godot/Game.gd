@@ -98,7 +98,7 @@ const CUTIN_ART := preload("res://assets/cutin_art.png")  # the key art, edges f
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
 # per-look size tweaks: the stocky stage-4 fans read bigger than the slim boss, so shrink them and grow him
-const KEY_DRAW := {gha = 1.12, g4b = .86, g4c = .86, g4d = .86, b4 = 1.14}
+const KEY_DRAW := {g4b = .86, g4c = .86, g4d = .86, b4 = 1.14}
 const KITS := [
 	{n = "ลายเดิม (เหลือง 12)", sh = ""},
 	{n = "ปีศาจแดง", sh = "#d8202a", so = "#151515", nu = "#151515"},
@@ -3568,7 +3568,9 @@ func foeFrame(e: Ent, key: String) -> String:
 		"butt": return "prep" if t < 32 else "butt"
 		"hugrun": return "stance" if t < 12 else "charge"
 		"hug": return "hug"
-		"slide": return "rise" if t < 10 else ("slide" if t < 40 else "rise")
+		"slide":
+			if t >= 10 and t < 40: return "slide"
+			return "rise" if FS[key].has("rise") else ("stance" if t < 10 else "getup")
 		"order": return "glint" if t < 22 else "point"
 		"trio": return ("walk6_%d" % (fl(G / 4.0) % 6) if t < 50 else ("atk" if t >= 78 and t < 98 else "stance"))
 		"dizzy": return "hurt"
@@ -3603,8 +3605,8 @@ func drawFS(e: Ent, key: String) -> void:
 	if e.state == "preen" and e.t > 12:  # a glint that travels across his hair
 		for i in 3:
 			var q := fmod(e.t * .03 + i * .33, 1.0)
-			stext("✦", e.x + (q - .5) * 54, e.y - 150 - sin(q * PI) * 12, roundf(12 + 10 * sin(q * PI)), "#fff2a8")
-	if e.state == "scorpion" and e.t < 40: stext("สกอร์เปี้ยนคิก!!", e.x, e.y - 186, 22, "#ffd23f")
+			stext("✦", e.x + (q - .5) * 54, e.y - 158 - sin(q * PI) * 12, roundf(12 + 10 * sin(q * PI)), "#fff2a8")
+	if e.state == "scorpion" and e.t < 40: stext("สกอร์เปี้ยนคิก!!", clampf(e.x, cam + 90, cam + W - 90), e.y - 186, 22, "#ffd23f")
 	if e.state == "header" and e.t < 34: stext("!", e.x, e.y - 178, 26, "#ff4a3a")
 	if e.state == "trio" and e.t >= 50 and e.t < 80:
 		stext("!", e.x, e.y - 150, 28, "#ff4a3a")
@@ -3926,7 +3928,7 @@ func drawBubble(e: Ent) -> void:
 	if e.say == "" or e.sayT <= 0: return
 	var w := FB.get_string_size(e.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 24
 	var x := clampf(e.x, cam + w / 2 + 8, cam + W - w / 2 - 8)
-	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] else 172.0))
+	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] else (196.0 if e.k == "h" else 172.0)))
 	rr(x - w / 2, y - 17, w, 34, 12, Color(1, 1, 1, .95))
 	draw_colored_polygon(PackedVector2Array([Vector2(e.x - 7, y + 16), Vector2(e.x + 7, y + 16), Vector2(e.x, y + 28)]), cc(Color(1, 1, 1, .95)))
 	text(e.say, x, y, 17, "#1b1b1b")

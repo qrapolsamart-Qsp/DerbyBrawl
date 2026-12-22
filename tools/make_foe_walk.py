@@ -1,6 +1,7 @@
 """Build a real 6-step walk (walk6_0-5) for the foes whose sheet only had one stride and one sprint pose.
 
-usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg> ...
+usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg>[=<head extra>] ...
+<head extra>: stance height over that of a normal foe with the same body (1.1 for a very big head).
 Keeps the walk1 upper body and swings two jointed legs under it: the lower leg (knee, sock, shoe) is cut
 from the stance pose, the thigh is painted in the shorts' own colour. The far leg is a little darker.
 Coordinates are for a 486 px tall pose, the size of the g1b sheet; other sheets are scaled to it.
@@ -20,11 +21,12 @@ THIGH = 58
 CYC = [(36, 14), (20, 4), (0, -6), (-24, -30), (-6, -58), (26, -26)]
 
 
-def poses(path):
+def poses(path, extra):
     a = np.asarray(Image.open(path).convert("RGB"))
     fg = ~bg_mask(a)
     lab, n = ndimage.label(ndimage.binary_dilation(fg, iterations=6))
-    big = sorted(range(1, n + 1), key=lambda i: -(fg & (lab == i)).sum())[:8]
+    size = ndimage.sum(fg, lab, range(1, n + 1))
+    big = np.nonzero(size > size.max() * .3)[0] + 1  # every pose, however many the sheet has
     top = []
     for l in big:
         m = fg & (lab == l)
@@ -36,7 +38,7 @@ def poses(path):
     out = []
     for t in row[:2]:  # stance, walk1
         im = t[2]
-        out.append(im.convert("RGBa").resize((round(im.width * HT / row[0][2].height), round(im.height * HT / row[0][2].height)), Image.LANCZOS).convert("RGBA"))
+        out.append(im.convert("RGBa").resize((round(im.width * HT * extra / row[0][2].height), round(im.height * HT * extra / row[0][2].height)), Image.LANCZOS).convert("RGBA"))
     return out
 
 
@@ -67,8 +69,10 @@ def leg(lower, col, hip, th, sh, size, shade):
     return im
 
 
-def run(assets, key, sheet):
-    st, w1 = poses(sheet)
+def run(assets, key, sheet, extra=1.0):
+    st, w1 = poses(sheet, extra)
+    up = st.height - HT  # the part of a big head that sticks out above the normal height
+    st = st.crop((0, up, st.width, st.height))
     s = np.asarray(st).copy()
     yy, xx = np.mgrid[:s.shape[0], :s.shape[1]]
     skin = (s[..., 0] > 120) & (s[..., 0].astype(int) - s[..., 2] > 45)
@@ -82,21 +86,22 @@ def run(assets, key, sheet):
     col = np.percentile(t, 60, axis=0).astype(int)
     u = np.asarray(w1).copy()
     yy, xx = np.mgrid[:u.shape[0], :u.shape[1]]
+    yy = yy - up
     shorts = (yy > 292) & (xx > 58) & (xx < 258)
     shorts |= yy > 350  # hands hang to about here at the sides
     u[..., 3] = np.where(shorts, 0, u[..., 3])
-    PAD = 60
+    PAD = 60 + up
     size = (w1.width + 2 * PAD, HT + 2 * PAD)
     meta = json.load(open(f"{assets}/meta.json"))
     M = meta["foes"][key]
-    f = Image.open(f"{assets}/foes/{key}/stance.png").height / HT
+    f = Image.open(f"{assets}/foes/{key}/stance.png").height / (HT * extra)
     cx = PAD + sum(HIPS) / 2
     for i in range(6):
         im = Image.new("RGBA", size, (0, 0, 0, 0))
         for j, sh in ((1, .74), (0, 1)):
             th, kn = CYC[(i + 3 * j) % 6]
             im.alpha_composite(leg(lower, col, (PAD + HIPS[j], PAD + HIP_Y), th, kn, size, sh))
-        im.alpha_composite(Image.fromarray(u, "RGBA"), (PAD, PAD))
+        im.alpha_composite(Image.fromarray(u, "RGBA"), (PAD, PAD - up))
         out = im.convert("RGBa").resize((round(size[0] * f), round(size[1] * f)), Image.LANCZOS).convert("RGBA")
         q = np.asarray(out).copy()
         q[..., 3] = np.where(q[..., 3] > 110, 255, 0)
@@ -110,5 +115,5 @@ def run(assets, key, sheet):
 
 
 for arg in sys.argv[2:]:
-    k, p = arg.split("=")
-    run(sys.argv[1], k, p)
+    k, p, *x = arg.split("=")
+    run(sys.argv[1], k, p, float(x[0]) if x else 1.0)

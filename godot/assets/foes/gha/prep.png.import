@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://celodvrj583ls"
-path="res://.godot/imported/hug.png-74d33282285ca6d6e252e3d0476a8ce1.ctex"
+uid="uid://cgpesyfn0x2hw"
+path="res://.godot/imported/prep.png-ee3eb02ec4ea5899a1949c179e42fbe6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/foes/gha/hug.png"
-dest_files=["res://.godot/imported/hug.png-74d33282285ca6d6e252e3d0476a8ce1.ctex"]
+source_file="res://assets/foes/gha/prep.png"
+dest_files=["res://.godot/imported/prep.png-ee3eb02ec4ea5899a1949c179e42fbe6.ctex"]
 
 [params]
 
