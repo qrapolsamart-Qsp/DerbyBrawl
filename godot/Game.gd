@@ -63,6 +63,7 @@ class Ent:
 	var ns := 0  # stomps taken in this knockdown
 	var ph := 1  # boss phase; 2 once it has powered up at half health
 	var ucd := 0  # boss phase 2: frames until the next big move
+	var gcd := 0  # โล่น้องรัก: frames until he can raise the shield again
 	var chain := 0  # boss 2: ground slams left in the big move
 	var say := ""  # speech bubble
 	var sayT := 0  # frames it stays up (negative: waiting to come on screen)
@@ -96,7 +97,7 @@ const CUTIN_ART := preload("res://assets/cutin_art.png")  # the key art, edges f
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
 # per-look size tweaks: the stocky stage-4 fans read bigger than the slim boss, so shrink them and grow him
-const KEY_DRAW := {g4b = .86, g4c = .86, g4d = .86, b4 = 1.14}
+const KEY_DRAW := {gha = 1.12, g4b = .86, g4c = .86, g4d = .86, b4 = 1.14}
 const KITS := [
 	{n = "ลายเดิม (เหลือง 12)", sh = ""},
 	{n = "ปีศาจแดง", sh = "#d8202a", so = "#151515", nu = "#151515"},
@@ -117,13 +118,15 @@ const FOES := {
 	g = {name = "กองกลางตัวป่วน", hp = 48, spd = 1.6, dmg = 6, reach = 56, sc = 1.0},
 	s = {name = "แบ็กสายเสียบ", hp = 40, spd = 2.2, dmg = 9, reach = 50, sc = .95, dash = 1},
 	j = {name = "จ่าเม้ง ซัมเมอร์ฮิล", hp = 66, spd = 1.7, dmg = 8, reach = 56, sc = 1.0, butt = 1},
+	d = {name = "โล่น้องรัก", hp = 60, spd = 2.1, dmg = 8, reach = 52, sc = 1.0, shield = 1},
+	h = {name = "คิงแฮรี่", hp = 100, spd = 1.25, dmg = 12, reach = 62, sc = 1.15, header = 1},
 	b = {name = "เซ็นเตอร์ฮาล์ฟยักษ์", hp = 98, spd = 1.2, dmg = 12, reach = 62, sc = 1.22},
 	M = {name = "", hp = 170, spd = 2.3, dmg = 10, reach = 66, sc = 1.25, dash = 1, boss = 1, mini = 1},
 	B = {name = "", hp = 300, spd = 1.8, dmg = 12, reach = 76, sc = 1.35, dash = 1, boss = 1}}
 
 const STAGES := [
 	{name = "โรงละครแห่งความฝัน", hint = "สนามแมนยู", city = "แมนเชสเตอร์", boss = "บรูโน่ แฟนแน่นเดซ", rain = 1,
-		waves = [[0, 560, "gg"], [0, 1300, "gsg"], [0, 2050, "gg"], [0, 2800, "sjg"], [1, 560, "gsg"], [1, 1300, "gj"], [1, 2050, "ssg"], [1, 2800, "gjg"], [2, 560, "ggs"], [2, 1120, "Bg"]]},
+		waves = [[0, 560, "gg"], [0, 1300, "gdg"], [0, 2050, "dg"], [0, 2800, "sjg"], [1, 560, "gsg"], [1, 1300, "hg"], [1, 2050, "sdg"], [1, 2800, "gjd"], [2, 560, "dhg"], [2, 1120, "Bg"]]},
 	{name = "ถิ่นเดอะค็อป", hint = "สนามลิเวอร์พูล", city = "ลิเวอร์พูล", boss = "เวอร์จิ้น แวนดิ้น", mini = "โม ซาลาด",
 		waves = [[0, 560, "gsg"], [0, 1300, "gg"], [0, 2050, "sgs"], [0, 2800, "ggb"], [1, 560, "gs"], [1, 1300, "Mg"], [1, 2050, "gsg"], [1, 2800, "ggs"], [2, 560, "gsg"], [2, 1120, "Bgs"]]},
 	{name = "ป้อมปืนใหญ่ลอนดอนเหนือ", hint = "สนามอาร์เซน่อล", city = "ลอนดอนเหนือ", boss = "มิเกล อาเต๊ะท่า", mini = "ดีแคลน ไรซ์เบอร์รี่",
@@ -334,7 +337,7 @@ var move_count := {}  # autotest: how often each new move was used per stage
 func setst(e: Ent, s: String) -> void:
 	if autotest and e == P and s in ["dash", "dashatk", "grab", "gthrow", "sp", "patk", "throw", "stomp"]:
 		move_count[s] = int(move_count.get(s, 0)) + 1
-	if autotest and e != P and s in ["butt", "hug", "slide", "order", "enrage", "ult", "slam"]:
+	if autotest and e != P and s in ["butt", "hug", "slide", "order", "enrage", "ult", "slam", "shield", "header"]:
 		move_count["f_" + s] = int(move_count.get("f_" + s, 0)) + 1
 	if autotest and e == P and s == "idle" and P.state == "caught":
 		move_count["escaped"] = int(move_count.get("escaped", 0)) + 1
@@ -929,7 +932,7 @@ func mkFoe(k: String, x: float, y: float) -> Ent:
 	e.oy = rnd(-14, 14)
 	e.sc = f.sc
 	e.face = 1 if x < P.x else -1
-	e.mouthy = "gsjb".contains(k) and (randf() < .3 or (vent and wi == 0 and foes.is_empty()))
+	e.mouthy = "gsjbdh".contains(k) and (randf() < .3 or (vent and wi == 0 and foes.is_empty()))
 	if si == 3 and "gsb".contains(k):
 		e.look = ["g4b", "g4c", "g4d", "g4"][look_i % 4]
 		look_i += 1
@@ -963,6 +966,25 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		return false
 	if t.state == "down" and t.z <= 0 and t.vz <= 0 and t.t > 6:
 		return false
+	if t.state == "shield" and a == P and hotT <= 0 and int(sign(kb)) == -t.face:
+		if P.state in ["atk", "patk", "dashatk", "jump"]:  # from the front: bounces off
+			P.vx = 0
+			P.x -= sg1(kb) * 9
+			t.hf = 3
+			t.ns += 1
+			hitstop = 4
+			shake = maxf(shake, 3)
+			matSnd("keg", .9)
+			fx.append({k = "hit", x = t.x + t.face * 26, y = t.y, z = 70.0, t = 0})
+			fx.append({k = "txt", s = "โล่กันไว้!", x = t.x, y = t.y, z = 165.0, t = 0})
+			if t.ns >= 3:  # punched the shield enough: he answers with a slide
+				setst(t, "slide")
+			return true
+		if P.state == "kick" or P.state == "throw" or P.state == "idle" or P.state == "walk":
+			kd = true
+			dmg *= 1.3
+			matSnd("keg", 1.0)
+			fx.append({k = "txt", s = "โล่แตก!!", x = t.x, y = t.y, z = 165.0, t = 0})
 	if t.state == "groggy":
 		return injuryHit(t, dmg, kb) if a == P else false
 	if a is Ent and a == P and hotT > 0 and t != P:
@@ -1092,6 +1114,8 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 	elif t == P and hotT > 0 and P.state != "down":  # too angry to flinch
 		thud(.75)
 		shake = maxf(shake, 3)
+	elif t.state == "header" and a == P:  # too hard-headed to be stopped by a light punch
+		thud(.75)
 	elif t.state == "trio" and not trio_ready:  # the trio shrugs off light hits while closing in
 		t.hf = 6
 		thud(.75)
@@ -1730,6 +1754,7 @@ func upFoe(e: Ent) -> void:
 	if e.k == "B" and e.ph == 1 and e.hp > 0 and e.hp < e.mx_hp * .5 and e.z <= 0 and P.hp > 0 \
 			and (e.state in ["idle", "walk", "taunt"] or (e.state == "hurt" and e.t >= 6)):
 		setst(e, "enrage")
+	if e.gcd > 0: e.gcd -= 1
 	if e.sayT > 0:
 		e.sayT -= 1
 		if e.sayT == 0: e.say = ""
@@ -1757,6 +1782,15 @@ func upFoe(e: Ent) -> void:
 					pass
 				elif si == 3 and e.look != "" and e.cd <= 0 and not foes.any(func(o): return o.state == "trio") and _fan_special(e, adx, ady):
 					pass
+				elif f.get("shield", 0) and e.gcd <= 0 and P.state in ["atk", "patk", "dash", "dashatk"] and adx < 130 and ady < 26 and randf() < .2:
+					setst(e, "shield")
+					e.ns = 0
+				elif f.get("shield", 0) and e.cd <= 0 and ady < 14 and adx > 120 and adx < 300 and randf() < .03 and e.x > cam + 12 and e.x < cam + W - 12:
+					setst(e, "slide")
+					talk(e, "น้องรักมาแล้วคร้าบ~", 70)
+				elif f.get("header", 0) and e.cd <= 0 and ady < 18 and adx > 52 and adx < 320 and randf() < .06 and e.x > cam + 12 and e.x < cam + W - 12:
+					setst(e, "header")
+					talk(e, "โหม่งเดียวจบ!!", 60)
 				elif f.get("butt", 0) and e.cd <= 0 and ady < 18 and adx > 110 and adx < 330 and randf() < .03 and e.x > cam + 12 and e.x < cam + W - 12:
 					setst(e, "butt")
 				elif f.get("dash", 0) and e.cd <= 0 and ady < 16 and adx > 130 and adx < 300 and randf() < .04:
@@ -1906,6 +1940,28 @@ func upFoe(e: Ent) -> void:
 			if e.t >= 104:
 				setst(e, "idle")
 				e.cd = rnd(60, 110)
+		"shield":  # โล่น้องรัก: blocks everything from the front; kick it, or get round behind him
+			if e.t >= 75:
+				setst(e, "idle")
+				e.gcd = randi_range(150, 260)
+				e.cd = minf(e.cd, 15)
+		"header":  # คิงแฮรี่: lines up the header, then charges head first; light hits don't stop him
+			if e.t < 34:
+				e.face = 1 if pdx > 0 else -1
+				e.y += clampf(pdy, -1.2, 1.2)
+			if e.t == 34:
+				snd(150, .3, "sawtooth", .06)
+			if e.t >= 34 and e.t < 64:
+				e.x = clampf(e.x + e.face * 7.5, cam - 30, cam + W + 30)
+				if e.t % 4 == 0: fx.append({k = "dust", x = e.x - e.face * 16, y = e.y, t = 0})
+				strike(e, [P], 46, e.dmg * 1.5, true, 22.0)
+				if e.hs.size() > 0:
+					shake = maxf(shake, 11)
+					fx.append({k = "txt", s = "โป๊ก!!", x = P.x, y = P.y, z = 165.0, t = 0})
+					setst(e, "idle")
+					e.cd = rnd(110, 170)
+			if e.state == "header" and e.t >= 64:
+				setst(e, "dizzy")
 		"butt":  # จ่าเม้ง: push the shades up (tell), then a flying headbutt along the row
 			if e.t == 1:
 				fx.append({k = "txt", s = "จ่าสั่งลุย!!", x = e.x, y = e.y, z = 150.0, t = 0})
@@ -2614,6 +2670,9 @@ func _process(delta: float) -> void:
 			elif mode == "play" and slowT > 0 and slowT < 55: tag = "lastpunch"
 			elif mode == "play" and goalT > 0 and goalT < 100: tag = "goal"
 			elif mode == "play" and hotT > 0 and hotT < 340: tag = "hot"
+			elif mode == "play" and foes.any(func(o): return o.state == "shield" and o.t > 8 and o.x > cam + 60 and o.x < cam + W - 60): tag = "shield"
+			elif mode == "play" and foes.any(func(o): return o.state == "header" and o.t > 38): tag = "header"
+			elif mode == "play" and foes.any(func(o): return o.state == "header" and o.t > 16 and o.t < 30): tag = "headprep"
 			elif mode == "play" and foes.any(func(o): return o.sayT > 0 and o.sayT < 100 and o.hp > 0 and not is_boss(o)): tag = "tease"
 			elif mode == "play" and foes.any(func(o): return o.sayT > 0 and o.sayT < 70 and o.k == "B"): tag = "excuse"
 			elif mode == "play" and props.any(func(o): return o.ty == "mon" and absf(o.x - P.x) < 200): tag = "var"
@@ -3283,6 +3342,19 @@ func boss1Frame(e: Ent) -> String:
 		"dead": return "lie"
 	return "stance"
 
+# โล่น้องรัก's shield, held out in front of him
+func drawShield(e: Ent) -> void:
+	var g := minf(1, e.t / 7.0)
+	var c := Vector2(e.x + e.face * (12 + 20 * g), e.y - 66)
+	var pts := [Vector2(-21, -33), Vector2(0, -40), Vector2(21, -33), Vector2(21, 6), Vector2(12, 26), Vector2(0, 38), Vector2(-12, 26), Vector2(-21, 6)]
+	for q in [[1.0, "#15110e"], [.88, "#e8edf2"], [.74, "#c81e26"]]:
+		var a := PackedVector2Array()
+		for p in pts:
+			a.append(c + Vector2(p.x * .72, p.y) * q[0] * g)
+		draw_colored_polygon(a, cc("#ffffff" if e.hf > 0 else q[1]))
+	if g >= 1:
+		stext("♥", c.x, c.y - 2, 22, "#ffffff")
+
 func foeTint(e: Ent) -> Color:
 	if e.hf > 0: return Color(1.6, 1.6, 1.6)
 	if e.state == "frozen": return Color(.62, .85, 1.25)
@@ -3410,6 +3482,8 @@ func foeKey(e: Ent) -> String:
 	if e.k == "M":
 		if FS.has("m%d" % n): return "m%d" % n
 		return "g%d" % n if FS.has("g%d" % n) else ""
+	if e.k == "d": return "gdl"
+	if e.k == "h": return "gha"
 	if e.k == "j":
 		return "gj" if FS.has("gj") else ("g1" if FS.has("g1") else "")
 	if "gsb".contains(e.k):
@@ -3444,6 +3518,8 @@ func foeFrame(e: Ent, key: String) -> String:
 				return "side" if t < 8 else "run"
 			return ("wind" if key == "b3" else "stance") if t < 8 else "atk"
 		"slam": return "atk" if e.z > 0 else "stance"
+		"shield": return "stance"
+		"header": return ("stance" if t < 14 else "hurt") if t < 34 else "charge"  # head back, then forward
 		"butt": return "prep" if t < 32 else "butt"
 		"hugrun": return "stance" if t < 12 else "charge"
 		"hug": return "hug"
@@ -3478,6 +3554,8 @@ func drawFS(e: Ent, key: String) -> void:
 		xf(Transform2D(0, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(foeTint(e)))
 		xr()
+	if e.state == "shield": drawShield(e)
+	if e.state == "header" and e.t < 34: stext("!", e.x, e.y - 178, 26, "#ff4a3a")
 	if e.state == "trio" and e.t >= 50 and e.t < 80:
 		stext("!", e.x, e.y - 150, 28, "#ff4a3a")
 		if e.slot.y < 0:
