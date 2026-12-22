@@ -37,7 +37,6 @@ class Ent:
 	var oy := 0.0
 	var sc := 1.0
 	var rage := 0
-	var called := false
 	var landed := 0
 	var jx := 0.0
 	var jy := 0.0
@@ -60,6 +59,12 @@ class Ent:
 	var slot := Vector2.ZERO  # trio attack: where to stand around the player
 	var hb = null  # player: the foe holding him in a bear hug
 	var esc := 0  # player: button mashes toward breaking a bear hug
+	var stp = null  # player: the downed foe being stomped
+	var ns := 0  # stomps taken in this knockdown
+	var ph := 1  # boss phase; 2 once it has powered up at half health
+	var ucd := 0  # boss phase 2: frames until the next big move
+	var chain := 0  # boss 2: ground slams left in the big move
+	var uy := 0.0  # boss 1: lane of the next free kick
 	# props
 	var obj := false
 	var ty := ""
@@ -105,22 +110,22 @@ func kit_step(d: int) -> void:
 	save_game()
 
 const FOES := {
-	g = {name = "กองกลางตัวป่วน", hp = 34, spd = 1.6, dmg = 6, reach = 56, sc = 1.0},
-	s = {name = "แบ็กสายเสียบ", hp = 28, spd = 2.2, dmg = 9, reach = 50, sc = .95, dash = 1},
-	j = {name = "จ่าเม้ง ซัมเมอร์ฮิล", hp = 48, spd = 1.7, dmg = 8, reach = 56, sc = 1.0, butt = 1},
-	b = {name = "เซ็นเตอร์ฮาล์ฟยักษ์", hp = 72, spd = 1.2, dmg = 12, reach = 62, sc = 1.22},
-	M = {name = "", hp = 140, spd = 2.3, dmg = 10, reach = 66, sc = 1.25, dash = 1, boss = 1, mini = 1},
-	B = {name = "", hp = 230, spd = 1.8, dmg = 12, reach = 76, sc = 1.35, dash = 1, boss = 1}}
+	g = {name = "กองกลางตัวป่วน", hp = 48, spd = 1.6, dmg = 6, reach = 56, sc = 1.0},
+	s = {name = "แบ็กสายเสียบ", hp = 40, spd = 2.2, dmg = 9, reach = 50, sc = .95, dash = 1},
+	j = {name = "จ่าเม้ง ซัมเมอร์ฮิล", hp = 66, spd = 1.7, dmg = 8, reach = 56, sc = 1.0, butt = 1},
+	b = {name = "เซ็นเตอร์ฮาล์ฟยักษ์", hp = 98, spd = 1.2, dmg = 12, reach = 62, sc = 1.22},
+	M = {name = "", hp = 170, spd = 2.3, dmg = 10, reach = 66, sc = 1.25, dash = 1, boss = 1, mini = 1},
+	B = {name = "", hp = 300, spd = 1.8, dmg = 12, reach = 76, sc = 1.35, dash = 1, boss = 1}}
 
 const STAGES := [
 	{name = "โรงละครแห่งความฝัน", hint = "สนามแมนยู", city = "แมนเชสเตอร์", boss = "บรูโน่ แฟนแน่นเดซ", rain = 1,
-		waves = [[0, 560, "gg"], [0, 1120, "gsg"], [1, 560, "gsg"], [1, 1120, "sjg"], [2, 560, "gj"], [2, 1120, "Bg"]]},
+		waves = [[0, 560, "gg"], [0, 1300, "gsg"], [0, 2050, "gg"], [0, 2800, "sjg"], [1, 560, "gsg"], [1, 1300, "gj"], [1, 2050, "ssg"], [1, 2800, "gjg"], [2, 560, "ggs"], [2, 1120, "Bg"]]},
 	{name = "ถิ่นเดอะค็อป", hint = "สนามลิเวอร์พูล", city = "ลิเวอร์พูล", boss = "เวอร์จิ้น แวนดิ้น", mini = "โม ซาลาด",
-		waves = [[0, 560, "gsg"], [0, 1120, "gg"], [1, 560, "gs"], [1, 1120, "Mg"], [2, 560, "gsg"], [2, 1120, "Bgs"]]},
+		waves = [[0, 560, "gsg"], [0, 1300, "gg"], [0, 2050, "sgs"], [0, 2800, "ggb"], [1, 560, "gs"], [1, 1300, "Mg"], [1, 2050, "gsg"], [1, 2800, "ggs"], [2, 560, "gsg"], [2, 1120, "Bgs"]]},
 	{name = "ป้อมปืนใหญ่ลอนดอนเหนือ", hint = "สนามอาร์เซน่อล", city = "ลอนดอนเหนือ", boss = "มิเกล อาเต๊ะท่า", mini = "ดีแคลน ไรซ์เบอร์รี่",
-		waves = [[0, 560, "ssg"], [0, 1120, "gs"], [1, 560, "gg"], [1, 1120, "Mgg"], [2, 560, "sg"], [2, 1120, "Bss"]]},
+		waves = [[0, 560, "ssg"], [0, 1300, "gs"], [0, 2050, "ggs"], [0, 2800, "bg"], [1, 560, "gg"], [1, 1300, "sgs"], [1, 2050, "Mgg"], [1, 2800, "ssg"], [2, 560, "sgb"], [2, 1120, "Bss"]]},
 	{name = "บ้านสิงห์ลอนดอนตะวันตก", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "น้องหนาว",
-		waves = [[0, 560, "ggb"], [0, 1120, "gs"], [1, 560, "sgsg"], [1, 1120, "gb"], [2, 560, "gs"], [2, 1120, "Bbg"]]}]
+		waves = [[0, 560, "ggb"], [0, 1300, "gs"], [0, 2050, "sgsg"], [0, 2800, "gg"], [1, 560, "sgsg"], [1, 1300, "gb"], [1, 2050, "ggs"], [1, 2800, "sgb"], [2, 560, "gsgs"], [2, 1120, "Bbg"]]}]
 
 const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "มาเลย!!", "ง่ายไป!!"], m2 = ["ชู่ว~", "เงียบไปเลย!!", "ซ้ายเข้าใน!!"],
 	m3 = ["ใจเย็นๆ!!", "คุมเกมไว้!!", "ฟรีคิกมาแน่!!"], b3 = ["เชื่อในกระบวนการ!!", "ไฟต์!!", "ใครทำทีมผมพัง!!"], b4 = ["หนาวจัง~", "ใจเย็นๆ", "ชิลๆ"]}
@@ -143,7 +148,7 @@ const OBJC := {cone = ["#ff7a1a", "#ffffff"], chair = ["#d0182b", "#8e0f1c", "#7
 	barrier = ["#d0202a", "#f2f2f2", "#e8c020"], pipe = ["#9aa0a6", "#6e747a", "#c8ccd0"]}
 
 const TITLE_M := ["เริ่มเกม", "แต่งตัวเอก", "เลือกด่าน", "วิธีเล่น", "เสียง"]
-const HELP_L := [["← → ↑ ↓ หรือ WASD", "เดิน (เดินเฉียงได้)"], ["J", "ต่อยคอมโบ 3 จังหวะ / หยิบของ / ขว้างของ"], ["K", "เตะแรงล้มศัตรู / ขว้างของ"],
+const HELP_L := [["← → ↑ ↓ หรือ WASD", "เดิน (เดินเฉียงได้)"], ["J", "ต่อยคอมโบ 3 จังหวะ / หยิบของ / ขว้างของ"], ["K", "เตะแรงล้มศัตรู / ขว้างของ"], ["J หรือ K ใส่คนล้ม", "กระทืบซ้ำ! ได้ 3 ทีต่อการล้มหนึ่งครั้ง (บอสได้ทีเดียว)"],
 	["← ← หรือ → →", "วิ่งพุ่ง (กด J ระหว่างวิ่ง = พุ่งตี)"], ["เดินดันศัตรู", "จับตัว: J ตีเข่า 3 ที แล้วทุ่ม · K หรือ Space ทุ่มเลย"],
 	["Space", "กระโดด (กด J หรือ K กลางอากาศ = กระโดดเตะ)"], ["I หรือ U", "ปัด กดตอนศัตรูจะโดนพอดี = ไม่เจ็บ ศัตรูเสียหลัก"],
 	["L", "ไม้ตาย เมื่อเกจเชียร์เต็ม"], ["P หรือ Esc", "หยุดเกม · F11 เต็มจอ · จอยเกมก็ใช้ได้"],
@@ -216,6 +221,7 @@ var ZT := []  # ZT[stage][room] = room background (one painting, no joins)
 const ROOM_IMG := [["stage1_bg", "stage1_tunnel", "stage1_goal"], ["stage2_bg1", "stage2_bg2", "stage2_bg3"],
 	["stage3_bg1", "stage3_bg2", "stage3_bg3"], ["stage4_bg1", "stage4_bg2", "stage4_bg3"]]
 const RW := 1672.0  # room width in world px (= picture width)
+const ROOM_N := [2, 2, 1]  # each room is this many pictures wide (every other one mirrored, so they join up)
 const CUT_T := 44  # frames of the black cut between rooms
 var rm := 0  # current room
 var cut := 0  # >0 while cutting to the next room
@@ -290,9 +296,9 @@ func fmt(n) -> String:
 var shot_tags := {}
 var move_count := {}  # autotest: how often each new move was used per stage
 func setst(e: Ent, s: String) -> void:
-	if autotest and e == P and s in ["dash", "dashatk", "grab", "gthrow", "sp", "patk", "throw"]:
+	if autotest and e == P and s in ["dash", "dashatk", "grab", "gthrow", "sp", "patk", "throw", "stomp"]:
 		move_count[s] = int(move_count.get(s, 0)) + 1
-	if autotest and e != P and s in ["butt", "hug", "slide", "order"]:
+	if autotest and e != P and s in ["butt", "hug", "slide", "order", "enrage", "ult", "slam"]:
 		move_count["f_" + s] = int(move_count.get("f_" + s, 0)) + 1
 	if autotest and e == P and s == "idle" and P.state == "caught":
 		move_count["escaped"] = int(move_count.get("escaped", 0)) + 1
@@ -778,11 +784,20 @@ func startGame() -> void:
 				ss = clampi(int(a.substr(8)) - 1, 0, STAGES.size() - 1)
 	startStage(ss)
 
+func room_start(r: int) -> float:
+	var x := 0.0
+	for i in r:
+		x += RW * ROOM_N[i]
+	return x
+
 func stage_len(i: int) -> float:
-	return RW * ROOM_IMG[i].size()
+	return room_start(ROOM_IMG[i].size())
 
 func room_x0() -> float:
-	return rm * RW
+	return room_start(rm)
+
+func room_w() -> float:
+	return RW * ROOM_N[rm]
 
 func startStage(i: int) -> void:
 	si = i
@@ -803,6 +818,8 @@ func startStage(i: int) -> void:
 	camv = 0
 	cam_hold = 0
 	cam_acc_max = 0.0
+	phase_t = 0
+	musicP.pitch_scale = 1.0
 	rm = 0
 	cut = 0
 	lock = null
@@ -945,23 +962,22 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 	grunt_hit(t, kd)
 	if t == P and (kd or t.hp <= 0):
 		P.hb = null
-	if t != P and t.hp <= 0 and t.look == "g4d":  # the one giving orders is down: the others lose heart
-		for o in foes:
-			if o != t and o.hp > 0 and o.look in ["g4b", "g4c"]:
-				o.dmg *= .8
-				o.rage = 0
-		fx.append({k = "txt", s = "หัวหน้าล้มแล้ว!", x = t.x, y = t.y, z = 160.0, t = 0})
+	if t != P and t.hp <= 0:
+		leader_down(t)
 	if hugged:  # held in a bear hug: hits land but don't free him
 		shake = maxf(shake, 3)
 		thud(.75)
 	elif t.hp <= 0 or kd:
 		setst(t, "down")
+		t.ns = 0
 		t.vz = 6.5
-		t.vx = kb * 1.2
+		# a foe who will get up again lands closer, within reach of a stomp
+		t.vx = kb * (.8 if a == P and t.hp > 0 and not t.thrown else 1.2)
 		# the wave's last KO gets a lighter freeze, so clearing a wave doesn't read as a hitch
 		var last := t != P and t.hp <= 0 and spawnQ.is_empty() and foes.filter(func(o): return o.hp > 0).is_empty()
-		shake = maxf(shake, 3.0 if last else 7.0)
-		hitstop = 2 if last else 5
+		var boss_ko: bool = t.k == "B" and t.hp <= 0  # the blow the whole stage was for: hold it longest
+		shake = maxf(shake, 16.0 if boss_ko else (3.0 if last else 7.0))
+		hitstop = 16 if boss_ko else (2 if last else 5)
 		thud(1.25)
 		if a == P:
 			swell += .1 if t.hp <= 0 else .05
@@ -978,12 +994,63 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		thud(.95 if dmg >= 13 else .75)
 	return true
 
+# stage 4: when the one giving orders goes down, the others lose heart
+func leader_down(t: Ent) -> void:
+	if t.look != "g4d":
+		return
+	for o in foes:
+		if o != t and o.hp > 0 and o.look in ["g4b", "g4c"]:
+			o.dmg *= .8
+			o.rage = 0
+	fx.append({k = "txt", s = "หัวหน้าล้มแล้ว!", x = t.x, y = t.y, z = 160.0, t = 0})
+
+# ---- stomping: a foe lying at the player's feet, unless someone standing in front should be hit first
+func stompTgt(p: Ent):
+	if p.carry != null or p.z > 0:
+		return null
+	var best = null
+	var bd := 60.0
+	for e in foes:
+		if e.state == "down":
+			if e.z <= 0 and e.vz <= 0 and e.t > 8 and e.hp > 0 and e.ns < (1 if is_boss(e) else 3) and absf(e.y - p.y) < 20 and absf(e.x - p.x) < bd:
+				bd = absf(e.x - p.x)
+				best = e
+		elif e.state != "dead" and absf(e.y - p.y) < 22 and (e.x - p.x) * p.face > -6 and (e.x - p.x) * p.face < p.h.reach:
+			return null
+	return best
+
+func stompHit(e: Ent) -> void:
+	e.ns += 1
+	var fin := e.ns >= 3
+	var dmg: float = round(P.h.dmg * (1.2 if fin else .8))
+	e.hp = maxf(1.0 if is_boss(e) else 0.0, e.hp - dmg)  # a boss has to be finished with a real hit
+	e.hf = 6
+	e.t = 12 if e.hp <= 0 else (maxi(e.t, 70) if fin else mini(e.t, 50))  # winded: stays down a little longer
+	fx.append({k = "hit", x = e.x, y = e.y, z = 18.0, t = 0})
+	for sd in [-1, 1]:
+		fx.append({k = "dust", x = e.x + sd * 26, y = e.y + 2, t = 0})
+	fx.append({k = "txt", s = "จมดิน!!" if fin or e.hp <= 0 else "กระทืบ!", x = e.x, y = e.y, z = 150.0, t = 0})
+	meter = minf(100, meter + 5)
+	score += int(dmg * 10)
+	lastFoe = e
+	lastT = 160
+	comboN = comboN + 1 if G - comboG < 75 else 1
+	comboG = G
+	st_combo = maxi(st_combo, comboN)
+	shake = maxf(shake, 9.0 if fin else 6.0)
+	hitstop = 6 if fin else 4
+	thud(1.25)
+	grunt_hit(e, true)
+	swell += .04
+	if e.hp <= 0:
+		leader_down(e)
+
 # Stage grade from time, damage taken and best combo (S best). Bonus points go to the score.
 func calcGrade() -> void:
 	var pts := 0
 	var secs := stage_frames / 60.0
-	pts += 2 if secs < 110 else (1 if secs < 150 else 0)
-	pts += 2 if st_taken < 40 else (1 if st_taken < 100 else 0)
+	pts += 2 if secs < 220 else (1 if secs < 300 else 0)
+	pts += 2 if st_taken < 70 else (1 if st_taken < 170 else 0)
 	pts += 2 if st_combo >= 10 else (1 if st_combo >= 6 else 0)
 	grade = "S" if pts >= 5 else ("A" if pts >= 3 else ("B" if pts >= 1 else "C"))
 	grade_bonus = {"S": 5000, "A": 3000, "B": 1000, "C": 0}[grade]
@@ -993,8 +1060,8 @@ func calcGrade() -> void:
 
 func die(e: Ent) -> void:
 	score += 3000 if is_boss(e) else 300
-	if is_boss(e) or randf() < .08:
-		items.append({x = clampf(e.x, room_x0() + 40, room_x0() + RW - 40), y = clampf(e.y, TOP + 6, BOT), t = 0, k = pick(ITEM_KINDS)})
+	if is_boss(e) or randf() < .1:
+		items.append({x = clampf(e.x, room_x0() + 40, room_x0() + room_w() - 40), y = clampf(e.y, TOP + 6, BOT), t = 0, k = pick(ITEM_KINDS)})
 	if is_boss(e):
 		swell += .25
 		roar(1.0)
@@ -1096,6 +1163,9 @@ func upPlayer() -> void:
 				snd(700, .04, "triangle", .03)
 			elif p.carry != null and (pr.call("a") or pr.call("k")):
 				setst(p, "throw")
+			elif (pr.call("a") or pr.call("k")) and stompTgt(p) != null:
+				p.stp = stompTgt(p)
+				setst(p, "stomp")
 			elif p.wpn != null and pr.call("a"):
 				p.combo = (p.combo + 1) % 3 if p.la < 34 else 0
 				p.la = 0
@@ -1129,6 +1199,21 @@ func upPlayer() -> void:
 				cutin = CUTIN_T
 				roar(.7)
 				snd(180, .5, "sawtooth", .05)
+		"stomp":
+			var v = p.stp
+			var ok: bool = v != null and v.state == "down" and v.z <= 0 and v.hp > 0
+			if ok and p.t < 9:  # step over him
+				if absf(v.x - p.x) > 3: p.face = 1 if v.x > p.x else -1
+				p.x += clampf(v.x - p.face * 12 - p.x, -6, 6)
+				p.y += clampf(v.y + 1 - p.y, -3, 3)
+			if p.t == 9 and ok:
+				stompHit(v)
+			if p.t >= 15 and (pr.call("a") or pr.call("k")) and stompTgt(p) != null:
+				p.stp = stompTgt(p)
+				setst(p, "stomp")
+			elif p.t >= 20:
+				p.stp = null
+				setst(p, "idle")
 		"patk":
 			var smash := p.combo == 2
 			if p.t >= 7 and p.t <= 11:
@@ -1269,7 +1354,7 @@ func upPlayer() -> void:
 					setst(p, "idle")
 					p.inv = 70
 	p.y = clampf(p.y, TOP, BOT)
-	p.x = clampf(p.x, maxf(room_x0() + 24, cam + 24), minf(room_x0() + RW - 24, cam + W - 24))
+	p.x = clampf(p.x, maxf(room_x0() + 24, cam + 24), minf(room_x0() + room_w() - 24, cam + W - 24))
 
 func superOf() -> Dictionary:
 	return SUPERS.get(maxi(0, int(SAVE.kit)), SUPERS[4])
@@ -1370,6 +1455,58 @@ func _boss_special(e: Ent, adx: float, ady: float) -> bool:
 		return true
 	return false
 
+# phase 2: colour of the aura and what the boss shouts
+const PH2 := [{c = "#ff3a2a", s = "กรรมการ!! พอกันที!!"}, {c = "#ffb03a", s = "กำแพงนี้ไม่มีวันล้ม!!"},
+	{c = "#ff4a6a", s = "ขั้นสุดท้ายของกระบวนการ!!"}, {c = "#7fd4ff", s = "ทีนี้หนาวจริงแล้วนะ!!"}]
+var phase_t := 0  # frames left of the phase 2 banner
+var phase_nm := ""
+
+# The big phase 2 moves (boss 2's is three slams in a row, handled in "slam"). Each one leaves the boss tired after.
+func _boss_ult(e: Ent) -> void:
+	var done := false
+	match si:
+		0:  # three free kicks, each down the lane the player was in when it was lined up
+			for i in 3:
+				var at := 36 + i * 24
+				if e.t == at - 22:
+					e.uy = P.y
+					e.face = 1 if P.x > e.x else -1
+					whistle()
+				if e.t > at - 22 and e.t <= at:
+					e.y += clampf(e.uy - e.y, -7, 7)
+				if e.t == at:
+					balls.append(mkball(e, e.x + e.face * 24, e.uy, 22, e.face * 11, e.dmg * .9, i == 2, false))
+					snd(320, .12, "square", .05)
+			done = e.t >= 104
+		2:  # shells march across the whole screen; one column is left safe
+			if e.t == 16:
+				var gap := randi_range(1, 5)
+				var ltr := randf() < .5
+				for i in 7:
+					if i == gap:
+						continue
+					for yy in [TOP + 22, (TOP + BOT) / 2.0, BOT - 22]:  # the full depth of the street
+						haz.append({x = cam + 80 + i * 133, y = yy, t = -(i if ltr else 6 - i) * 11, src = e, done = false})
+				snd(500, .4, "square", .05)
+			done = e.t >= 100
+		3:  # ice bursts up where the player stands, five times
+			for i in 5:
+				if e.t == 18 + i * 17:
+					haz.append({x = P.x, y = P.y, t = 0, src = e, done = false, kind = "ice"})
+					snd(1100, .12, "sine", .04)
+			done = e.t >= 120
+		_:
+			done = true
+	if done:
+		tired(e)
+
+func tired(e: Ent) -> void:
+	setst(e, "taunt")
+	e.t = -30  # stands there longer than a normal taunt: the time to hit back
+	fx.append({k = "txt", s = "หอบ... แฮ่กๆ", x = e.x, y = e.y, z = 190.0, t = 0})
+	e.cd = 30
+	e.ucd = 420
+
 func upFoe(e: Ent) -> void:
 	var f := e.f
 	e.t += 1
@@ -1394,10 +1531,10 @@ func upFoe(e: Ent) -> void:
 	if e.cd > 0: e.cd -= 1
 	if e.hf > 0: e.hf -= 1
 	if e.rage > 0: e.rage -= 1
-	if e.k == "B" and si == 2 and not e.called and e.hp > 0 and e.hp < e.mx_hp * .5 and lock != null:
-		e.called = true
-		queue("gs")
-		fx.append({k = "txt", s = "ลูกทีมมาช่วยบอส!", x = e.x, y = e.y, z = 150.0, t = 0})
+	if e.ucd > 0: e.ucd -= 1
+	if e.k == "B" and e.ph == 1 and e.hp > 0 and e.hp < e.mx_hp * .5 and e.z <= 0 and P.hp > 0 \
+			and (e.state in ["idle", "walk", "taunt"] or (e.state == "hurt" and e.t >= 6)):
+		setst(e, "enrage")
 	var pdx := P.x - e.x
 	var pdy := P.y - e.y
 	var adx := absf(pdx)
@@ -1410,7 +1547,10 @@ func upFoe(e: Ent) -> void:
 				e.state = "idle"
 			else:
 				e.face = 1 if pdx > 0 else -1
-				if e.k == "B" and si == 0 and e.cd <= 0 and adx < 380 and randf() < .02:
+				if e.ph == 2 and e.cd <= 0 and e.ucd <= 0 and P.state != "down" and e.x > cam + 12 and e.x < cam + W - 12:
+					e.chain = 3
+					setst(e, "slam" if si == 1 else "ult")
+				elif e.k == "B" and si == 0 and e.cd <= 0 and adx < 380 and randf() < .02:
 					setst(e, "flop")
 				elif e.k == "B" and si > 0 and si < 4 and e.cd <= 0 and adx < 440 and randf() < .03 and _boss_special(e, adx, ady):
 					pass
@@ -1431,13 +1571,41 @@ func upFoe(e: Ent) -> void:
 					var dx := tx - e.x
 					var dy := ty - e.y
 					var d := sqrt(dx * dx + dy * dy * 1.96)
-					var sp: float = f.spd * (1.3 if boss and e.hp < e.mx_hp / 2 else 1.0) * (1.4 if e.rage > 0 else 1.0)
+					var sp: float = f.spd * (1.35 if e.ph == 2 else 1.0) * (1.4 if e.rage > 0 else 1.0)
 					if d > 3:
 						e.x += dx / d * sp
 						e.y += dy / d * sp * .75
 						e.state = "walk"
 					else:
 						e.state = "idle"
+		"enrage":  # boss at half health: roars, can't be hurt, then comes back stronger
+			e.inv = 4
+			if e.t == 1:
+				phase_t = 110
+				phase_nm = e.nm
+				snd(120, .6, "sawtooth", .06)
+			if e.t < 40 and e.t % 5 == 0:
+				shake = maxf(shake, 3)
+				fx.append({k = "dust", x = e.x + rnd(-40, 40), y = e.y + rnd(-6, 6), t = 0})
+			if e.t == 40:
+				e.ph = 2
+				musicP.pitch_scale = 1.08
+				shake = 15
+				roar(1.0)
+				thud(1.25)
+				fx.append({k = "ring", x = e.x, y = e.y, t = 0, s = 1.6, col = PH2[si].c})
+				if adx < 170 and ady < 60 and P.z <= 0 and P.state in ["idle", "walk", "atk", "patk", "kick", "parry", "dash", "dashatk", "stomp"]:
+					setst(P, "hurt")  # blown back, no damage
+					P.hk = "hurt"
+					P.vx = sg1(P.x - e.x) * 12
+				if lock != null:
+					queue("gs" if si == 2 else "g")
+			if e.t >= 78:
+				setst(e, "idle")
+				e.cd = 20
+				e.ucd = 60
+		"ult":
+			_boss_ult(e)
 		"atk":
 			if e.t >= 12 and e.t <= 15:
 				strike(e, [P], f.reach, e.dmg, false)
@@ -1447,7 +1615,7 @@ func upFoe(e: Ent) -> void:
 				strike(e, [P], f.reach + 6, e.dmg * 1.2, true)
 			if e.t >= (36 if boss else 28):
 				setst(e, "idle")
-				e.cd = rnd(40, 110) * (.6 if boss else 1.0)
+				e.cd = rnd(40, 110) * (.4 if e.ph == 2 else (.6 if boss else 1.0))
 				if boss and randf() < .35:
 					setst(e, "taunt")
 		"dash":
@@ -1578,12 +1746,22 @@ func upFoe(e: Ent) -> void:
 					shake = 13
 					snd(60, .5, "sawtooth", .08)
 					fx.append({k = "ring", x = e.x, y = e.y, t = 0, s = 1.2, col = "#ffd23f"})
+					if e.ph == 2:  # the ground ripples outward: jump over it
+						haz.append({x = e.x, y = e.y, t = 0, src = e, done = false, kind = "wave"})
 					if P.hp > 0 and absf(P.x - e.x) < 125 and absf(P.y - e.y) < 52 and P.z < 25:
 						hit(e, P, e.dmg * 1.3, true, sg1(P.x - e.x) * 6)
 			if e.landed and e.t > e.landed + 22:
 				e.landed = 0
-				setst(e, "idle")
-				e.cd = rnd(110, 170)
+				if e.chain > 1 and e.ph == 2 and P.hp > 0:
+					e.chain -= 1
+					setst(e, "slam")
+					e.face = 1 if P.x > e.x else -1
+				elif e.chain == 1:
+					e.chain = 0
+					tired(e)
+				else:
+					setst(e, "idle")
+					e.cd = rnd(110, 170)
 		"flop":
 			if e.t == 1:
 				snd(300, .3, "sawtooth", .03)
@@ -1646,7 +1824,7 @@ func upFoe(e: Ent) -> void:
 			if e.z == 0 and e.t > 18 and e.hp <= 0:
 				setst(e, "dead")
 				die(e)
-			elif e.z == 0 and e.t > 60 and e.hp > 0:
+			elif e.z == 0 and e.t > (80 if boss else 108) and e.hp > 0:
 				setst(e, "idle")
 				e.inv = 40
 				e.cd = 40
@@ -1654,7 +1832,7 @@ func upFoe(e: Ent) -> void:
 			if e.t > 48:
 				e.gone = true
 	e.y = clampf(e.y, TOP, BOT)
-	e.x = clampf(e.x, room_x0() - 60, room_x0() + RW + 60)
+	e.x = clampf(e.x, room_x0() - 60, room_x0() + room_w() + 60)
 
 func mkball(src: Ent, x: float, y: float, z: float, vx: float, dmg: float, kd: bool, curve: bool) -> Dictionary:
 	return {src = src, x = x, y = y, z = z, vx = vx, dmg = dmg, kd = kd, curve = curve, life = 130 if curve else 120, r = 0.0, done = false}
@@ -1697,10 +1875,28 @@ func sep() -> void:
 				a.x -= s * .8
 				b.x += s * .8
 
+func waveR(t: int) -> float:
+	return 24 + t * 6.5
+
 func upHaz() -> void:
 	for h in haz:
 		h.t += 1
-		if h.t == 56:
+		var kind: String = h.get("kind", "")
+		if kind == "wave":
+			var d := Vector2(P.x - h.x, (P.y - h.y) * 3).length()
+			if h.t > 14 and absf(d - waveR(h.t)) < 16 and P.z < 12 and hit(h.src, P, 11, true, sg1(P.x - h.x) * 4):
+				h.done = true
+			if h.t >= 56:
+				h.done = true
+		elif kind == "ice":
+			if h.t == 42:
+				h.done = true
+				anim("ice", h.x, h.y + 3, 40, 1.2)
+				snd(700, .25, "triangle", .06)
+				shake = maxf(shake, 6)
+				if P.hp > 0 and absf(P.x - h.x) < 46 and absf(P.y - h.y) < 24 and P.z < 40 and hit(h.src, P, 10, false, sg1(P.x - h.x) * 3):
+					P.stun = 40
+		elif h.t == 56:
 			h.done = true
 			shake = maxf(shake, 11)
 			snd(70, .45, "sawtooth", .08)
@@ -1728,7 +1924,7 @@ func stepStage() -> void:
 	# waves are [room, x in room, foes]; each room holds two waves before the cut
 	if lock == null and wi < S.waves.size() and int(S.waves[wi][0]) == rm and P.x >= x0 + S.waves[wi][1]:
 		# lock where the camera already is (it follows at P.x - 0.42W), so it never swings back
-		lock = clampf(maxf(cam, x0 + S.waves[wi][1] - W * .42), x0, x0 + RW - W)
+		lock = clampf(maxf(cam, x0 + S.waves[wi][1] - W * .42), x0, x0 + room_w() - W)
 		queue(S.waves[wi][2])
 	for q in spawnQ:
 		q.d -= 1
@@ -1772,7 +1968,7 @@ func stepStage() -> void:
 			go = 170
 	# room cleared: walk off the right edge to cut to the next room
 	var room_done: bool = wi >= S.waves.size() or int(S.waves[wi][0]) > rm
-	if cut == 0 and lock == null and room_done and rm < ROOM_IMG[si].size() - 1 and P.x >= x0 + RW - 40:
+	if cut == 0 and lock == null and room_done and rm < ROOM_IMG[si].size() - 1 and P.x >= x0 + room_w() - 40:
 		cut = 1
 	if cut > 0:
 		cut += 1
@@ -1803,7 +1999,7 @@ func stepStage() -> void:
 		if P.x > cam + W - 80 and keys.get("r", false):
 			cam_hold = 0  # don't pin a player who is already pushing at the right edge
 	else:
-		tgt = maxf(cam, clampf(P.x - W * .42, x0, x0 + RW - W))
+		tgt = maxf(cam, clampf(P.x - W * .42, x0, x0 + room_w() - W))
 	var d := tgt - cam
 	var want := clampf(d * .08, -7.0, 7.0)
 	if absf(want) < minf(absf(d), 1.0):  # finish at a steady 1 px/frame, no sub-pixel crawl
@@ -1813,7 +2009,7 @@ func stepStage() -> void:
 	if absf(tgt - cam) < .3 and absf(camv) < .35:
 		cam = tgt
 		camv = 0
-	var cc := clampf(cam, x0, x0 + RW - W)
+	var cc := clampf(cam, x0, x0 + room_w() - W)
 	if cc != cam:
 		cam = cc
 		camv = 0
@@ -2019,7 +2215,7 @@ func upProps() -> void:
 						o.vx *= .4
 			if o.z <= 0:
 				o.z = 0
-				o.x = clampf(o.x, room_x0() + 20, room_x0() + RW - 20)
+				o.x = clampf(o.x, room_x0() + 20, room_x0() + room_w() - 20)
 				if o.thrown and (o.ty == "chair" or o.ty == "bin" or absf(o.vx) > 6):
 					breakObj(o)
 				else:
@@ -2126,6 +2322,9 @@ func _process(delta: float) -> void:
 		if shots and P != null:
 			var tag := ""
 			if mode == "play" and cutin <= CUTIN_T - 12 and cutin > 20: tag = "cutin"
+			elif mode == "play" and P.state == "stomp" and P.t >= 6 and P.t < 16: tag = "stomp%d" % (0 if P.t < 9 else 1)
+			elif mode == "play" and foes.any(func(o): return o.state == "enrage" and o.t > 30): tag = "enrage"
+			elif mode == "play" and foes.any(func(o): return (o.state == "ult" and o.t > 24) or (o.ph == 2 and o.state == "slam" and o.t > 14)): tag = "ult"
 			elif mode == "play" and P.state == "grab" and P.t >= 16: tag = "grab"
 			elif mode == "play" and P.state == "dash" and P.t >= 6: tag = "dash"
 			elif mode == "play" and P.state == "patk" and P.t >= 9: tag = "pipe"
@@ -2211,13 +2410,13 @@ func step() -> void:
 			if go > 0: go -= 1
 			if banner > 0: banner -= 1
 			if lastT > 0: lastT -= 1
+			if phase_t > 0: phase_t -= 1
 		_:
 			mt += 1
 			if mode == "clear" and (mt > 220 or ((pressed.get("e") or pressed.get("a")) and mt > 40)):
 				P.hp = minf(P.mx_hp, P.hp + 40)
 				startStage(si + 1)
 			elif mode == "over" and (pressed.get("e") or pressed.get("a")) and mt > 40:
-				score = int(score / 2.0)
 				P.hp = P.mx_hp
 				meter = 50
 				mode = "play"
@@ -2485,7 +2684,7 @@ func drawStageBG(i: int, cx: float, room := -1) -> void:
 	if room < 0:  # menus: first room, no room offset
 		drawImgBG(ZT[i][0], cx, 0)
 	else:
-		drawImgBG(ZT[i][room], cx - room * RW, 0)
+		drawImgBG(ZT[i][room], cx - room_start(room), 0)
 
 func drawRain() -> void:
 	var pts := PackedVector2Array()
@@ -2511,6 +2710,7 @@ func tumFrame(e: Ent) -> String:
 			if t < 7: return "p_wind"
 			if e.combo == 2: return "p_smash" if t < 22 else "p_ready"
 			return "p_swing" if t < 18 else "p_ready"
+		"stomp": return "knee" if t < 9 else "c_guard"
 		"walk":
 			if e.carry != null:
 				return "cwalk_%d" % (fl(G / 9.0) % 4)
@@ -2721,6 +2921,9 @@ func drawTum(e: Ent) -> void:
 	# standing still: a slow breathing bob (stretches up from the feet by a couple of pixels)
 	var breath := 1.0 + .018 * sin(G * .09) if e.state == "idle" and e.z <= 0 else 1.0
 	var air: float = SUP_AIR.get("%d:%s" % [maxi(0, int(SAVE.kit)), k], 0) if e.state == "sp" else 0.0
+	if e.state == "stomp":  # hops up, then drops his weight on the foe
+		air = 14.0 * sin(minf(e.t, 9) / 9.0 * PI)
+		breath = 1.0 if e.t < 9 else minf(1.0, .88 + (e.t - 9) * .015)
 	drawSprite(k, e.x + e.face * lie, e.y - e.z - air, e.face, 1, e.hf > 0, breath)
 	if e.carry != null:
 		var hy := 136.0
@@ -2735,17 +2938,46 @@ func boss1Frame(e: Ent) -> String:
 		"atk": return "stance" if (t < 10 or (t > 18 and t < 22)) else "run"
 		"dash": return "run" if t < 8 else "slide"
 		"flop": return "dive" if t < 14 else ("lie" if t < 64 else ("run" if e.pk and t >= 66 else "stance"))
-		"taunt": return "taunt"
+		"taunt", "enrage": return "taunt"
+		"ult": return "run" if (t >= 28 and t < 90 and (t - 36 + 24) % 24 < 8) else "stance"
 		"hurt", "frozen": return "hurt"
 		"down": return "dive" if (e.z > 0 or t < 10) else "lie"
 		"dead": return "lie"
 	return "stance"
 
+func foeTint(e: Ent) -> Color:
+	if e.hf > 0: return Color(1.6, 1.6, 1.6)
+	if e.state == "frozen": return Color(.62, .85, 1.25)
+	if e.ph == 2 and e.hp > 0:  # powered up: pulses toward the aura colour
+		return Color.WHITE.lerp(Color(PH2[si].c) * 1.25, .16 + .12 * sin(G * .16))
+	return Color.WHITE
+
+# phase 2 (and the roar into it): a glow behind the boss, and in stage 1 the lane of the next free kick
+func drawAura(e: Ent) -> void:
+	if e.k != "B" or e.hp <= 0 or not (e.ph == 2 or e.state == "enrage"):
+		return
+	var c := Color(PH2[si].c)
+	var g: float = minf(1, e.t / 40.0) if e.state == "enrage" and e.ph == 1 else 1.0
+	if e.state != "down":
+		for i in 3:
+			ell(e.x, e.y - e.z - 84, (44 + i * 13) * g, (88 + i * 11) * g, Color(c.r, c.g, c.b, .13 + .04 * sin(G * .2 + i)))
+	for i in 7:  # sparks rising off him
+		var q := fmod(G * .022 + hashf(i * 5) , 1.0)
+		circ(e.x + (hashf(i * 3 + 1) - .5) * 110, e.y - e.z - q * 170, 3.5 * (1 - q) + 1, Color(c.r, c.g, c.b, (1 - q) * g))
+	if e.state == "ult" and si == 0:
+		for i in 3:
+			if e.t > 14 + i * 24 and e.t <= 36 + i * 24:
+				var x1: float = cam + W if e.face > 0 else cam
+				rect(minf(e.x, x1), e.uy - 9, absf(x1 - e.x), 18, Color(1, .2, .15, .22 + .2 * absf(sin(G * .5))))
+	if e.state == "enrage":
+		stext(PH2[si].s, clampf(e.x, cam + 190, cam + W - 190), e.y - 215, 26, "#ffffff")
+
 func drawBoss1(e: Ent) -> void:
 	var k := boss1Frame(e)
 	ell(e.x, e.y, 30 * BOSS_DRAW * maxf(.5, 1 - e.z / 220), 9, Color(0, 0, 0, .5))
+	drawAura(e)
 	xf(Transform2D(0, Vector2(-e.face * BOSS_DRAW, BOSS_DRAW), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
-	draw_texture(B1[k], Vector2(-META.boss1.anchor[k], -META.boss1.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else (Color(.62, .85, 1.25) if e.state == "frozen" else Color.WHITE)))
+	draw_texture(B1[k], Vector2(-META.boss1.anchor[k], -META.boss1.base[k]), cc(foeTint(e)))
 	xr()
 	if e.state == "flop":
 		if e.t > 10 and e.t < 40:
@@ -2858,6 +3090,7 @@ func foeFrame(e: Ent, key: String) -> String:
 	var mi := key[0] == "m"
 	match e.state:
 		"walk":
+			if gr and FS[key].has("walk6_0"): return "walk6_%d" % (fl((G + absf(e.oy) * 5) / (5.0 if e.rage > 0 else 7.0)) % 6)
 			if gr: return "walk1" if fl(G / 10.0) % 2 else "walk2"
 			if mi: return "run" if fl(G / 8.0) % 2 else "stance"
 			return "walk" if fl(G / 12.0) % 2 else "stance"
@@ -2878,18 +3111,19 @@ func foeFrame(e: Ent, key: String) -> String:
 		"hug": return "hug"
 		"slide": return "rise" if t < 10 else ("slide" if t < 40 else "rise")
 		"order": return "glint" if t < 22 else "point"
-		"trio": return (("walk1" if fl(G / 8.0) % 2 else "walk2") if t < 50 else ("atk" if t >= 78 and t < 98 else "stance"))
+		"trio": return ("walk6_%d" % (fl(G / 4.0) % 6) if t < 50 else ("atk" if t >= 78 and t < 98 else "stance"))
 		"dizzy": return "hurt"
 		"call": return ("wind" if fl(e.t / 9.0) % 2 else "taunt") if e.t < 46 else "stance"
 		"curl": return "stance" if e.t < 16 else "atk"
-		"chill": return "taunt"
+		"chill", "enrage": return "taunt"
+		"ult": return ("wind" if fl(t / 9.0) % 2 else "taunt") if key == "b3" else "taunt"
 		"taunt":
 			if gr: return "stance"
 			return "cross" if (key == "b4" and fl(e.t / 35.0) % 2) else "taunt"
 		"hurt", "held", "frozen": return "hurt"
 		"down":
 			if e.z > 0 or t < 10: return "dive"
-			return "getup" if (gr and e.hp > 0 and t > 44) else "lie"
+			return "getup" if (gr and e.hp > 0 and t > 92) else "lie"
 		"dead": return "lie"
 	return "back" if (key == "b2" and fl((G + e.x) / 90.0) % 5 == 4) else "stance"
 
@@ -2900,9 +3134,10 @@ func drawFS(e: Ent, key: String) -> void:
 	var s := 1.15 if e.k == "b" else (1.32 if e.k == "M" and key[0] == "g" else (BOSS_DRAW if e.k == "B" else (MINI_DRAW if e.k == "M" else 1.0)))
 	s *= float(KEY_DRAW.get(key, 1.0))
 	ell(e.x, e.y, (24.0 if key[0] == "g" else 28.0) * s * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
+	drawAura(e)
 	if FS[key].has(k):
 		xf(Transform2D(0, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
-		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(Color(1.6, 1.6, 1.6) if e.hf > 0 else (Color(.62, .85, 1.25) if e.state == "frozen" else Color.WHITE)))
+		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(foeTint(e)))
 		xr()
 	if e.state == "trio" and e.t >= 50 and e.t < 80:
 		stext("!", e.x, e.y - 150, 28, "#ff4a3a")
@@ -2921,7 +3156,7 @@ func drawFS(e: Ent, key: String) -> void:
 		stext(L[fl(e.x) % L.size()], e.x, e.y - 205, 22, "#ffffff")
 
 func drawEnt(e: Ent) -> void:
-	if e.inv > 0 and e.state != "sp" and fl(G / 3.0) % 2:
+	if e.inv > 0 and not e.state in ["sp", "enrage"] and fl(G / 3.0) % 2:
 		return
 	if e.state == "dead" and fl(e.t / 3.0) % 2:
 		return
@@ -3001,6 +3236,20 @@ func drawFx(f: Dictionary) -> void:
 			ell(f.x, f.y - 4 - k * 6, 8 + k * 10, 4 + k * 4, Color(.78, .74, .66, .55 * (1 - k)))
 
 func drawHaz(h: Dictionary) -> void:
+	if h.t < 0:
+		return
+	var kind: String = h.get("kind", "")
+	if kind == "wave":
+		var a: float = 1 - h.t / 62.0
+		ells(h.x, h.y, waveR(h.t), waveR(h.t) / 3, Color(1, .82, .3, a), 8)
+		ells(h.x, h.y, waveR(h.t) - 12, waveR(h.t) / 3 - 4, Color(.8, .6, .4, a * .6), 5)
+		return
+	if kind == "ice":
+		var q: float = h.t / 42.0
+		ell(h.x, h.y, 50, 18, Color(.5, .85, 1, .2 + .15 * absf(sin(h.t * .3))))
+		ell(h.x, h.y, 50 * q, 18 * q, Color(.8, .95, 1, .45))
+		ells(h.x, h.y, 50, 18, Color(.85, .97, 1, .9), 2.5)
+		return
 	var k: float = h.t / 56.0
 	ell(h.x, h.y, 58 * (.4 + .6 * k), 20 * (.4 + .6 * k), Color(1, 48 / 255.0, 64 / 255.0, .35 + .35 * absf(sin(h.t * .3))))
 	var yy: float = h.y - (56 - h.t) * 9 - 10
@@ -3034,7 +3283,12 @@ func drawHUD() -> void:
 		var y := H - 34 - k * 30
 		rr(W / 2.0 - 230, y - 8, 460, 26, 10, Color(0, 0, 0, .6))
 		text(b.nm, W / 2.0 - 220, y + 5, 14, "#ffffff", "left")
-		bar(W / 2.0 - 60, y, 280, 10, b.hp / b.mx_hp, "#ff5468")
+		bar(W / 2.0 - 60, y, 280, 10, b.hp / b.mx_hp, "#ff5468" if b.ph == 1 else PH2[si].c)
+		if b.k == "B":
+			if b.ph == 2:
+				stext("เฟส 2", W / 2.0 + 190, y + 5, 14, "#ffffff")
+			else:
+				rect(W / 2.0 + 79, y, 2, 10, "#ffffff")  # phase 2 starts here
 		k += 1
 
 func menuItem(label: String, x: float, y: float, w: float, on: bool, sub := "") -> void:
@@ -3119,9 +3373,9 @@ func drawMenu() -> void:
 	else:
 		stext("วิธีเล่น", 70, 80, 44, "#ffd23f", "left")
 		for i in HELP_L.size():
-			rr(70, 110 + i * 36, 820, 32, 10, Color(0, 0, 0, .55))
-			text(HELP_L[i][0], 90, 126 + i * 36, 16, "#ffd23f", "left")
-			text(HELP_L[i][1], 280, 126 + i * 36, 15, "#ffffff", "left", 500)
+			rr(70, 108 + i * 33, 820, 30, 10, Color(0, 0, 0, .55))
+			text(HELP_L[i][0], 90, 123 + i * 33, 16, "#ffd23f", "left")
+			text(HELP_L[i][1], 280, 123 + i * 33, 15, "#ffffff", "left", 500)
 		text("กดปุ่มไหนก็ได้หรือคลิกเพื่อกลับ", W / 2.0, 526, 15, "#bcd6c8", "center", 500)
 
 func drawGrade() -> void:
@@ -3251,6 +3505,9 @@ func _draw() -> void:
 		var o = nearObj(P, true)
 		if o != null:
 			stext("J หยิบ", o.x, o.y - o.o.w * 2 - 30, 18, "#ffd23f")
+		var dn = stompTgt(P)
+		if dn != null:
+			stext("J กระทืบ!", dn.x, dn.y - 62, 18, "#ffd23f")
 	T = base
 	xr()
 	if S.get("rain", 0):
@@ -3285,6 +3542,15 @@ func _draw() -> void:
 		stext("บอสมาแล้ว!!" if intro.boss else "มินิบอส!", W / 2.0 + slide, H / 2.0 - 34, 26, "#ff5468" if intro.boss else "#ffd23f")
 		stext(intro.e.nm, W / 2.0 + slide, H / 2.0 + 10, 44, "#ffffff")
 		ga = 1
+	if phase_t > 0 and mode == "play":
+		ga = clampf(minf((110 - phase_t) / 8.0, phase_t / 20.0), 0, 1)
+		var pc: String = PH2[si].c
+		rect(0, 96, W, 92, Color(0, 0, 0, .62))
+		rect(0, 96, W, 4, pc)
+		rect(0, 184, W, 4, pc)
+		stext("เฟส 2!!", W / 2.0, 126, roundf(40 + maxf(0, phase_t - 98) * 3), pc)
+		stext(phase_nm + " เอาจริงแล้ว", W / 2.0, 164, 22, "#ffffff")
+		ga = 1
 	if cutin > 0 and mode == "play":
 		drawCutin()
 	if cut > 0:
@@ -3295,7 +3561,7 @@ func _draw() -> void:
 		ov("ชนะที่" + S.city + "!", "แต้ม " + fmt(score) + " · ฟื้นพลัง +40", "กด Enter หรือคลิกเพื่อไปด่านต่อไป", "#ffd23f")
 		drawGrade()
 	if mode == "over":
-		ov("หมดแรง!", "ศัตรูที่" + S.name + "แรงเกินไป", "กด Enter หรือคลิกเพื่อฟื้นสู้ต่อตรงนี้ (แต้มหายครึ่ง)", "#ff5468")
+		ov("ยังไม่จบ!", "พักหายใจ แล้วลุกมาเอาคืน", "กด Enter หรือคลิกเพื่อลุกสู้ต่อตรงนี้", "#ff5468")
 	if mode == "chapter":
 		rect(0, 0, W, H, Color(0, 0, 0, .7))
 		stext("จบบทที่ 1!", W / 2.0, H / 2.0 - 110, 64, "#ffd23f")
