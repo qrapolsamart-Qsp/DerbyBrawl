@@ -92,6 +92,14 @@ const KITS := [
 	{n = "สิงห์บลู", sh = "#1f4fc0", so = "#ffffff", nu = "#ffffff"},
 	{n = "สาลิกาดง", sh = "#161616", st = "#f2f2f2", so = "#161616", nu = "#ffffff"},
 	{n = "สายฟ้าดำทอง", sh = "#1a1a1a", st = "#e0b530", so = "#e0b530", nu = "#e0b530"}]
+# kits the player can pick, in menu order (yellow 0 and black-gold 5 are set aside for now; their art stays)
+const KIT_ON := [4, 1, 2, 3]
+
+# step through the pickable kits from the current one
+func kit_step(d: int) -> void:
+	var i := KIT_ON.find(int(SAVE.kit))
+	SAVE.kit = KIT_ON[(maxi(i, 0) + d + KIT_ON.size()) % KIT_ON.size()]
+	save_game()
 
 const FOES := {
 	g = {name = "กองกลางตัวป่วน", hp = 34, spd = 1.6, dmg = 6, reach = 56, sc = 1.0},
@@ -409,7 +417,7 @@ func load_game() -> void:
 		SAVE.best = cf.get_value("save", "best", 0)
 		SAVE.name = cf.get_value("save", "name", "ออยนิว")
 		SAVE.kit = cf.get_value("save", "kit", 4)
-		if int(SAVE.kit) < 0 or int(SAVE.kit) >= KITS.size(): SAVE.kit = 4
+		if not KIT_ON.has(int(SAVE.kit)): SAVE.kit = 4
 	while SAVE.cleared.size() < 4:
 		SAVE.cleared.append(0)
 	if SAVE.name == "ตั้ม":
@@ -710,18 +718,16 @@ func pointer(x: float, y: float) -> void:
 			menuAct(i)
 		return
 	if mode == "cust":
-		var n := KITS.size()
 		if Rect2(70, 462, 180, 46).has_point(Vector2(x, y)):
 			closeCust()
 			return
-		for i in n:
-			if _swatch_rect(i).has_point(Vector2(x, y)):
-				SAVE.kit = i
+		for j in KIT_ON.size():
+			if _swatch_rect(j).has_point(Vector2(x, y)):
+				SAVE.kit = KIT_ON[j]
 				save_game()
 				snd(520, .04, "triangle", .03)
 				return
-		SAVE.kit = (int(SAVE.kit) + (n - 1 if x < W / 2.0 else 1)) % n
-		save_game()
+		kit_step(-1 if x < W / 2.0 else 1)
 		return
 	if mode == "stages":
 		if y >= 130 and y <= 400:
@@ -2042,13 +2048,10 @@ func closeCust() -> void:
 	mode = "title"
 
 func stepCust() -> void:
-	var n := KITS.size()
 	if pressed.get("l") or pressed.get("u"):
-		SAVE.kit = (int(SAVE.kit) + n - 1) % n
-		save_game()
+		kit_step(-1)
 	if pressed.get("r") or pressed.get("d"):
-		SAVE.kit = (int(SAVE.kit) + 1) % n
-		save_game()
+		kit_step(1)
 	if pressed.get("e") or pressed.get("a") or pressed.get("p"):
 		closeCust()
 
@@ -3055,8 +3058,9 @@ func drawMenu() -> void:
 		text("เสื้อ: " + K.n, 72, 196, 22, "#e7f1ea", "left", 600)
 		text("คลิกช่องด้านล่างเพื่อพิมพ์ชื่อ (ไม่เกิน 12 ตัว)", 72, 250, 16, "#bcd6c8", "left", 500)
 		text("← → เปลี่ยนเสื้อ · คลิกสีเสื้อ · Enter เสร็จแล้ว", 72, 280, 16, "#bcd6c8", "left", 500)
-		for i in KITS.size():
-			var r := _swatch_rect(i)
+		for j in KIT_ON.size():
+			var i: int = KIT_ON[j]
+			var r := _swatch_rect(j)
 			var kk: Dictionary = KITS[i]
 			var c1: String = kk.sh if kk.sh != "" else "#ffd23f"
 			rr(r.position.x, r.position.y, r.size.x, r.size.y, 6, c1)
