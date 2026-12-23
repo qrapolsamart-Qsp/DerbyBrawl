@@ -1,11 +1,11 @@
 """Cut the bold-style hero sheets into frames for the four playable kits.
 
-usage: python3 tools/cut_hero_new.py <godot/assets> <art/hero>
+usage: python3 tools/cut_hero_new.py <godot/assets> <art/hero> [kit ...]
 art/hero/new_k4_<n>.jpg   sheets 1-5 in the striped kit (kit 4)
 art/hero/new_k4_walk.jpg and new_c_walk.jpg: the walk cycle; on the colour-key one the near sock is yellow.
 art/hero/new_c_<n>.jpg    the same sheets in colour-key clothes: green shirt, blue shorts, magenta socks.
                           They are recoloured here into kits 1 (red), 2 (sky blue) and 3 (blue).
-Carry and pipe walks (cwalk_*, pwalk_*) are built from an upper body and the walk's legs.
+Carry and pipe walks (cwalk_0-4, pwalk_0-4) are built from an upper body and the walk's legs, one step in playing order.
 """
 import glob, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -175,13 +175,19 @@ def frames(kit):
         else:
             ax = feet(q)
         out[name] = [q, ax, feet(q) - centre(sh | so) if name == "c_guard" else 0]
-    # upper bodies on walking legs
-    for new, top in (("cwalk", "lift"), ("pwalk", "p_stand")):
+    # one walk drawing grits his teeth, which flickers on every step: give it the calm mouth of the next one
+    a, b = out["walk6_4"][0], out["walk6_5"][0]
+    head = np.s_[4:25, 46:72]
+    dy, dx = min(((y, x) for y in range(-3, 4) for x in range(-4, 5)), key=lambda q: np.abs(
+        a[head].astype(int) - b[4 + q[0]:25 + q[0], 46 + q[1]:72 + q[1]].astype(int)).sum())
+    a[26:37, 52:71] = b[26 + dy:37 + dy, 52 + dx:71 + dx]
+    # upper bodies on walking legs: the same grip as when he stands, so nothing jumps when he sets off
+    for new, top in (("cwalk", "lift"), ("pwalk", "p_ready")):
         U = out[top][0]
         us, uo, _ = mk[top]
         uy = int(np.nonzero(uo.sum(1) > 8)[0][0])
         ux = centre(uo[uy:uy + 12])
-        for i, w in enumerate(("walk6_0", "walk6_2", "walk6_3", "walk6_5")):
+        for i, w in enumerate(("walk6_0", "walk6_1", "walk6_4", "walk6_5", "walk6_2")):
             L = out[w][0]
             lo = mk[w][1]
             ly = int(np.nonzero(lo.sum(1) > 8)[0][0])
@@ -201,11 +207,12 @@ def frames(kit):
             hem = np.nonzero(us[uy - 6:uy - 2].any(0))[0]
             up[uy - 2:uy, :hem[0] - 1] = 0 if new == "cwalk" else up[uy - 2:uy, :hem[0] - 1]
             up[uy - 2:uy, hem[-1] + 2:] = 0
-            left = int(np.nonzero(uo[uy:uy + 25].any(0))[0][0])
             low = up[cut_y:]
             hand = np.zeros(low.shape[:2], bool)
-            if new == "pwalk":  # the arm hanging down beside the shorts
-                hand[:int(U.shape[0] * .16), :left] = True
+            if new == "pwalk":  # the low end of the pipe, in front of the shorts
+                yy, xx = np.mgrid[cut_y:U.shape[0], :U.shape[1]]
+                off = ((xx - 23) * 35 + (yy - 73) * 57) / 66.9  # px from the pipe's axis, (23, 73) to (80, 38)
+                hand = (np.abs(off) < 5) & (xx < 44)
             low[~hand] = 0
             m = up[..., 3] > 0
             C[P:P + U.shape[0], P:P + U.shape[1]][m] = up[m]
@@ -213,7 +220,7 @@ def frames(kit):
             size = np.bincount(lab.ravel())
             C[size[lab] < 40] = 0  # crumbs along the seam
             ys, xs = np.nonzero(C[..., 3])
-            out[f"{new}_{i}"] = [C[ys.min():ys.max() + 1, xs.min():xs.max() + 1], P + ux - xs.min() + out["c_guard"][2] * .5, 0]
+            out[f"{new}_{i}"] = [C[ys.min():ys.max() + 1, xs.min():xs.max() + 1], P + out[top][1] - xs.min(), 0]
     for k, v in COPY.items():
         out[k] = out[v]
     out["cwalk1"], out["cwalk2"] = out["cwalk_0"], out["cwalk_1"]
@@ -224,7 +231,7 @@ def frames(kit):
     return out
 
 
-for kit in (1, 2, 3, 4):
+for kit in [int(k) for k in sys.argv[3:]] or (1, 2, 3, 4):
     d = f"{A}/kits/{kit}"
     old = json.load(open(f"{d}/meta.json"))
     F = frames(kit)

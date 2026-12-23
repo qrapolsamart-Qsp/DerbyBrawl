@@ -42,6 +42,7 @@ class Ent:
 	var jy := 0.0
 	var pk := false
 	var gone := false
+	var wd := 0.0  # px walked: picks the walk drawing, so slow feet move slowly
 	var seen := false  # has walked onto the screen: from then on he stays on it while a fight is locked
 	var wv := 0  # which victory pose (win_0..2)
 	var lt := 0  # frames left of the jump-landing crouch
@@ -543,10 +544,10 @@ func save_game() -> void:
 
 # carry / steel pipe frames (drawn kits only); the old yellow kit borrows the nearest old frame
 const XFR := ["lift", "cwalk1", "cwalk2", "othrow", "p_ready", "p_wind", "p_swing", "p_smash",
-	"cwalk_0", "cwalk_1", "cwalk_2", "cwalk_3", "pwalk_0", "pwalk_1", "pwalk_2", "pwalk_3"]
+	"cwalk_0", "cwalk_1", "cwalk_2", "cwalk_3", "cwalk_4", "pwalk_0", "pwalk_1", "pwalk_2", "pwalk_3", "pwalk_4"]
 const XFB := {lift = "block", cwalk1 = "gwk_1", cwalk2 = "gwk_pass", othrow = "throw",
-	cwalk_0 = "gwk_1", cwalk_1 = "gwk_pass", cwalk_2 = "gwk_2", cwalk_3 = "gwk_pass",
-	pwalk_0 = "gwk_1", pwalk_1 = "gwk_pass", pwalk_2 = "gwk_2", pwalk_3 = "gwk_pass",
+	cwalk_0 = "gwk_1", cwalk_1 = "gwk_pass", cwalk_2 = "gwk_2", cwalk_3 = "gwk_2", cwalk_4 = "gwk_pass",
+	pwalk_0 = "gwk_1", pwalk_1 = "gwk_pass", pwalk_2 = "gwk_2", pwalk_3 = "gwk_2", pwalk_4 = "gwk_pass",
 	p_ready = "c_guard", p_wind = "c_guard", p_swing = "c_cross", p_smash = "c_upper"}
 func has_xfr() -> bool:
 	var ki: int = int(SAVE.kit)
@@ -555,7 +556,7 @@ func has_xfr() -> bool:
 # grab / throw / bear-hug / run frames: kits that have them drawn use them, others fall back to older frames
 const GFR := {g_hold = "c_guard", g_knee = "knee", g_throw = "throw", caught = "hurt", run_0 = "gwk_1", run_1 = "gwk_2",
 	sup_0 = "super", sup_1 = "super", sup_2 = "release",
-	walk6_0 = "gwk_1", walk6_1 = "gwk_pass", walk6_2 = "gwk_pass", walk6_3 = "gwk_2", walk6_4 = "gwk_pass", walk6_5 = "gwk_pass",
+	walk6_0 = "gwk_1", walk6_1 = "gwk_pass", walk6_2 = "gwk_pass", walk6_3 = "gwk_2", walk6_4 = "gwk_2", walk6_5 = "gwk_2",
 	hurt_hi = "hurt", hurt_back = "hurt", land = "c_guard", win_0 = "win", win_1 = "win", win_2 = "win", stomp = "knee"}
 # super poses drawn in mid-air: lifted off the ground while shown
 const SUP_AIR := {"1:sup_1": 34, "4:sup_1": 8, "4:sup_2": 34}
@@ -1688,6 +1689,7 @@ func upPlayer() -> void:
 			p.x += mx * h.spd
 			p.y += my * h.spd * .7
 			p.state = "walk" if (mx != 0 or my != 0) else "idle"
+			walkD = walkD + h.spd * (1.0 if mx != 0 else .85) if p.state == "walk" else 0.0
 			# double tap left/right = dash
 			var dashed := false
 			for d in ["l", "r"]:
@@ -2353,6 +2355,7 @@ func upFoe(e: Ent) -> void:
 					if d > 3:
 						e.x += dx / d * sp
 						e.y += dy / d * sp * .75
+						e.wd += sp
 						e.state = "walk"
 					else:
 						e.state = "idle"
@@ -3900,6 +3903,19 @@ func drawRain() -> void:
 	draw_multiline(pts, cc(Color(200 / 255.0, 215 / 255.0, 235 / 255.0, .35)), 1.5)
 
 # ---------------------------------------------------------------- sprites
+# One step: heel down, push off, foot up behind, feet passing, knee up in front. The frame follows the
+# distance walked (72 px a step), so the foot on the ground stays where it is instead of sliding.
+const STEP_PX := 72.0
+const STEP_AT := [8, 27, 40, 50, 64]  # px at which each drawing ends; after the last comes the next heel
+const STEP_FR := [0, 1, 4, 5, 2]  # the same five in the order of the walk sheet
+var walkD := 0.0  # px walked since he last stood still
+
+func stepFrame() -> int:
+	var d := fmod(walkD, STEP_PX)
+	for i in 5:
+		if d < STEP_AT[i]: return i
+	return 0
+
 func tumFrame(e: Ent) -> String:
 	var t := e.t
 	match e.state:
@@ -3917,10 +3933,10 @@ func tumFrame(e: Ent) -> String:
 		"stomp": return gfr("stomp") if t < 9 else "c_guard"
 		"walk":
 			if e.carry != null:
-				return "cwalk_%d" % (fl(G / 9.0) % 4)
+				return "cwalk_%d" % stepFrame()
 			if e.wpn != null:
-				return "pwalk_%d" % (fl(G / 8.0) % 4)
-			return gfr("walk6_%d" % (fl(G / 6.0) % 6))
+				return "pwalk_%d" % stepFrame()
+			return gfr("walk6_%d" % STEP_FR[stepFrame()])
 		"atk":
 			if t < 4: return "c_guard"
 			return ["c_jab", "c_cross", "c_upper"][e.combo]
@@ -4447,7 +4463,7 @@ func foeFrame(e: Ent, key: String) -> String:
 	var mi := key[0] == "m"
 	match e.state:
 		"walk":
-			if gr and FS[key].has("walk6_0"): return "walk6_%d" % (fl((G + absf(e.oy) * 5) / (5.0 if e.rage > 0 else 7.0)) % 6)
+			if gr and FS[key].has("walk6_0"): return "walk6_%d" % (fl((e.wd + absf(e.oy) * 5) / 14.0) % 6)
 			if gr: return "walk1" if fl(G / 10.0) % 2 else "walk2"
 			if mi: return "run" if fl(G / 8.0) % 2 else "stance"
 			return "walk" if fl(G / 12.0) % 2 else "stance"
