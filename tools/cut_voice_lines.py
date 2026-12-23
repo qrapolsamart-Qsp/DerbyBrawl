@@ -33,7 +33,7 @@ CUTS = {
 }
 STYLE = {"4.3": "clean", "4.4": "clean", "5.4": "megaphone", "5.5": "megaphone"}
 STYLE.update({k: "tough" for k in ("4.5", "4.6", "4.10", "4.11", "4.12", "7.1", "7.2")})
-CLEAN = ("highpass=f=95,afftdn=nr=14:nf=-48:tn=1,equalizer=f=280:t=q:w=1:g=-2.5,equalizer=f=3200:t=q:w=1:g=4,"
+CLEAN = ("highpass=f=95,equalizer=f=280:t=q:w=1:g=-2.5,equalizer=f=3200:t=q:w=1:g=4,"
          "treble=g=2:f=8000,acompressor=threshold=-24dB:ratio=4:attack=4:release=90:makeup=2")
 
 
@@ -49,6 +49,35 @@ TUNE = {
 }
 
 
+def denoise(x, n=2048, hop=512, over=2.2, floor=.03):
+    """Take the room's hiss out: its spectrum is learnt from the pauses, then each bin that is not clearly
+    louder than that is turned down, and what is left of the pauses is faded further."""
+    win = np.sqrt(np.hanning(n + 1)[:-1])
+    pad = np.concatenate([np.zeros(n), x, np.zeros(n * 2)])
+    k = (len(pad) - n) // hop
+    S = np.array([np.fft.rfft(pad[i * hop:i * hop + n] * win) for i in range(k)])
+    P = np.abs(S) ** 2
+    e = P.sum(1)
+    real = np.arange(k)[(np.arange(k) * hop >= n) & (np.arange(k) * hop + n <= n + len(x))]
+    quiet = real[e[real] <= np.percentile(e[real], 18)]
+    noise = P[quiet].mean(0)
+    g = np.ones_like(P[0])
+    prev = np.zeros_like(noise)
+    out = np.zeros(len(pad))
+    speech = e / noise.sum()
+    for i in range(k):
+        post = P[i] / (noise * over + 1e-20)
+        prio = .94 * prev + .06 * np.maximum(post - 1, 0)  # smoothed over time, so no watery chirps
+        prio = np.maximum(prio, .35 * np.maximum(post - 1, 0))
+        g = np.maximum(prio / (1 + prio), floor)
+        g = np.convolve(np.pad(g, 2, mode="edge"), np.ones(5) / 5, "valid")
+        prev = g ** 2 * post
+        near = speech[max(0, i - 5):i + 4].max()  # around 60 ms of speech either side stays untouched
+        g = g * np.clip((10 * np.log10(near + 1e-9) - 3) / 9, .15, 1)
+        out[i * hop:i * hop + n] += np.fft.irfft(S[i] * g, n) * win
+    return out[n:n + len(x)] / 2
+
+
 def level(x, target=-12.0):  # same loudness for every line, peaks rounded off instead of clipped
     for _ in range(3):
         e = np.sqrt((x[:len(x) // 640 * 640].reshape(-1, 640) ** 2).mean(1))
@@ -58,12 +87,16 @@ def level(x, target=-12.0):  # same loudness for every line, peaks rounded off i
 
 def main(src, out):
     os.makedirs(out, exist_ok=True)
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", src, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                         check=True, capture_output=True).stdout
+    clean = denoise(np.frombuffer(raw, np.float32).astype(np.float64)).astype("<f4")
     for n, (s, e) in CUTS.items():
         s, e = max(0, s - .06), e + .14
         af = CLEAN + TUNE[STYLE.get(n, "cheeky")]
-        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", src, "-af",
-                              f"aresample={SR},atrim={s}:{e},asetpts=N/SR/TB,{af},aresample={OUT}",
-                              "-ac", "1", "-f", "f32le", "-"], check=True, capture_output=True).stdout
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af",
+                              f"{af},aresample={OUT}",
+                              "-ac", "1", "-f", "f32le", "-"], check=True, capture_output=True,
+                             input=clean[int(s * SR):int(e * SR)].tobytes()).stdout
         x = level(np.frombuffer(raw, np.float32).astype(np.float64))
         a, z = int(.008 * OUT), int(.05 * OUT)
         x[:a] *= np.linspace(0, 1, a)
