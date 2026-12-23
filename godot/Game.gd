@@ -182,6 +182,24 @@ const VENT_SKIP := [1, 3, 7]  # waves left out so a vent run stays short
 const TEASE := ["แพ้อีกแล้วเหรอ~", "กลับไปดูไฮไลต์ไป๊", "ปีหน้าค่อยว่ากันนะ~", "โดนไปกี่ลูกนะ?", "ร้องไห้ยัง~", "ซื้อเสื้อมาทำไมเนี่ย~", "แบบนี้ทุกปีเลย~"]
 const SORRY := ["โอ๊ย! ขอโทษคร้าบ", "ไม่แซวแล้ววว", "ล้อเล่นน่า!!", "พอแล้วๆๆ", "แม่จ๋าาา"]
 const EXCUSE := ["หญ้ามันยาว!!", "VAR ดูยัง!!", "ลมมันแรง!!", "กรรมการลำเอียง!!", "ลูกบอลมันลื่น!!", "โปรแกรมมันถี่!!", "รองเท้ามันกัด!!"]
+# the minions' recorded lines (tools/cut_voice_lines.py), by number in the voice script: what the bubble says
+const VO := {
+	"1.1": "แพ้อีกแล้วเหรอ~", "1.2": "เสื้อสวยนะ เสียดายทีมไม่สวย", "1.3": "ปีหน้าแชมป์แน่! พูดมากี่ปีแล้วน้า", "1.4": "เจอทีมตัวเองในตารางยังอ่ะ",
+	"1.5": "ร้องไห้ยังๆ ขอดูหน่อย", "1.6": "ไม่เป็นไรน้า นัดหน้าก็แพ้อีก", "1.7": "เปิดไฮไลต์ให้ดูเอาป่ะ", "1.8": "ทีมพี่เตะบอล หรือเล่นซ่อนแอบ",
+	"2.1": "อุ๊ย เจ็บเหรอ", "2.2": "ว้าย ไม่โดน!", "2.3": "แค่นี้เองเหรอ", "2.4": "ยิงก็ไม่เข้า ต่อยก็ไม่โดน", "2.5": "ไปซ้อมมาใหม่ไป๊", "2.6": "แบร่!",
+	"3.1": "เดี๋ยวๆๆ ยังไม่พร้อม!", "3.2": "ล้อเล่นนน ล้อเล่น!", "3.3": "กรรมการ! ใบแดงดิ!", "3.4": "ไม่แซวแล้วครับ ยอมแล้วครับ", "3.5": "แม่จ๋า ช่วยพี่ด้วย", "3.6": "ฝากดูครึ่งหลังด้วยยย",
+	"4.1": "มองหัวทำไม มองบอลสิ!", "4.2": "มาๆ เดี๋ยวพี่สอนบอลให้", "4.3": "สมัยลุงนะ ชนะทุกนัด!", "4.4": "โอ๊ย หลังลุง!", "4.5": "แถวตรง! ทีมแพ้ วิดพื้น!", "4.6": "จ่าสั่งลุย!!",
+	"4.7": "น้องรักมาแล้วคร้าบ~", "4.8": "ไม่เข้าๆ ไม่เจ็บๆ", "4.9": "อ้าว โล่ผมมม!", "4.10": "ขอเสยผมแป๊บ~", "4.11": "โหม่งเดียวจบ!!", "4.12": "ผมเสียทรงหมดแล้ว!",
+	"5.1": "หลงทางเหรอพี่ ทางออกโน่นครับ", "5.2": "ขออนุญาตเสียบ!", "5.3": "โดนบอลนะพี่ โดนบอล!", "5.4": "เอ้า! ใครแพ้ยกมือขึ้น!", "5.5": "แพ้แล้ว! แพ้แล้ว! แพ้แล้ว!", "5.6": "เสียงแหบหมดแล้ววว",
+	"6.1": "หนาวใช่ไหม หนาวเพราะแพ้เหรอ", "6.2": "รับลูกนี้ให้ได้นะจ๊ะ", "6.3": "มือกาวครับ มือกาว", "6.4": "ตามแผนเป๊ะ!", "6.5": "อันนี้ไม่มีในแผนนน",
+	"7.1": "มา เดี๋ยวกอดปลอบ", "7.2": "ไม่ปล่อยหรอก แบร่~", "7.3": "ลื่นนะจ๊ะ ระวังลื่น", "7.4": "จากสถิติ พี่แพ้ชัวร์", "7.5": "ลุยมัน! ผมดูอยู่ตรงนี้", "7.6": "แว่นแตก! แพงนะเนี่ย!", "7.7": "สามประสาน!!"}
+const VO_TEASE := ["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8"]
+const VO_HIT := ["2.1", "2.3", "2.5", "2.6"]  # just hit the player
+const VO_MISS := ["2.2", "2.4"]  # the player punched thin air
+const VO_KO := ["3.1", "3.2", "3.3", "3.4", "3.5", "3.6"]
+# lines only one look says, by sprite set
+const VO_OWN := {g1 = ["4.1", "4.2"], g1b = ["4.3"], gj = ["4.5"], g2 = ["5.1"], g3 = ["6.1"], g3b = ["6.3"], g4d = ["7.4"]}
+const VO_OWN_KO := {g1b = "4.4", g2c = "5.6", g4d = "7.6"}
 const INJ_T := 300  # injury time: five seconds of free hits on the beaten boss
 var vent := false
 var lossI := 0  # picked opponent (LOSS_T)
@@ -205,6 +223,11 @@ var bcut := 0  # boss cut-in: the world waits while his big move is announced
 var bcutE = null
 var prop_hit := false  # the hit being dealt comes from a thrown prop
 var sayCd := 0
+var voP: AudioStreamPlayer  # the one recorded line being spoken; never two at once
+var voE = null  # who is speaking
+var voEnd := 0  # the frame his line ends on
+var voPr := 0  # how much it matters (0 tease, 1 cry, 2 a move being announced)
+var voLast := []  # the last few lines, so they don't come round again too soon
 var nHit := 0  # tallies for the end-of-stage receipt
 var nStomp := 0
 var nBroke := 0
@@ -465,6 +488,10 @@ func _ready() -> void:
 		SFX[n] = load("res://assets/sfx/%s.wav" % n)
 		if n.begins_with("ko_") or n.begins_with("ow_") or n.begins_with("grunt") or n.begins_with("hurt_p"):
 			voices[SFX[n]] = true
+	for id in VO:
+		SFX["v" + id] = load("res://assets/sfx/vo/v%s.wav" % id.replace(".", "_"))
+	voP = AudioStreamPlayer.new()
+	add_child(voP)
 	for i in 24:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -629,6 +656,7 @@ func play(st: AudioStream, vol := 1.0, pitch := 1.0) -> void:
 	if muted or st == null:
 		return
 	vol *= volOf("v_voice" if voices.has(st) else "v_fight")
+	if speaking(): vol *= .62  # make room for the line being spoken
 	if vol <= 0:
 		return
 	var best: AudioStreamPlayer = null
@@ -700,6 +728,7 @@ func grunt_hit(t: Ent, kd: bool, kb := 0.0) -> void:
 		else:
 			# a group knocked out by one blow: the first cries out loud, the rest quieter
 			var vol := .85 if G - koG > 12 else .4
+			if voE == t: vol *= .4  # his last words matter more than the cry
 			koG = G
 			# sent flying: the long falling cry
 			play(SFX["ko_3" if t.thrown or absf(kb) >= 6 or P.state == "sp" else pick(["ko_1", "ko_2"])], vol, rnd(.88, 1.14))
@@ -757,6 +786,7 @@ func _mkbeep(f: float, d: float, type: String, v: float) -> AudioStreamWAV:
 	return st
 
 func crowdTick() -> void:
+	voP.stream_paused = paused or mode != "play"
 	swell *= .985
 	var on := mode == "play" and not paused and not muted
 	# the crowd gets louder with the combo: a long combo makes the stands roar
@@ -779,6 +809,7 @@ func musicTick() -> void:
 	var tg := 0.0
 	if want != "" and musicP.stream == MUSIC[want]:
 		tg = .42 if setOpen or (mode == "play" and not paused) else .18
+		if speaking(): tg *= .55
 	musicV += (tg - musicV) * .05
 	musicP.volume_db = linear_to_db(maxf(musicV * volOf("v_music"), 0.00001))
 
@@ -1065,6 +1096,8 @@ func startStage(i: int) -> void:
 	bcut = 0
 	bcutE = null
 	sayCd = 0
+	voStop()
+	voLast = []
 	nHit = 0
 	nStomp = 0
 	nBroke = 0
@@ -1158,6 +1191,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		return false
 	if t.state == "down" and t.z <= 0 and t.vz <= 0 and t.t > 6:
 		return false
+	var ouch := ""  # what he cries if this blow spoils his own trick
 	# a kick from a standing jump only staggers, unless he was already reeling
 	if jump_hit and not P.dj and t.state != "hurt":
 		kd = false
@@ -1165,6 +1199,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		dmg *= 1.5
 		t.gcd = 300
 		fx.append({k = "txt", s = "ผมเสียทรง!!", x = t.x, y = t.y, z = 170.0, t = 0})
+		ouch = "4.12"
 	if t.state == "frozen" and a is Ent and a == P and P.state != "sp":
 		dmg *= 2
 		kd = true
@@ -1190,6 +1225,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 			dmg *= 1.3
 			matSnd("keg", 1.0)
 			fx.append({k = "txt", s = "กระดานแตก!!" if t.look == "g3c" else "โล่แตก!!", x = t.x, y = t.y, z = 165.0, t = 0})
+			ouch = "6.5" if t.look == "g3c" else "4.9"
 	if t.state == "groggy":
 		return injuryHit(t, dmg, kb) if a == P else false
 	if a is Ent and a == P and hotT > 0 and t != P:
@@ -1272,6 +1308,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 			shake = maxf(shake, 8)
 			if autotest: move_count["hot"] = int(move_count.get("hot", 0)) + 1
 		var teased := t.say != ""
+		if voE == t: voStop()  # shut him up
 		if teased and not is_boss(t):
 			t.say = ""
 		if t.mouthy:
@@ -1279,7 +1316,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 			meter = minf(100, meter + 10)
 			fx.append({k = "txt", s = "ปากดีนัก!", x = t.x, y = t.y, z = 175.0, t = 0})
 		if t.hp <= 0 and not is_boss(t):
-			if teased or randf() < .3: talk(t, pick(SORRY), 60)
+			if teased or randf() < .3: sorry(t)
 		elif t.k == "B" and randf() < .16 and t.sayT <= 0:
 			talk(t, pick(EXCUSE), 80)
 		if comboN >= 5:
@@ -1301,6 +1338,10 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		P.hk = "hurt_back" if from_back else ("hurt_hi" if dmg >= 10 else "hurt")
 	if not hugged and not from_back:
 		t.face = -1 if kb > 0 else 1
+	if ouch != "" and t.hp > 0: quip(t, [ouch], [], 60, 2)
+	elif t == P and a is Ent and a != P and not is_boss(a) and a.hp > 0 and P.hp > 0 and not hugged:
+		if a.state == "slide" and si == 1: quip(a, ["5.3"], [], 60, 2)
+		elif randf() < .25: quip(a, VO_HIT)
 	grunt_hit(t, kd, kb)
 	if t == P and (kd or t.hp <= 0):
 		P.hb = null
@@ -1405,7 +1446,7 @@ func stompHit(e: Ent) -> void:
 	grunt_hit(e, true)
 	swell += .04
 	if e.hp <= 0:
-		if randf() < .5: talk(e, pick(SORRY), 60)
+		if randf() < .5: sorry(e)
 		leader_down(e)
 
 func goal(msg: String) -> void:
@@ -1417,7 +1458,49 @@ func goal(msg: String) -> void:
 	for i in 40:
 		fx.append({k = "cf", x = cam + rnd(80, W - 80), y = rnd(TOP, BOT), z = rnd(260, 420), vx = rnd(-2, 2), vz = rnd(-1, 3), col = pick(["#ffd23f", "#ffffff", "#ff5468", "#3dfcff"]), t = 0})
 
+func speaking() -> bool:
+	return G < voEnd and voP.playing
+
+func voStop() -> void:
+	voP.stop()
+	voE = null
+	voEnd = 0
+
+# e speaks one recorded line; false if someone with something as important to say is still talking
+func sayLine(e: Ent, id: String, prio := 0, bubble := true) -> bool:
+	if G < voEnd and prio <= voPr:
+		return false
+	voStop()
+	var st: AudioStream = SFX["v" + id]
+	var pt := 1.0 + clampf(e.oy, -14, 14) * .004  # each foe a slightly different voice
+	var n := int(st.get_length() / pt * 60)
+	if bubble: talk(e, VO[id], n + 24)
+	voE = e
+	voPr = prio
+	voEnd = G + n
+	voLast.push_front(id)
+	if voLast.size() > 7: voLast.pop_back()
+	if autotest: move_count["vo" + id] = int(move_count.get("vo" + id, 0)) + 1
+	if not muted and volOf("v_voice") > 0:
+		voP.stream = st
+		voP.volume_db = linear_to_db(volOf("v_voice") * (1.4 if prio > 0 else 1.25))
+		voP.pitch_scale = pt
+		voP.play()
+	return true
+
+# one of several recorded lines, or a written one when nobody can be heard over the current speaker
+func quip(e: Ent, ids: Array, written := [], n := 110, prio := 0) -> void:
+	var fresh := ids.filter(func(i): return not voLast.has(i))
+	if not fresh.is_empty() and sayLine(e, pick(fresh), prio): return
+	if not written.is_empty(): talk(e, pick(written), n)
+
+# begging, at the moment he is beaten
+func sorry(e: Ent) -> void:
+	var own: String = VO_OWN_KO.get(foeKey(e), "")
+	quip(e, [own] if own != "" and randf() < .6 else VO_KO, SORRY, 60, 1)
+
 func talk(e: Ent, s: String, n := 110) -> void:
+	if voE == e: voStop()
 	e.say = s
 	e.sayT = n
 
@@ -1793,6 +1876,7 @@ func upPlayer() -> void:
 				setst(p, "parry")
 				p.pcd = 26
 			elif p.t >= ((10 if injT > 0 else 20) if fin else (10 if injT > 0 else 14)):
+				if p.hs.is_empty() and sayCd <= 0 and randf() < .3: missed(p)
 				setst(p, "idle")
 		"dash":
 			if p.t % 3 == 0:
@@ -2291,7 +2375,8 @@ func upFoe(e: Ent) -> void:
 		e.sayT -= 1
 		if e.sayT == 0: e.say = ""
 	elif e.mouthy and e.say == "" and sayCd <= 0 and absf(e.x - cam - W / 2.0) < W / 2.0 - 60 and e.state in ["idle", "walk"] and intro == null:
-		talk(e, pick(TEASE), 130)
+		var own: Array = VO_OWN.get(foeKey(e), [])
+		quip(e, own if not own.is_empty() and randf() < .4 else VO_TEASE, TEASE, 130)
 		sayCd = 200
 	var pdx := P.x - e.x
 	var pdy := P.y - e.y
@@ -2323,19 +2408,20 @@ func upFoe(e: Ent) -> void:
 					pass
 				elif f.get("shield", 0) and e.gcd <= 0 and P.state in ["atk", "patk", "dash", "dashatk"] and adx < 130 and ady < 26 and randf() < .2:
 					setst(e, "shield")
+					sayLine(e, "6.4" if e.look == "g3c" else "4.8", 1, false)  # no bubble: the "kick it" hint goes there
 					e.ns = 0
 				elif e.k == "d" and e.cd <= 0 and ady < 14 and adx > 120 and adx < 300 and randf() < .03 and e.x > cam + 12 and e.x < cam + W - 12:
 					setst(e, "slide")
-					talk(e, "น้องรักมาแล้วคร้าบ~", 70)
+					quip(e, ["4.7"], ["น้องรักมาแล้วคร้าบ~"], 70, 2)
 				elif f.get("header", 0) and e.near > 70 and e.cd <= 25 and P.state != "down":
 					setst(e, "scorpion")
 					e.near = 0
 				elif f.get("header", 0) and e.gcd <= 0 and adx > 90 and randf() < .02 and e.x > cam + 40 and e.x < cam + W - 40:
 					setst(e, "preen")
-					talk(e, "ขอเสยผมแป๊บ~", 70)
+					quip(e, ["4.10"], ["ขอเสยผมแป๊บ~"], 70, 2)
 				elif f.get("header", 0) and e.cd <= 0 and ady < 18 and adx > 52 and adx < 320 and randf() < .06 and e.x > cam + 12 and e.x < cam + W - 12:
 					setst(e, "header")
-					talk(e, "โหม่งเดียวจบ!!", 60)
+					quip(e, ["4.11"], ["โหม่งเดียวจบ!!"], 60, 2)
 				elif f.get("butt", 0) and e.cd <= 0 and ady < 18 and adx > 110 and adx < 330 and randf() < .03 and e.x > cam + 12 and e.x < cam + W - 12:
 					setst(e, "butt")
 				elif f.get("dash", 0) and e.cd <= 0 and ady < 16 and adx > 130 and adx < 300 and randf() < .04 and e.x > cam + 12 and e.x < cam + W - 12:
@@ -2424,6 +2510,8 @@ func upFoe(e: Ent) -> void:
 				e.y += clampf(P.y - e.y, -1.5, 1.5)
 				if P.state in ["idle", "walk", "atk", "parry"] and P.z <= 0 and P.inv <= 0 and absf(P.x - e.x) < 34 and absf(P.y - e.y) < 16 and P.hb == null:
 					setst(e, "hug")
+					voStop()
+					quip(e, ["7.2"], [], 60, 2)
 					setst(P, "caught")
 					P.hb = e
 					P.esc = 0
@@ -2548,7 +2636,7 @@ func upFoe(e: Ent) -> void:
 				e.cd = rnd(90, 140)
 		"butt":  # จ่าเม้ง: push the shades up (tell), then a flying headbutt along the row
 			if e.t == 1:
-				fx.append({k = "txt", s = "จ่าสั่งลุย!!", x = e.x, y = e.y, z = 150.0, t = 0})
+				quip(e, ["4.6"], ["จ่าสั่งลุย!!"], 60, 2)
 				snd(900, .1, "square", .04)
 			if e.t >= 32 and e.t < 58:
 				if e.t == 32:
@@ -3140,6 +3228,14 @@ func propHit(a: Ent, reach: float, yr := 26.0) -> void:
 		else:
 			shake = maxf(shake, 3)
 		matSnd(o.ty, .8)
+
+# a foe who watched the punch miss has something to say about it
+func missed(p: Ent) -> void:
+	for e in foes:
+		if not is_boss(e) and e.hp > 0 and e.state in ["idle", "walk"] and e.say == "" and absf(e.x - p.x) < 170 and absf(e.y - p.y) < 60:
+			quip(e, VO_MISS)
+			sayCd = 200
+			return
 
 func strikeP(p: Ent, reach: float, dmg: float, kd: bool, yr := 26.0) -> void:
 	strike(p, foes.duplicate(), reach, dmg, kd, yr)
@@ -4363,20 +4459,23 @@ func _fan_special(e: Ent, adx: float, ady: float) -> bool:
 		"g4b":
 			if adx > 70 and adx < 230 and ady < 14 and P.hb == null and randf() < .025:
 				setst(e, "hugrun")
+				quip(e, ["7.1"], [], 60, 2)
 				return true
 		"g4c", "g2b":
 			if adx > 110 and adx < (300 if si == 3 else 200) and ady < 14 and randf() < .03:
 				setst(e, "slide")
 				if si == 1: e.t = -12  # stage 2: a longer warning
-				fx.append({k = "txt", s = "สไลด์เสียบ!!", x = e.x, y = e.y, z = 150.0, t = 0})
+				quip(e, ["5.2"] if si == 1 else ["7.3"], ["สไลด์เสียบ!!"], 60, 2)
 				return true
 		"g3b":
 			if adx > 150 and adx < 460 and ady < 16 and randf() < .035 and not foes.any(func(o): return o.state == "shoot"):
 				setst(e, "shoot")
+				quip(e, ["6.2"], ["รับไป!!"], 60, 2)
 				return true
 		"g4d", "g2c":
 			if foes.filter(func(o): return o != e and o.hp > 0 and not is_boss(o)).size() >= 1 and randf() < .012:
 				setst(e, "order")
+				quip(e, ["5.4", "5.5"] if e.look == "g2c" else ["7.5"], [], 60, 2)
 				return true
 	return false
 
@@ -4431,6 +4530,7 @@ func trioStep() -> void:
 		setst(o, "trio")
 		o.slot = slots[lk]
 	fx.append({k = "txt", s = "สามประสาน!!", x = P.x, y = P.y, z = 190.0, t = 0})
+	sayLine(pick.g4d, "7.7", 2, false)
 	snd(700, .15, "square", .05)
 	trio_cd = 600
 	if autotest:
@@ -4541,7 +4641,6 @@ func drawFS(e: Ent, key: String) -> void:
 	if e.state == "shoot" and e.t < 34:  # the ball goes up and comes down onto his fist
 		var q: float = e.t / 34.0
 		drawBall({x = e.x + e.face * 30, y = e.y, z = 58 + 150 * q * (1 - q), vx = 1.0, r = e.t * .1})
-		stext("รับไป!!", e.x, e.y - 168, 20, "#ffd23f")
 	if e.state == "order" and key == "g2c": drawMegaphone(e, s)
 	if e.state == "preen" and e.t > 12:  # a glint that travels across his hair
 		for i in 3:
@@ -4554,7 +4653,7 @@ func drawFS(e: Ent, key: String) -> void:
 		if e.slot.y < 0:
 			ell(P.x, P.y, 70, 20, Color(1, .15, .1, .22 + .1 * (e.t - 50) / 30.0))
 	if e.state == "order" and key == "g4d" and e.t < 22: stext("วิ้ง~", e.x, e.y - 150, 18, "#ffffff")
-	if e.state == "order" and e.t >= 22 and e.t < 56: stext("ลุยมัน!!", e.x, e.y - 150, 22, "#ffd23f")
+	if e.state == "order" and e.t >= 22 and e.t < 56 and e.say == "": stext("ลุยมัน!!", e.x, e.y - 150, 22, "#ffd23f")
 	if e.state == "dizzy" and e.t < 46: stext("มึนนน~", e.x, e.y - 150, 20, "#ffffff")
 	if e.state == "call" and e.t < 50: stext("ยิงปืนใหญ่!!", e.x, e.y - 205, 22, "#ffd23f")
 	if e.state == "chill" and e.t < 56: stext("บรื๋ออ~ ใจเย็นๆ", e.x, e.y - 205, 22, "#bfe9ff")
