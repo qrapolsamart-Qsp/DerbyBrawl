@@ -42,6 +42,7 @@ class Ent:
 	var jy := 0.0
 	var pk := false
 	var gone := false
+	var seen := false  # has walked onto the screen: from then on he stays on it while a fight is locked
 	var wv := 0  # which victory pose (win_0..2)
 	var lt := 0  # frames left of the jump-landing crouch
 	var hk := "hurt"  # hurt pose for the current hit: hurt, hurt_hi or hurt_back
@@ -258,7 +259,7 @@ var muted := false
 var voices := {}  # the streams that are someone's voice (their own volume slider)
 var setOpen := false  # the sound and gamepad settings, over the title or the pause menu
 var setI := 0
-const SET_L := ["เพลง", "เสียงต่อสู้", "เสียงร้อง", "จอยสั่น", "ปิดเสียงทั้งหมด", "เต็มจอ", "ลดภาพสั่นและแสงวาบ", "กลับ"]
+const SET_L := ["เพลง", "เสียงต่อสู้", "เสียงร้อง", "จอยสั่น", "เสียงทั้งหมด", "เต็มจอ", "ลดภาพสั่นและแสงวาบ", "กลับ"]
 const SET_V := ["v_music", "v_fight", "v_voice"]
 var padDev := -1  # the gamepad in use; -1 while playing on the keyboard
 var rumT := 0  # when the current rumble ends (msec) and how strong it is
@@ -273,6 +274,11 @@ var helpOpen := false  # the controls list over the pause menu
 var altKeys := false  # playing with Z X C V B instead of J K Space I L
 var stick := {}  # directions held down by the analog stick
 var quietT := 0  # result screens: frames since the last button press
+var sinceP := 0  # result screens: frames since any press, never latched
+var resArm := false  # "main menu" pressed once
+var supT := 0  # frames a press of the super button is remembered
+var refG := -99  # when an action was last refused
+var focusMs := -1000  # when the window got the focus back
 var goW := 0  # frames without getting any further along the street
 var goX := 0.0
 var supSeen := false  # cut-ins already shown in full this stage
@@ -834,6 +840,8 @@ func _input(ev: InputEvent) -> void:
 		elif ev.axis == JOY_AXIS_LEFT_Y:
 			_axis("u", "d", ev.axis_value)
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		if Time.get_ticks_msec() - focusMs < 250 and paused:
+			return  # the click that brought the window back is not a choice
 		var m := get_local_mouse_position()
 		if le.visible and Rect2(le.position, le.size).has_point(m):
 			return
@@ -860,6 +868,8 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		releaseAll()
 		autoPause()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		focusMs = Time.get_ticks_msec()
 
 func padChanged(dev: int, on: bool) -> void:
 	if not on and dev == padDev:
@@ -955,6 +965,7 @@ func pointer(x: float, y: float) -> void:
 			if _vent_btn(i).has_point(Vector2(x, y)):
 				ventI = i
 				pressed["e"] = true
+		if Rect2(W / 2.0 - 220, 508, 440, 28).has_point(Vector2(x, y)) and resReady(): saveReceipt()
 		return
 	if mode == "help":
 		mode = "title"
@@ -1559,7 +1570,7 @@ func stepTips() -> void:
 		return
 	var was := tipK
 	tipK = ""
-	if banner > 0 or intro != null or injT != 0 or phase_t > 0 or P.hp <= 0 or foes.any(is_boss):
+	if banner > 0 or intro != null or injT != 0 or phase_t > 0 or goalT > 0 or P.hp <= 0 or foes.any(is_boss):
 		return
 	var near := foes.filter(func(o): return o.hp > 0 and absf(o.x - P.x) < 330)
 	if tipLeft("k") and near.any(func(o): return o.state == "shield" or (was == "k" and o.f.get("shield", 0))):
@@ -1624,6 +1635,21 @@ func upPlayer() -> void:
 	var my := (1 if keys.get("d", false) else 0) - (1 if keys.get("u", false) else 0)
 	if p.rec > 0:
 		p.rec -= 1
+	# the super comes out of almost any move; a press that comes too early waits a little
+	if supT > 0: supT -= 1
+	if pressed.get("s", false):
+		if p.carry != null: refuse("มือไม่ว่าง")
+		elif meter >= 100: supT = 40
+		elif p.state != "sp": refuse("เกจยังไม่เต็ม")
+	if p.carry != null and p.state in ["idle", "walk"] and (pressed.get("j", false) or pressed.get("g", false)):
+		refuse("มือไม่ว่าง")
+	if supT > 0 and meter >= 100 and p.carry == null and cut == 0 and p.z <= 0 \
+			and p.state in ["idle", "walk", "atk", "patk", "kick", "dash", "dashatk", "parry", "stomp", "grab", "gthrow"]:
+		p.gv = null
+		p.stp = null
+		p.rec = 0
+		startSuper(p)
+		return
 	# input buffer: a button pressed a moment too early still comes out as soon as he is free
 	if bufT > 0: bufT -= 1
 	if cut > 0 or p.state in ["caught", "down", "sp"]:
@@ -1728,14 +1754,6 @@ func upPlayer() -> void:
 				p.jk = false
 				p.dj = false
 				snd(440, .1, "triangle", .03)
-			elif pr.call("s") and meter >= 100 and p.carry == null:
-				meter = 0
-				setst(p, "sp")
-				p.inv = spLen() + 8
-				dimT = spLen()
-				cutin = CUTIN_T
-				roar(.7)
-				snd(180, .5, "sawtooth", .05)
 		"stomp":
 			var v = p.stp
 			var ok: bool = v != null and v.state == "down" and v.z <= 0 and v.hp > 0
@@ -1898,6 +1916,8 @@ func upPlayer() -> void:
 					mode = "over"
 					mt = 0
 					quietT = 0
+					sinceP = 0
+					resArm = false
 					snd(150, .8, "triangle", .06)
 				else:
 					setst(p, "idle")
@@ -1911,6 +1931,25 @@ func upPlayer() -> void:
 		if p.z <= 0: p.vz = 0
 	p.y = clampf(p.y, TOP, BOT)
 	p.x = clampf(p.x, maxf(room_x0() + 24, cam + 24), minf(room_x0() + room_w() - 24, cam + W - 24))
+
+func startSuper(p: Ent) -> void:
+	supT = 0
+	bufT = 0
+	meter = 0
+	setst(p, "sp")
+	p.inv = spLen() + 8
+	dimT = spLen()
+	cutin = CUTIN_T
+	roar(.7)
+	snd(180, .5, "sawtooth", .05)
+
+# a button that can't do anything right now says why
+func refuse(msg: String) -> void:
+	if G - refG < 45:
+		return
+	refG = G
+	fx.append({k = "txt", s = msg, x = P.x, y = P.y, z = 150.0, t = 0})
+	snd(170, .08, "square", .03)
 
 func superOf() -> Dictionary:
 	return SUPERS.get(maxi(0, int(SAVE.kit)), SUPERS[4])
@@ -2668,6 +2707,9 @@ func upFoe(e: Ent) -> void:
 				e.gone = true
 	e.y = clampf(e.y, TOP, BOT)
 	e.x = clampf(e.x, room_x0() - 60, room_x0() + room_w() + 60)
+	if lock != null:
+		if e.seen: e.x = clampf(e.x, cam + 24, cam + W - 24)
+		elif e.x > cam + 24 and e.x < cam + W - 24: e.seen = true
 
 func mkball(src: Ent, x: float, y: float, z: float, vx: float, dmg: float, kd: bool, curve: bool) -> Dictionary:
 	return {src = src, x = x, y = y, z = z, vx = vx, dmg = dmg, kd = kd, curve = curve, life = 130 if curve else 120, r = 0.0, done = false}
@@ -2810,6 +2852,8 @@ func stepStage() -> void:
 				goalF = lossN + 1
 			mt = 0
 			quietT = 0
+			sinceP = 0
+			resArm = false
 			P.z = 0
 			setst(P, "win")
 			snd(660, .3, "triangle", .05)
@@ -2963,13 +3007,25 @@ func nearObj(p: Ent, carry: bool):
 			best = o
 	return best
 
-func tryPick(p: Ent) -> bool:
+# what the punch button would pick up now; with a foe close by it punches instead
+func pickTgt(p: Ent):
+	if p.wpn != null or p.carry != null:
+		return null
 	var o = nearObj(p, true)
 	if o == null:
-		return false
+		return null
 	for e in foes:
-		if e.state != "dead" and absf(e.y - p.y) < 26 and (e.x - p.x) * p.face > -12 and (e.x - p.x) * p.face < p.h.reach:
-			return false
+		if e.state == "dead" or absf(e.y - p.y) >= 26:
+			continue
+		var dx: float = (e.x - p.x) * p.face
+		if (dx > -12 and dx < p.h.reach) if e.state == "down" else (dx > -50 and dx < 95):
+			return null
+	return o
+
+func tryPick(p: Ent) -> bool:
+	var o = pickTgt(p)
+	if o == null:
+		return false
 	o.held = true
 	play(SFX.pick1, .8, rnd(.95, 1.05))
 	if o.o.get("weapon", 0) == 1:
@@ -3178,9 +3234,11 @@ func setAct(i: int, d: int) -> void:
 		SAVE.calm = not SAVE.calm
 	elif d == 0:
 		closeSettings()
+	save_game()
 
 func setVol(i: int, v: int) -> void:
 	SAVE[SET_V[i]] = clampi(v, 0, 10)
+	save_game()
 	if i == 1: punch(.95)
 	elif i == 2: play(SFX.ko_1, .85)
 
@@ -3201,7 +3259,7 @@ func drawSettings() -> void:
 	for i in SET_L.size():
 		var q := _set_rect(i)
 		var on := i == setI
-		menuItem(SET_L[i], q.position.x, q.position.y, q.size.x, on, "" if i < 3 or i == 7 else ("เปิด" if [SAVE.rumble, muted, SAVE.full, SAVE.calm][i - 3] else "ปิด"), 44)
+		menuItem(SET_L[i], q.position.x, q.position.y, q.size.x, on, "" if i < 3 or i == 7 else ("เปิด" if [SAVE.rumble, not muted, SAVE.full, SAVE.calm][i - 3] else "ปิด"), 44)
 		if i < 3:
 			var v := int(SAVE[SET_V[i]])
 			for k in 10:
@@ -3419,6 +3477,8 @@ func step() -> void:
 	G += 1
 	if G % 4 == 0:
 		crowdTick()
+	if pressed.get("j") and (mode != "play" or paused):
+		pressed["e"] = true  # Space confirms in menus
 	if helpOpen:
 		if pressed.get("e") or pressed.get("a") or pressed.get("k") or pressed.get("p") or pressed.get("b"): helpOpen = false
 		clearPressed()
@@ -3509,14 +3569,22 @@ func step() -> void:
 			if ready: quietT = 999  # once open, it stays open
 			elif pressed.is_empty(): quietT += 1
 			else: quietT = 0
-			if ready and pressed.get("b"):
+			var calmB := sinceP >= 12  # a mashed kick (B on the gamepad) never leads out of here
+			sinceP = sinceP + 1 if pressed.is_empty() else 0
+			if pressed.get("e") or pressed.get("a"): resArm = false
+			if ready and pressed.get("b") and calmB and mode == "clear" and vent:
+				ventI = 0
+			elif ready and pressed.get("b") and calmB and not resArm and mode != "chapter":
+				resArm = true
+				snd(440, .05, "triangle", .03)
+			elif ready and pressed.get("b") and calmB:
 				mode = "title"
 				menuI = 0
 			elif mode == "clear" and vent:
 				if pressed.get("l") or pressed.get("r"):
 					ventI = 1 - ventI
 					snd(440, .03, "triangle", .03)
-				if pressed.get("k") and ready: saveReceipt()
+				if pressed.get("g" if padDev >= 0 else "k") and ready: saveReceipt()
 				if ok and mt > 60:
 					if ventI == 0:
 						vent = false
@@ -4904,7 +4972,7 @@ func drawVentClear() -> void:
 		var on := i == ventI
 		rr(q.position.x, q.position.y, q.size.x, q.size.y, 12, Color(1, 210 / 255.0, 63 / 255.0, .95) if on else Color(0, 0, 0, .7))
 		text(["พอแล้ว สบายใจ", "ยังไม่หาย! ขออีกด่าน"][i], q.get_center().x, q.get_center().y, 21, "#1b1b1b" if on else "#ffffff")
-	text("บันทึกรูปไว้ในโฟลเดอร์รูปภาพแล้ว" if savedT > 0 else "← → เลือก · %s ตกลง · %s บันทึกเป็นรูปส่งเพื่อน" % [okN(), kb_name("k")], W / 2.0, 522, 14, "#7fffa0" if savedT > 0 else "#bcd6c8", "center", 500)
+	text("บันทึกรูปไว้ในโฟลเดอร์รูปภาพแล้ว" if savedT > 0 else "← → เลือก · %s ตกลง · %s บันทึกเป็นรูปส่งเพื่อน" % [okN(), kb_name("g" if padDev >= 0 else "k")], W / 2.0, 522, 14, "#7fffa0" if savedT > 0 else "#bcd6c8", "center", 500)
 
 func ventFoe() -> String:
 	return LOSS_T[si]
@@ -5087,12 +5155,18 @@ func _draw() -> void:
 			var a := G * .15 + i * 2.1
 			stext("★", P.x + cos(a) * 24, P.y - 134 + sin(a) * 6, 16, "#bfe9ff")
 	if P.carry == null and P.hp > 0 and (P.state == "idle" or P.state == "walk"):
-		var o = nearObj(P, true)
-		if o != null:
-			stext(kb_name("a") + " หยิบ", o.x, o.y - o.o.w * 2 - 30, 18, "#ffd23f")
 		var dn = stompTgt(P)
+		var o = pickTgt(P) if dn == null else null
 		if dn != null:
 			stext(kb_name("a") + " กระทืบ!", dn.x, dn.y - 62, 18, "#ffd23f")
+		elif o != null:
+			stext(kb_name("a") + " หยิบ", o.x, o.y - o.o.w * 2 - 30, 18, "#ffd23f")
+	# lost behind someone: an arrow over his head
+	if mode == "play" and P.hp > 0 and foes.any(func(e): return e.y > P.y and e.y - P.y < 50 and absf(e.x - P.x) < 28 and not e.state in ["down", "dead"]):
+		var top := Vector2(P.x, P.y - P.z - 142 + 3 * sin(G * .15))
+		for q in [[3.0, "#15110e"], [0.0, "#ffd23f"]]:
+			var w: float = q[0]
+			draw_colored_polygon(PackedVector2Array([top + Vector2(-11 - w * 1.6, -w), top + Vector2(11 + w * 1.6, -w), top + Vector2(0, 14 + w * 1.6)]), cc(q[1]))
 	T = base
 	xr()
 	if S.get("rain", 0):
@@ -5154,7 +5228,7 @@ func _draw() -> void:
 		stext("เฟส 2!!", W / 2.0, 126, roundf(40 + maxf(0, phase_t - 98) * 3), pc)
 		stext(phase_nm + " เอาจริงแล้ว", W / 2.0, 164, 22, "#ffffff")
 		ga = 1
-	if cutin > 0 and mode == "play":
+	if cutin > 0 and mode == "play" and not paused:  # its portrait would sit on top of the menu
 		drawCutin()
 	if bcut > 0 and mode == "play": drawBossCut()
 	if cut > 0:
@@ -5192,5 +5266,5 @@ func _draw() -> void:
 	if helpOpen:
 		rect(0, 0, W, H, Color(.01, .05, .04, .93))
 		drawHelp()
-	if (mode == "clear" and not vent) or mode == "over": drawBtn(_quit_rect(), "เมนูหลัก (%s)" % backN())
+	if (mode == "clear" and not vent) or mode == "over": drawBtn(_quit_rect(), "กดอีกครั้ง = ออก" if resArm else "เมนูหลัก (%s)" % backN())
 	if setOpen: drawSettings()
