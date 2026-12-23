@@ -1,7 +1,7 @@
 """Knockout cries (OiL's pick, style B), synthesised: glottal pulses through moving vowel formants.
 
 usage: python3 -I tools/make_audio_ko.py <godot/assets>
-Writes sfx/ko_1 (short "ak!"), ko_2 ("oy"), ko_3 (falling "aaa", for foes sent flying) and ko_boss.
+Writes sfx/ow_1-4 and ow_boss (short yelps when a punch lands), ko_1 (short "ak!"), ko_2 ("oy"), ko_3 (falling "aaa", for foes sent flying) and ko_boss.
 """
 import sys, wave, numpy as np
 from scipy.signal import resample_poly, butter, sosfilt
@@ -35,5 +35,11 @@ K={
  "ko_2":voice(.72,[(0,240),(.2,330),(.55,250),(1,140)],[(0,"o"),(.4,"o"),(.72,"i"),(1,"i")],[(0,0),(.05,1),(.6,.8),(1,0)],.2,.1,1.04,2),    # โอ๊ย
  "ko_3":voice(1.1,[(0,300),(.12,440),(.5,300),(1,105)],[(0,"a"),(.7,"a"),(1,"o")],[(0,0),(.04,1),(.5,.8),(1,0)],.15,.1,1.06,3,.03,.2),     # flying away
  "ko_boss":voice(1.7,[(0,120),(.12,185),(.45,150),(1,58)],[(0,"o"),(.15,"a"),(.7,"a"),(1,"u")],[(0,0),(.05,1),(.6,.85),(1,0)],.45,.18,.86,4,.02,.25),
+ # yelps: light hits, then knockdowns, then the bosses
+ "ow_1":voice(.17,[(0,230),(.3,300),(1,190)],[(0,"a"),(1,"a")],[(0,0),(.08,1),(.6,.7),(1,0)],.25,.14,1.02,11,0.,.06),   # ah!
+ "ow_2":voice(.19,[(0,210),(.25,280),(1,160)],[(0,"o"),(1,"o")],[(0,0),(.08,1),(.6,.7),(1,0)],.2,.12,1.,12,0.,.06),     # oh!
+ "ow_3":voice(.32,[(0,240),(.25,350),(1,180)],[(0,"a"),(.6,"a"),(1,"o")],[(0,0),(.06,1),(.6,.8),(1,0)],.35,.14,1.,13,0.,.08), # aow!
+ "ow_4":voice(.34,[(0,220),(.25,310),(1,150)],[(0,"o"),(.45,"o"),(1,"i")],[(0,0),(.06,1),(.6,.8),(1,0)],.25,.12,1.04,14,0.,.08), # oi!
+ "ow_boss":voice(.3,[(0,130),(.25,165),(1,95)],[(0,"o"),(1,"a")],[(0,0),(.07,1),(.6,.8),(1,0)],.4,.18,.87,15,0.,.08),    # ugh
 }
 for n,x in K.items(): wr(f"{OUT}{n}.wav",x)
