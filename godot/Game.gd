@@ -656,7 +656,7 @@ func play(st: AudioStream, vol := 1.0, pitch := 1.0) -> void:
 	if muted or st == null:
 		return
 	vol *= volOf("v_voice" if voices.has(st) else "v_fight")
-	if speaking(): vol *= .62  # make room for the line being spoken
+	if speaking(): vol *= .5  # make room for the line being spoken
 	if vol <= 0:
 		return
 	var best: AudioStreamPlayer = null
@@ -792,6 +792,7 @@ func crowdTick() -> void:
 	# the crowd gets louder with the combo: a long combo makes the stands roar
 	var cb := minf(.08, maxf(0, comboN - 2) * .008) if G - comboG < 75 else 0.0
 	var tg := (.035 + minf(.16, swell) + cb + .012 * sin(G * .02)) if on else 0.0
+	if speaking(): tg *= .4
 	crowdV += (tg - crowdV) * .23
 	crowdP.volume_db = linear_to_db(maxf(crowdV * .9 * volOf("v_fight"), 0.00001))
 	musicTick()
@@ -808,9 +809,9 @@ func musicTick() -> void:
 			musicP.play()
 	var tg := 0.0
 	if want != "" and musicP.stream == MUSIC[want]:
-		tg = .42 if setOpen or (mode == "play" and not paused) else .18
-		if speaking(): tg *= .55
-	musicV += (tg - musicV) * .05
+		tg = .32 if setOpen or (mode == "play" and not paused) else .18
+		if speaking(): tg *= .22  # the music steps right back behind a voice
+	musicV += (tg - musicV) * (.3 if speaking() else .05)
 	musicP.volume_db = linear_to_db(maxf(musicV * volOf("v_music"), 0.00001))
 
 # ---------------------------------------------------------------- input
@@ -1483,7 +1484,7 @@ func sayLine(e: Ent, id: String, prio := 0, bubble := true) -> bool:
 	if autotest: move_count["vo" + id] = int(move_count.get("vo" + id, 0)) + 1
 	if not muted and volOf("v_voice") > 0:
 		voP.stream = st
-		voP.volume_db = linear_to_db(volOf("v_voice") * (1.4 if prio > 0 else 1.25))
+		voP.volume_db = linear_to_db(volOf("v_voice") * 1.5)
 		voP.pitch_scale = pt
 		voP.play()
 	return true
