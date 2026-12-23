@@ -212,6 +212,7 @@ var nThrow := 0
 # ---------------------------------------------------------------- state
 var mode := "title"
 var paused := false
+var koG := -99  # when a foe last cried out on a knockout
 var G := 0
 var P: Ent = null
 var foes: Array = []
@@ -428,7 +429,7 @@ func _ready() -> void:
 	FX = load("res://assets/fonts/Kanit-ExtraBold.ttf")
 	FM = load("res://assets/fonts/Kanit-Medium.ttf")
 	for n in ["punch1", "punch2", "punch3", "punch_l1", "punch_l2", "block", "heavy1", "heavy2", "whoosh1", "whoosh2",
-			"grunt_a", "grunt_b", "grunt_c", "grunt_boss", "ko_a", "ko_b", "ko_boss", "hurt_p", "hurt_p2", "whistle", "crowd",
+			"grunt_a", "grunt_b", "grunt_c", "grunt_boss", "ko_1", "ko_2", "ko_3", "ko_boss", "hurt_p", "hurt_p2", "whistle", "crowd",
 			"punch_h1", "punch_h2", "punch_h3", "kd_boom1", "kd_boom2", "fall1", "fall2", "roar",
 			"clang1", "clang2", "clack1", "clack2", "knock1", "knock2", "crash1", "crash2", "throw1", "pick1"]:
 		SFX[n] = load("res://assets/sfx/%s.wav" % n)
@@ -628,7 +629,7 @@ func thud(v := 1.0) -> void:
 func whistle() -> void:
 	play(SFX.whistle)
 
-func grunt_hit(t: Ent, kd: bool) -> void:
+func grunt_hit(t: Ent, kd: bool, kb := 0.0) -> void:
 	var boss: bool = t.f.get("boss", 0) == 1
 	if t == P:
 		play(SFX.hurt_p2 if kd else SFX.hurt_p, 1.0, rnd(.97, 1.04))
@@ -636,7 +637,11 @@ func grunt_hit(t: Ent, kd: bool) -> void:
 		if boss:
 			play(SFX.ko_boss)
 		else:
-			play(SFX[pick(["ko_a", "ko_b"])], 1.0, rnd(.95, 1.15))
+			# a group knocked out by one blow: the first cries out loud, the rest quieter
+			var vol := .85 if G - koG > 12 else .4
+			koG = G
+			# sent flying: the long falling cry
+			play(SFX["ko_3" if t.thrown or absf(kb) >= 6 or P.state == "sp" else pick(["ko_1", "ko_2"])], vol, rnd(.88, 1.14))
 	elif randf() < (.9 if kd else .45):
 		if boss:
 			play(SFX.grunt_boss, 1.0, rnd(.96, 1.04))
@@ -1127,7 +1132,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		P.hk = "hurt_back" if from_back else ("hurt_hi" if dmg >= 10 else "hurt")
 	if not hugged and not from_back:
 		t.face = -1 if kb > 0 else 1
-	grunt_hit(t, kd)
+	grunt_hit(t, kd, kb)
 	if t == P and (kd or t.hp <= 0):
 		P.hb = null
 	if t != P and t.hp <= 0:
