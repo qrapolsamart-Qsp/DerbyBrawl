@@ -609,7 +609,9 @@ func matSnd(ty: String, v := 1.0) -> void:
 	play(SFX[m + pick(["1", "2"])], v, rnd(.94, 1.08))
 
 func heavy(v := 1.0) -> void:
-	play(SFX[pick(["kd_boom1", "kd_boom2"])], v, rnd(.96, 1.04))
+	# the boom alone is all bass: the punch on top gives the knockdown its crack
+	play(SFX[pick(["kd_boom1", "kd_boom2"])], v * .6, rnd(.96, 1.04))
+	play(SFX[pick(["punch_h1", "punch_h2", "punch_h3"])], v * .9, rnd(.93, 1.02))
 
 func roar(v := 1.0) -> void:
 	play(SFX.roar, v, rnd(.97, 1.03))
