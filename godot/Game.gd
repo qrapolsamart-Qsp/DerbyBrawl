@@ -77,6 +77,7 @@ class Ent:
 	var chain := 0  # boss 2: ground slams left in the big move
 	var say := ""  # speech bubble
 	var sayT := 0  # frames it stays up (negative: waiting to come on screen)
+	var tz := ""  # the last thing he teased the player with ("?" when it was not a recorded line)
 	var mouthy := false  # a minion who teased the player: hitting him is worth extra
 	var fin := false  # boss: injury time is over, this is the real knockout
 	var uy := 0.0  # boss 1: lane of the next free kick
@@ -192,7 +193,17 @@ const VO := {
 	"4.7": "น้องรักมาแล้วคร้าบ~", "4.8": "ไม่เข้าๆ ไม่เจ็บๆ", "4.9": "อ้าว โล่ผมมม!", "4.10": "ขอเสยผมแป๊บ~", "4.11": "โหม่งเดียวจบ!!", "4.12": "ผมเสียทรงหมดแล้ว!",
 	"5.1": "หลงทางเหรอพี่ ทางออกโน่นครับ", "5.2": "ขออนุญาตเสียบ!", "5.3": "โดนบอลนะพี่ โดนบอล!", "5.4": "เอ้า! ใครแพ้ยกมือขึ้น!", "5.5": "แพ้แล้ว! แพ้แล้ว! แพ้แล้ว!", "5.6": "เสียงแหบหมดแล้ววว",
 	"6.1": "หนาวใช่ไหม หนาวเพราะแพ้เหรอ", "6.2": "รับลูกนี้ให้ได้นะจ๊ะ", "6.3": "มือกาวครับ มือกาว", "6.4": "ตามแผนเป๊ะ!", "6.5": "อันนี้ไม่มีในแผนนน",
-	"7.1": "มา เดี๋ยวกอดปลอบ", "7.2": "ไม่ปล่อยหรอก แบร่~", "7.3": "ลื่นนะจ๊ะ ระวังลื่น", "7.4": "จากสถิติ พี่แพ้ชัวร์", "7.5": "ลุยมัน! ผมดูอยู่ตรงนี้", "7.6": "แว่นแตก! แพงนะเนี่ย!", "7.7": "สามประสาน!!"}
+	"7.1": "มา เดี๋ยวกอดปลอบ", "7.2": "ไม่ปล่อยหรอก แบร่~", "7.3": "ลื่นนะจ๊ะ ระวังลื่น", "7.4": "จากสถิติ พี่แพ้ชัวร์", "7.5": "ลุยมัน! ผมดูอยู่ตรงนี้", "7.6": "แว่นแตก! แพงนะเนี่ย!", "7.7": "สามประสาน!!",
+	# the hero answers back when he gets to stomp on whoever teased him (no recording yet: bubble only)
+	"8.1": "บอลแพ้ แต่ตีนไม่แพ้!", "8.2": "เสื้อสวย แล้วรองเท้าสวยมั้ย!", "8.3": "ปีหน้าไม่รู้ แต่วันนี้แกโดน!", "8.4": "เจอแล้ว! อยู่บนหัวแกไง!",
+	"8.5": "ใครร้องไห้นะ ขอดูหน่อย!", "8.6": "นัดหน้าแกจองเตียงไว้เลย!", "8.7": "นี่ไงไฮไลต์! ดูใกล้ๆ เลย!", "8.8": "ซ่อนแอบเหรอ โป้ง! เจอแล้ว!",
+	"8.9": "เจ็บเหรอ ถามใครนะ!", "8.10": "โดนแล้วไง ชัดมั้ย!", "8.11": "ซ้อมมาแล้ว แค่นี้พอมั้ย!", "8.12": "แบร่อีกดิ แบร่!",
+	"8.13": "ไม่มองหัวก็ได้ มองรองเท้านี่!", "8.14": "สอนจบยัง ตาผมสอนบ้าง!", "8.15": "สมัยนี้ลุงนอนก่อนนะ!", "8.16": "จ่านั่นแหละ วิดพื้นไป!",
+	"8.17": "เจอทางแล้ว ผ่านตรงแกนี่ไง!", "8.18": "หนาวเหรอ เดี๋ยวอุ่นให้!", "8.19": "มือกาวเหรอ ติดพื้นไปเลย!", "8.20": "สถิติใหม่! นอนเร็วสุด!",
+	"8.21": "ปากดีนักนะ!", "8.22": "แซวอีกดิ!"}
+const RETORT := {"1.1": "8.1", "1.2": "8.2", "1.3": "8.3", "1.4": "8.4", "1.5": "8.5", "1.6": "8.6", "1.7": "8.7", "1.8": "8.8",
+	"2.1": "8.9", "2.2": "8.10", "2.3": "8.11", "2.4": "8.10", "2.5": "8.11", "2.6": "8.12", "4.1": "8.13", "4.2": "8.14", "4.3": "8.15",
+	"4.5": "8.16", "5.1": "8.17", "6.1": "8.18", "6.3": "8.19", "7.4": "8.20"}
 const VO_TEASE := ["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8"]
 const VO_HIT := ["2.1", "2.3", "2.5", "2.6"]  # just hit the player
 const VO_MISS := ["2.2", "2.4"]  # the player punched thin air
@@ -489,7 +500,8 @@ func _ready() -> void:
 		if n.begins_with("ko_") or n.begins_with("ow_") or n.begins_with("grunt") or n.begins_with("hurt_p"):
 			voices[SFX[n]] = true
 	for id in VO:
-		SFX["v" + id] = load("res://assets/sfx/vo/v%s.wav" % id.replace(".", "_"))
+		var vf := "res://assets/sfx/vo/v%s.wav" % id.replace(".", "_")
+		SFX["v" + id] = load(vf) if ResourceLoader.exists(vf) else null
 	voP = AudioStreamPlayer.new()
 	add_child(voP)
 	for i in 24:
@@ -656,7 +668,7 @@ func play(st: AudioStream, vol := 1.0, pitch := 1.0) -> void:
 	if muted or st == null:
 		return
 	vol *= volOf("v_voice" if voices.has(st) else "v_fight")
-	if speaking(): vol *= .5  # make room for the line being spoken
+	if speaking(): vol *= .25 if voices.has(st) else .5  # make room for the line being spoken
 	if vol <= 0:
 		return
 	var best: AudioStreamPlayer = null
@@ -728,7 +740,6 @@ func grunt_hit(t: Ent, kd: bool, kb := 0.0) -> void:
 		else:
 			# a group knocked out by one blow: the first cries out loud, the rest quieter
 			var vol := .85 if G - koG > 12 else .4
-			if voE == t: vol *= .4  # his last words matter more than the cry
 			koG = G
 			# sent flying: the long falling cry
 			play(SFX["ko_3" if t.thrown or absf(kb) >= 6 or P.state == "sp" else pick(["ko_1", "ko_2"])], vol, rnd(.88, 1.14))
@@ -1433,7 +1444,8 @@ func stompHit(e: Ent) -> void:
 	fx.append({k = "hit", x = e.x, y = e.y, z = 18.0, t = 0})
 	for sd in [-1, 1]:
 		fx.append({k = "dust", x = e.x + sd * 26, y = e.y + 2, t = 0})
-	fx.append({k = "txt", s = "จมดิน!!" if fin or e.hp <= 0 else "กระทืบ!", x = e.x, y = e.y, z = 150.0, t = 0})
+	var answered := retort(e)
+	if not answered: fx.append({k = "txt", s = "จมดิน!!" if fin or e.hp <= 0 else "กระทืบ!", x = e.x, y = e.y, z = 150.0, t = 0})
 	meter = minf(100, meter + 5)
 	score += int(dmg * 10)
 	lastFoe = e
@@ -1447,7 +1459,7 @@ func stompHit(e: Ent) -> void:
 	grunt_hit(e, true)
 	swell += .04
 	if e.hp <= 0:
-		if randf() < .5: sorry(e)
+		if not answered and randf() < .5: sorry(e)
 		leader_down(e)
 
 func goal(msg: String) -> void:
@@ -1474,15 +1486,16 @@ func sayLine(e: Ent, id: String, prio := 0, bubble := true) -> bool:
 	voStop()
 	var st: AudioStream = SFX["v" + id]
 	var pt := 1.0 + clampf(e.oy, -14, 14) * .004  # each foe a slightly different voice
-	var n := int(st.get_length() / pt * 60)
+	var n := int(st.get_length() / pt * 60) if st != null else 66
 	if bubble: talk(e, VO[id], n + 24)
 	voE = e
 	voPr = prio
 	voEnd = G + n
+	if prio == 0: e.tz = id
 	voLast.push_front(id)
 	if voLast.size() > 7: voLast.pop_back()
 	if autotest: move_count["vo" + id] = int(move_count.get("vo" + id, 0)) + 1
-	if not muted and volOf("v_voice") > 0:
+	if st != null and not muted and volOf("v_voice") > 0:
 		voP.stream = st
 		voP.volume_db = linear_to_db(volOf("v_voice") * 1.5)
 		voP.pitch_scale = pt
@@ -1493,7 +1506,19 @@ func sayLine(e: Ent, id: String, prio := 0, bubble := true) -> bool:
 func quip(e: Ent, ids: Array, written := [], n := 110, prio := 0) -> void:
 	var fresh := ids.filter(func(i): return not voLast.has(i))
 	if not fresh.is_empty() and sayLine(e, pick(fresh), prio): return
-	if not written.is_empty(): talk(e, pick(written), n)
+	if not written.is_empty():
+		talk(e, pick(written), n)
+		if prio == 0: e.tz = "?"
+
+# the hero stomps on someone who teased him: he answers that very line, once
+func retort(e: Ent) -> bool:
+	if e.tz == "" or is_boss(e):
+		return false
+	var id: String = RETORT.get(e.tz, pick(["8.21", "8.22"]))
+	e.tz = ""
+	e.say = ""
+	voStop()
+	return sayLine(P, id, 2)
 
 # begging, at the moment he is beaten
 func sorry(e: Ent) -> void:
@@ -1707,6 +1732,9 @@ func upPlayer() -> void:
 	p.t += 1
 	p.la += 1
 	if p.lt > 0: p.lt -= 1
+	if p.sayT > 0:
+		p.sayT -= 1
+		if p.sayT == 0: p.say = ""
 	if p.inv > 0: p.inv -= 1
 	if p.cd > 0: p.cd -= 1
 	if p.pcd > 0: p.pcd -= 1
@@ -5098,8 +5126,9 @@ func drawBubble(e: Ent) -> void:
 	var w := FB.get_string_size(e.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 24
 	var x := clampf(e.x, cam + w / 2 + 8, cam + W - w / 2 - 8)
 	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] else (204.0 if e.k == "h" else 172.0)))
-	rr(x - w / 2, y - 17, w, 34, 12, Color(1, 1, 1, .95))
-	draw_colored_polygon(PackedVector2Array([Vector2(e.x - 7, y + 16), Vector2(e.x + 7, y + 16), Vector2(e.x, y + 28)]), cc(Color(1, 1, 1, .95)))
+	var bg := Color(1, .86, .3, .97) if e == P else Color(1, 1, 1, .95)  # the hero's own words stand out
+	rr(x - w / 2, y - 17, w, 34, 12, bg)
+	draw_colored_polygon(PackedVector2Array([Vector2(e.x - 7, y + 16), Vector2(e.x + 7, y + 16), Vector2(e.x, y + 28)]), cc(bg))
 	text(e.say, x, y, 17, "#1b1b1b")
 
 func drawScoreboard() -> void:
@@ -5266,6 +5295,7 @@ func _draw() -> void:
 		drawFx(f)
 	for e in foes:
 		drawBubble(e)
+	if P != null: drawBubble(P)
 	if P.stun > 0:
 		for i in 3:
 			var a := G * .15 + i * 2.1
