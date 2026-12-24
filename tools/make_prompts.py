@@ -1,0 +1,204 @@
+"""Write every Gemini prompt still to be generated: one .txt each, plus prompts.json for the copy page.
+
+usage: python3 -I tools/make_prompts.py <outdir>
+"""
+import json
+import os
+import sys
+
+STYLE = ("detailed hand-painted pixel-art style as the attached picture, same very wide panoramic framing (about 3:1), "
+         "same camera (perfectly side-on, no tilt)")
+END = ("The left and right edges must be plain and quiet so the picture can be mirrored and joined to itself.\n\n"
+       "No main characters, no people on the floor, no text, no letters, no numbers, no logos, no club badges, "
+       "no religious symbols, no blood, no watermark, no frame.")
+
+
+def repaint(theme, scene, light, shirts):
+    return (f"Repaint the attached picture as a themed fantasy version of the same place, for the background of a 2D side-scrolling "
+            f"beat 'em up game. Same {STYLE}.\n\n"
+            "MOST IMPORTANT: keep the layout exactly as in the attached picture. The floor must start at the same height, stay the same "
+            "size, flat and empty, because characters walk on it. Keep the big shapes in the same places. Only change what things are "
+            f"made of, the light and the mood.\n\nTheme: {theme}\n\nScene: {scene}\n\nLight: {light} Keep the floor calmer, plainer and "
+            f"less saturated than the background, so that characters in {shirts} stand out clearly against it.\n\n{END}")
+
+
+def fresh(theme, scene, light, shirts):
+    return (f"Paint a new background for a 2D side-scrolling beat 'em up game. Same {STYLE}.\n\n"
+            "MOST IMPORTANT: use the attached picture ONLY for its art style, camera and layout. The floor must start at exactly the same "
+            "height as in the attached picture, fill the same lower part of the picture, and stay flat, empty and level from edge to edge, "
+            "because characters walk on it. Do NOT copy its buildings, objects or colours: everything standing behind the floor is new."
+            f"\n\nTheme: {theme}\n\nScene: {scene}\n\nLight: {light} Keep the floor calmer, plainer and less saturated than the "
+            f"background, so that characters in {shirts} stand out clearly against it.\n\n{END}")
+
+
+SHEET = ("Pixel-art sprite sheet for a 2D side-scrolling beat 'em up (16-bit arcade style, same style as the attached reference sheet; use "
+         "the reference ONLY for art style, proportions and pose layout, do NOT copy its faces, hair or clothes). Pure white background, "
+         "no text, no labels, no numbers, no logos, no badges, no brand marks, no shadows on the ground, no visual effects or auras "
+         "(effects are added in the game).")
+FAKE = "an original, completely fictional comedy character, NOT based on or resembling any real person."
+GRID = ("every pose the full body, the same size and scale, well separated with plenty of white space, nothing touching the neighbouring "
+        "pose, character FACING LEFT in all upright poses:")
+WALK = ("2) walk, left leg forward, right arm forward  3) walk, right leg forward, left arm forward, a calm walking step and NOT a run, "
+        "clearly the opposite legs of pose 2")
+
+
+def minion(who, a, b):
+    return (f"{SHEET}\n\nCharacter: {FAKE} {who}\n\nLayout: 4 columns x 3 rows, 10 poses (the last two cells stay empty), {GRID}\n"
+            f"Row 1: 1) fighting stance, fists up  {WALK}  4) straight punch, arm fully extended to the left\n"
+            "Row 2: 5) hurt, recoiling back, mouth open  6) knocked into the air, falling backward, arms flailing  7) getting up, one hand "
+            f"on the ground  8) lying flat on his back, knocked out\nRow 3: 9) {a}  10) {b}")
+
+
+def boss(who, atk, taunt, sp):
+    return (f"{SHEET}\n\nCharacter: a stage boss, {FAKE} {who}\n\nLayout: 4 columns x 3 rows, 12 poses, {GRID}\n"
+            f"Row 1: 1) boss fighting stance, confident  {WALK}  4) {atk}\n"
+            f"Row 2: 5) {taunt}  6) hurt, recoiling back, mouth open  7) knocked into the air, falling backward, arms flailing  "
+            f"8) lying flat on his back, knocked out\nRow 3: 9) {sp[0]}  10) {sp[1]}  11) {sp[2]}  12) {sp[3]}")
+
+
+T = []
+
+
+def team(key, name, theme_th, col, items):
+    T.append(dict(key=key, name=name, theme=theme_th, col=col, items=[dict(id=f"{key}-{n}", kind=k, th=t, ref=r, text=x) for n, k, t, r, x in items]))
+
+
+# ---------------------------------------------------------------- chapter 1: new look for the stages that already play
+th = "a football ground that has become the kingdom of cartoon red devils. Fun, over-the-top arcade horror, not gory."
+li = "deep crimson and orange glow from behind and above, black shadows."
+team("manu", "แมนยู", "นรกปีศาจแดง", "#c8202b", [
+    ("1-stand", "ฉาก", "ฉาก 1 อัฒจันทร์ปีศาจ", "manu-1-stand.jpg", repaint(th,
+     "the roof girders are black iron with hanging chains and curved horns. The lights are iron fire baskets. The stands are full of a crowd of small red devils with little horns and glowing yellow eyes, many holding torches. The red wall along the pitch is dark red stone with small carved grinning devil faces, thin cracks glowing like lava. The strip of grass is scorched dark green with small embers and little flames. The wet concrete floor becomes dark cracked volcanic stone slabs with a few faint glowing cracks. The puddles become dark mirror-like pools reflecting the red light. Instead of rain, drifting embers and ash.", li, "red shirts")),
+    ("2-tunnel", "ฉาก", "ฉาก 2 อุโมงค์คุกปีศาจ", "manu-2-tunnel.jpg", repaint(th,
+     "the tunnel under the stand is now a devil's dungeon. The plaster walls are dark old stone and brick, the painted red band stays but is worn and scratched by claws. The red steel door is a heavy iron furnace door with fire glowing through its slits. The fire extinguisher boxes hold small burning torches. The pipes along the ceiling are red hot in places and leak steam. The barred archways show a glowing lava river far behind them, with a few pairs of yellow eyes in the dark. The red steel pillars are black iron with horn-shaped tops and chains. The floor is dark stone slabs with iron grates glowing orange from below.", li, "red shirts")),
+    ("3-goal", "ฉาก", "ฉาก 3 ลานจอมปีศาจ (สู้บอส)", "manu-3-goal.jpg", repaint(th,
+     "the devil king's arena, where the boss is fought. The goal in the middle keeps its exact size and position, but its posts are made of giant curved bone-white horns, and its net is made of thin dark chains. Behind the goal sits a huge carved stone devil head with glowing eyes and an open mouth full of fire, built into the stand. The stands on both sides are full of small red devils with torches, tall flames rising behind the top row. The red wall is dark stone with lava cracks. The pitch is scorched dark green-brown grass with faint white lines still visible, small embers and thin smoke, and the puddles become small dark pools reflecting the fire.", li, "red shirts"))])
+
+th = "a haunted old harbour ruled by a giant red sea bird. Spooky, foggy and playful, not gory."
+li = "cold teal moonlight against thick glowing red mist, warm lantern light in small spots."
+team("liverpool", "ลิเวอร์พูล", "ท่าเรือผีสิง หมอกแดง", "#a3121f", [
+    ("1-dock", "ฉาก", "ฉาก 1 หน้าท่าเรือผีสิง", "liverpool-1-street.jpg", repaint(th,
+     "the brick stadium wall and gates become old dock warehouses with rotten wooden doors, hanging fishing nets, thick ropes and rusty anchors. The street lamps are ship lanterns glowing red. The houses on the right are a leaning sailors' inn with crooked windows. Behind the roofs rise the torn sails and masts of a ghost ship. Statues of a tall red long-necked sea bird stand on the gate posts. The cobbled street is wet dock stone with shallow puddles. Red mist creeps along the foot of the walls.", li, "red shirts")),
+    ("2-hold", "ฉาก", "ฉาก 2 ใต้ท้องเรือผี", "liverpool-2-turnstile.jpg", repaint(th,
+     "the turnstile hall becomes the inside of a wrecked ghost ship. The brick walls are old tarred ship planks with barnacles and patches of worn red paint. The red steel pillars are thick wooden masts wrapped in rope. The arches with turnstiles become openings barred with ship wheels and chains, with red mist glowing behind them. The windows are round portholes showing dark water. Hanging red cloths become torn red sails and nets. Barrels and coiled ropes stand only against the wall. The floor is worn, damp ship deck planks laid flat.", li, "red shirts")),
+    ("3-pitch", "ฉาก", "ฉาก 3 สนามกลางหมอกแดง (สู้บอส)", "liverpool-3-pitch.jpg", repaint(th,
+     "the stand full of fans becomes a crowd of see-through pale ghost sailors with red scarves, holding lanterns, sitting in a stand built from ship ribs and old deck wood. Above the stand spreads a gigantic carved wooden red sea bird with open wings, like a ship's figurehead, its eyes glowing. The floodlights are lighthouse lamps cutting through the red mist. The red boards along the pitch are painted boat hulls. The grass is dark wet green with puddles and a little low mist at the back edge only.", li, "red shirts"))])
+
+th = "a proud military fortress of red-and-white cannons. Grand, tidy and slightly silly, like a toy soldier army, no gore."
+li = "late sunset gold and red from the side, long soft shadows, warm torches."
+team("arsenal", "อาร์เซน่อล", "ป้อมทหารปืนใหญ่", "#ef4a3a", [
+    ("1-gate", "ฉาก", "ฉาก 1 หน้าป้อมปืนใหญ่", "arsenal-1-plaza.jpg", repaint(th,
+     "the glass stadium front becomes a huge curved fortress wall of red brick and pale stone with battlements, round towers and rows of black cannons looking out of square openings. The cannon statue in the middle stays in its place, bigger wheels, polished brass bands. The long banners are plain red and plain white cloth. The lamp posts are iron torch holders. Neat pyramids of black cannonballs and sandbags stand only against the wall. The plaza floor is clean pale grey stone paving.", li, "red shirts with white sleeves")),
+    ("2-armoury", "ฉาก", "ฉาก 2 โถงคลังอาวุธ", "arsenal-2-hall.jpg", repaint(th,
+     "the trophy hall becomes the fortress armoury. The glass cabinets hold polished brass shells, helmets and small model cannons instead of cups. The marble arches lead to dark stone corridors with torches. The busts on the pedestals become busts of moustached toy generals in tall hats. The red walls are deep red panels with crossed ramrods and drums hung on them. The rope barriers stay. The floor keeps its patterned marble but in calmer grey and cream.", li, "red shirts with white sleeves")),
+    ("3-parade", "ฉาก", "ฉาก 3 ลานสวนสนาม (สู้บอส)", "arsenal-3-pitch.jpg", repaint(th,
+     "the stadium bowl becomes the inside of a giant round fortress. The tiers are stone galleries packed with a crowd of toy-like soldiers in red coats, with small plain red and white flags. Between the tiers runs a row of brass cannons with a little white smoke. The red boards along the pitch are low red brick battlements. On both sides hang long plain red banners. The grass keeps its light and dark stripes, neat and flat like a parade ground.", li, "red shirts with white sleeves"))])
+
+th = "a frozen palace of blue ice guarded by stone lions. Elegant, magical and freezing cold, playful, not gory."
+li = "cold moonlight blue with soft turquoise glow inside the ice, a few warm lamps for contrast."
+team("chelsea", "เชลซี", "ปราสาทน้ำแข็งสิงโต", "#2f62d8", [
+    ("1-gate", "ฉาก", "ฉาก 1 หน้าประตูวังน้ำแข็ง", "chelsea-1-gates.jpg", repaint(th,
+     "the brick walls are covered in thick frost and carved blue ice, with long icicles under every ledge. The iron gates are frozen shut inside clear ice. Seated lion statues carved from ice stand on top of the gate posts. The street lamps are ice lanterns with a warm flame inside. The corner pub is a cosy snowed-in inn with glowing yellow windows. Behind the roofs rise the tall crystal towers of an ice palace. Light snow is falling. The street is flat pale frosted stone with thin patches of ice.", li, "royal-blue shirts")),
+    ("2-lockers", "ฉาก", "ฉาก 2 ห้องแต่งตัวแช่แข็ง", "chelsea-2-dressing.jpg", repaint(th,
+     "the dressing room is frozen over. The wooden lockers are edged with frost and hanging icicles, the blue shirts on their hooks are stiff with ice. The water cooler is a solid block of ice. The board on its stand is a sheet of clear ice with only simple arrows and circles scratched in it. The windows along the top are covered with frost flowers. Two small ice lion heads look down from the wall. Pale cold vapour hangs near the ceiling. The floor is smooth dull blue-grey tiles with a thin layer of frost.", li, "royal-blue shirts")),
+    ("3-throne", "ฉาก", "ฉาก 3 สนามท้องพระโรงน้ำแข็ง (สู้บอส)", "chelsea-3-pitch.jpg", repaint(th,
+     "the stand becomes the great hall of the ice palace. The rows of seats are carved from ice and filled with a crowd of small round snowmen in blue scarves. The stairways are frozen waterfalls. In the middle above the stand sits a giant roaring lion head carved from glowing blue ice. The roof is a vault of huge icicles. The blue boards along the pitch are blocks of polished ice. The grass is dark green under a light, even dusting of snow.", li, "royal-blue shirts"))])
+
+# ---------------------------------------------------------------- chapter 2 and 3: new stages
+OUT, IN, PIT, MAN = "layout-1-outside.jpg", "layout-2-inside.jpg", "layout-3-pitch.jpg", "character-style.jpg"
+
+th = "a crazy candy factory on a dockside, all in blue and white toffee colours. Sweet, sticky and a little sinister."
+li = "evening blue sky with warm caramel light from windows and furnaces."
+sh = "royal-blue shirts"
+team("everton", "เอฟเวอร์ตัน", "โรงงานลูกอมริมท่าเรือ", "#1f4fb0", [
+    ("1-dock", "ฉาก", "ฉาก 1 ท่าเรือลูกอม", OUT, fresh(th, "the front of a big brick candy factory beside the docks. Chimneys puff pink and white candyfloss smoke. Giant striped lollipops stand like street lamps. Pipes drip thick golden toffee into barrels. Cranes lift huge wrapped sweets from a cargo boat. Crates of blue and white boiled sweets are stacked only against the wall. The floor is flat grey dock stone with a few shiny syrup puddles.", li, sh)),
+    ("2-belt", "ฉาก", "ฉาก 2 สายพานทอฟฟี่", IN, fresh(th, "inside the factory. Along the back wall runs a long conveyor belt carrying wrapped toffees under stamping machines. Big copper pots bubble with caramel, with dials, valves and curly glass tubes full of coloured syrup. Tall jars of sweets fill the shelves. Two round furnace doors glow orange. The floor is clean pale checkered factory tile, dull and flat.", li, sh)),
+    ("3-pitch", "ฉาก", "ฉาก 3 สนามลูกกวาด (สู้บอส)", PIT, fresh(th, "a football pitch inside the candy world. The stand behind it is built like a giant open box of chocolates, its rows filled with a crowd of round gummy bears waving blue scarves. In the middle above the stand towers an old stone candy tower with a cone roof of blue icing. A slow waterfall of toffee runs down on each side. The boards along the pitch are blue and white striped candy canes. The grass is normal mown green, flat.", li, sh)),
+    ("boss", "บอส", "บอส เจมส์ ทาร์โคตรโหด", MAN, boss("A big, tough, grumpy candy-factory foreman and football defender: tall and wide, thick neck, square jaw with a cleft chin, flat broken nose, huge bushy black eyebrows, shaved head with a blue paper factory cap, big forearms. Plain royal-blue football shirt with white collar, white shorts, a brown leather apron stained with toffee, blue socks, black boots, brown gloves.", "heavy overhead hammer punch down to the left", "taunt: slapping his own chest and roaring with laughter", ("winding up a throw, a big sticky ball of golden toffee held behind his head in one hand", "throwing it, arm fully extended to the left, hand open and empty", "swinging a giant lollipop like a club, horizontal swing to the left", "rage: fists clenched, head back, shouting, whole body tense"))),
+    ("minion-a", "ลูกน้อง", "ลูกน้อง คนงานอมยิ้ม", MAN, minion("A chubby candy-factory worker: round face, red cheeks, small nose, thin curly moustache, white baker-style cap, plain royal-blue football shirt with rolled-up sleeves, white apron, white trousers, black boots.", "holding a giant round striped lollipop on a stick high above his head with both hands, ready to smash", "lollipop smashed down to the ground in front of him on the left, body bent forward")),
+    ("minion-b", "ลูกน้อง", "ลูกน้อง เด็กส่งลูกอม", MAN, minion("A skinny, quick delivery boy: long thin face, freckles, buck teeth, messy orange hair under a backwards blue cap, plain royal-blue football shirt, blue shorts, white socks, white trainers, a small open bag of sweets on his hip.", "arm pulled back, a handful of round sweets in his hand, one knee up", "sliding tackle along the ground to the left, one leg stretched out, grinning"))])
+
+th = "a giant magpie nest on a windy northern hill, full of stolen shiny treasure. Black, white and glittering silver, cheeky and mischievous."
+li = "cold grey-blue dusk with small bright sparkles from the treasure and warm lantern spots."
+sh = "black-and-white striped shirts"
+team("newcastle", "นิวคาสเซิล", "รังสาลิกายักษ์", "#3a3f46", [
+    ("1-hill", "ฉาก", "ฉาก 1 ทางขึ้นรัง", OUT, fresh(th, "an old stone city street on a hill, its walls and gates overgrown with huge woven twigs and branches. Big black and white birds sit on the roofs and lamp posts, watching. Stolen shiny things hang from the branches: spoons, clocks, mirrors, bicycle wheels, keys. A tall steel arch bridge stands far behind in the mist. The floor is flat dark grey paving stone with a few loose feathers.", li, sh)),
+    ("2-hoard", "ฉาก", "ฉาก 2 ห้องเก็บของขโมย", IN, fresh(th, "a hall inside the nest, walls woven from thick twigs and tree trunks. Against the back wall lie great piles of stolen treasure: silver cups, coins, watches, jewels, saucepans, road signs with no writing, a whole shiny car half buried. Round windows of broken mirror pieces throw spots of light. Lanterns hang on strings. Two big speckled eggs rest in small nests on pedestals. The floor is flat worn wooden boards, dull grey-brown.", li, sh)),
+    ("3-pitch", "ฉาก", "ฉาก 3 สนามกลางรัง (สู้บอส)", PIT, fresh(th, "a football pitch at the bottom of an enormous bird nest. The stand is made of woven branches, packed with a crowd of small round black and white birds with striped scarves. In the middle above the stand perches a gigantic black and white bird with wings half open and bright eyes, holding a silver ball in its beak. Shiny things glitter between the twigs. The boards along the pitch are plain black and white panels. The grass is dark mown green, flat.", li, sh)),
+    ("boss", "บอส", "บอส แดน ตัวเบิ้ม", MAN, boss("A gigantic, extremely tall and long-legged football defender, a gentle-looking giant with a mean streak: long rectangular face, very long chin, tiny eyes close together, big ears, short flat blond hair, long arms, huge hands and huge boots. Black-and-white vertically striped football shirt, black shorts, black socks, black boots, a shaggy cape of black and white feathers on his shoulders.", "very long straight punch to the left, arm fully extended", "taunt: looking down with one hand shading his eyes, as if searching for someone tiny", ("one knee lifted very high, ready to stomp, arms out for balance", "stomping the ground with great force, body low, boot flat on the ground", "leaping dive to the left with arms spread like wings, cape open", "rage: arms raised wide, screaming like a bird, cape spread"))),
+    ("minion-a", "ลูกน้อง", "ลูกน้อง นกขโมยของ", MAN, minion("A sneaky thief: thin and hunched, long pointed nose, narrow sly eyes behind a black eye mask, gold tooth, black beanie with one white feather, black-and-white vertically striped football shirt, dark grey trousers, soft black shoes, a small sack tied to his belt.", "sneaky lunge to the left with one arm stretched out and hand open, grabbing something from an invisible person (leave the space empty)", "running away with a big sack over his shoulder, looking back with a grin")),
+    ("minion-b", "ลูกน้อง", "ลูกน้อง ยามเฝ้ารัง", MAN, minion("A burly nest guard: barrel chest, short legs, thick black beard with a white streak, bald head, plain grey hooded cape trimmed with black feathers over a black-and-white striped football shirt, black shorts, heavy grey boots.", "arms spread wide like wings, jumping up off the ground, cape open", "diving belly-first to the left, body horizontal in the air, arms swept back"))])
+
+th = "a haunted alley of black cats under a full moon. Spooky, mysterious and funny, with a touch of red lantern light."
+li = "huge pale full moon behind, deep violet and black shadows, red paper lantern glow."
+sh = "red-and-white striped shirts"
+team("sunderland", "ซันเดอร์แลนด์", "ตรอกแมวดำผีสิง", "#e0453a", [
+    ("1-alley", "ฉาก", "ฉาก 1 ตรอกแมวดำ", OUT, fresh(th, "a narrow row of crooked old brick houses with crooked chimneys and laundry lines. Black cats with glowing yellow eyes sit on walls, window sills and bins. Red lanterns hang across the street. Cat-shaped shadows are thrown on the walls. An enormous full moon stands low behind the roofs. Overflowing bins and fish bones lie only against the wall. The floor is flat damp dark cobblestone, quiet.", li, sh)),
+    ("2-shrine", "ฉาก", "ฉาก 2 ศาลเจ้าแมว", IN, fresh(th, "inside an old wooden hall that belongs to the cats. Rows of small cat statues with one paw raised fill the shelves, with candles and bowls of fish. Tall scratched pillars wrapped in rope like giant scratching posts. Round paper windows show the moon and the shadow of a passing cat. Red cushions and balls of wool lie against the wall. Two dark doorways have yellow eyes shining inside. The floor is flat dark polished wood, dull.", li, sh)),
+    ("3-pitch", "ฉาก", "ฉาก 3 สนามใต้พระจันทร์ (สู้บอส)", PIT, fresh(th, "a football pitch at night. The stand is packed with a crowd of black cats with yellow eyes and red-and-white scarves. In the middle above the stand sits a gigantic black stone cat statue with glowing eyes and one raised paw, the full moon exactly behind its head like a halo of light. Red lanterns hang in rows on both sides. The boards along the pitch are plain red and white panels. The grass is dark mown green, flat, with soft moonlight.", li, sh)),
+    ("boss", "บอส", "บอส แกรนิต หัวหิน", MAN, boss("A stubborn football midfielder whose body is partly turned to stone: medium height, very wide and heavy, square head with a flat top, tiny frowning eyes, big square nose, short black hair like a brush, grey granite plates covering his forehead, shoulders, forearms and shins, with a few cracks. Red-and-white vertically striped football shirt, black shorts, black socks, black boots.", "powerful stone-fist hook to the left", "taunt: arms crossed, standing like a statue, one eyebrow raised", ("guard: curled up behind his crossed stone forearms, completely closed like a rock", "headbutt charge to the left, body low, stone forehead leading", "both stone fists raised high above his head, ready to slam the ground", "rage: stone plates cracked and partly broken off, shouting, fists clenched"))),
+    ("minion-a", "ลูกน้อง", "ลูกน้อง แฟนบอลหูแมว", MAN, minion("A lively fan who thinks he is a cat: lean and flexible, triangular face, big green eyes, painted whiskers on his cheeks, spiky black hair, a headband with black cat ears, a long black toy tail, red-and-white vertically striped football shirt, black shorts, black socks, red trainers, black gloves with small claws.", "crouched very low on all fours like a cat ready to jump, tail up", "leaping through the air to the left with both clawed hands forward, scratching")),
+    ("minion-b", "ลูกน้อง", "ลูกน้อง ป้าทาสแมว", MAN, minion("A fierce middle-aged cat lady: short and sturdy, round glasses, grey curly hair in a bun, red lipstick, frown, red-and-white vertically striped football shirt, long black skirt with cat hair on it, pink slippers, a big black cat sitting on her shoulder. She is a woman in every pose, and in the lying pose the cat is not shown.", "holding the black cat up with both hands above her head, ready to throw it, the cat looking bored", "swinging a big frying-pan-sized cat food tin to the left with one hand"))])
+
+th = "the grand mansion of a storybook villain, in claret red, pale blue and gold. Rich, dramatic and full of traps, playful, not gory."
+li = "warm chandelier gold against stormy blue night, deep claret shadows."
+sh = "claret shirts with light-blue sleeves"
+team("villa", "วิลล่า", "คฤหาสน์วายร้าย", "#7b1f3f", [
+    ("1-garden", "ฉาก", "ฉาก 1 หน้าคฤหาสน์", OUT, fresh(th, "the front of a huge dark mansion at night with pointed roofs, many lit windows and a grand double door. Tall iron gates, clipped hedges in the shape of standing lions, and stone lion statues rearing up on both sides. Lightning far behind the roofs. Ravens on the chimneys. The floor is a flat, wide driveway of pale grey stone slabs, wet but calm.", li, sh)),
+    ("2-hall", "ฉาก", "ฉาก 2 โถงประตูกล", IN, fresh(th, "a grand mansion hall with claret wallpaper, golden frames and a big crystal chandelier. The painted portraits show only silly moustached lions in suits. A bookcase stands half open, showing a secret passage. A suit of armour, a grandfather clock and a fireplace with blue fire stand against the wall. Small signs of traps: a rope and pulley, a trapdoor lever, a cage hanging near the ceiling. The floor is flat dull checkered marble in grey and cream.", li, sh)),
+    ("3-pitch", "ฉาก", "ฉาก 3 สนามหลังคฤหาสน์ (สู้บอส)", PIT, fresh(th, "a football pitch in the mansion's own private theatre. The stand is made of velvet theatre balconies with gold edges, filled with a crowd of elegant guests in masks and claret and pale-blue clothes. In the middle above the stand stands a gigantic golden statue of a rearing lion holding a cane, between heavy claret curtains. Chandeliers hang on both sides. The boards along the pitch are claret and pale-blue panels with gold trim. The grass is mown green, flat.", li, sh)),
+    ("boss", "บอส", "บอส จอห์น แม็กก้น", MAN, boss("A vain villain and football midfielder with a comically enormous, muscular bottom: medium height, slim waist, very big hips and backside, thick thighs, small round head, curled-up thin moustache, pointed little goatee, slicked-back brown hair, one eyebrow up. Claret football shirt with light-blue sleeves, white shorts stretched tight, light-blue socks, black boots, a short claret velvet cape.", "elegant spinning back-kick to the left", "taunt: back turned, looking over his shoulder, patting his own backside with a smug smile", ("winding up a hip attack, hips pulled far back, arms out", "hip bump: flying backwards to the left, giant backside leading, arms and legs trailing", "jumping high to sit down on someone, legs forward, backside down, arms up", "rage: cape torn, hair messy, stamping one foot and pointing to the left"))),
+    ("minion-a", "ลูกน้อง", "ลูกน้อง พ่อบ้าน", MAN, minion("A stiff, snobbish butler: tall and thin, long face, big hooked nose, half-closed eyes, thin grey hair combed over a bald head, claret tailcoat over a light-blue waistcoat, white gloves, grey striped trousers, shiny black shoes.", "throwing a round silver tray to the left like a flying disc, arm extended, hand open", "bowing deeply to the left with one arm out, a trick: his head is about to hit someone")),
+    ("minion-b", "ลูกน้อง", "ลูกน้อง บอดี้การ์ด", MAN, minion("A huge bodyguard: very wide shoulders, tiny head with a flat-top haircut, square dark glasses, no neck, small mouth, tight claret suit jacket over a light-blue shirt, claret trousers, black shoes, curly wire at his ear.", "bear-hug grab, both arms wrapped tightly around an invisible person in front of him (leave the space empty), gritted teeth", "big shoulder charge to the left, body low, shoulder leading"))])
+
+th = "a golden cock-fighting arena for giant roosters, in white, navy and gold. Noisy, proud and over the top, no animal is hurt."
+li = "strong golden spotlights from above against deep navy night."
+sh = "white shirts and navy shorts"
+team("spurs", "สเปอร์ส", "สังเวียนไก่ทอง", "#1c2a55", [
+    ("1-farm", "ฉาก", "ฉาก 1 ทางเข้าสังเวียน", OUT, fresh(th, "the outside of a round golden arena built like an enormous chicken coop. Tall wooden gates with golden bars, straw roofs, weather vanes shaped like roosters, navy cloth awnings and strings of light bulbs. Proud white roosters stand on the fences. Haystacks, egg baskets and grain sacks lie only against the wall. The floor is flat packed pale earth with a little scattered straw.", li, sh)),
+    ("2-coop", "ฉาก", "ฉาก 2 โรงเพาะไก่นักสู้", IN, fresh(th, "a training hall for fighting roosters. The back wall is full of wooden nesting boxes with hens looking out, golden eggs glowing under lamps, small punch bags, tiny dumb-bells and a boxing bell. Navy curtains and golden beams. Empty trophy shelves covered with cobwebs. Two big round doors with wooden bars. The floor is flat dull wooden boards with a little straw near the wall.", li, sh)),
+    ("3-ring", "ฉาก", "ฉาก 3 สนามไก่เดือยทอง (สู้บอส)", PIT, fresh(th, "a football pitch inside the golden arena. The steep round stand is packed with a crowd of white chickens in navy scarves, flapping. In the middle above the stand stands a gigantic golden rooster statue balancing on a golden football, chest out, spurs shining. Golden spotlights hang on both sides. The boards along the pitch are plain navy with a gold edge. The grass is mown green, flat, with a few white feathers.", li, sh)),
+    ("boss", "บอส", "บอส มิคกี้ ฟาน เดอ วิ่ง", MAN, boss("A super-fast, very lean football defender who runs like a racing rooster: long thin legs with huge calf muscles, small upper body, long neck, narrow face with a big beak-like nose, wild wide-open eyes, tall swept-back bright blond hair shaped like a rooster's comb. Plain white football shirt, navy shorts, white socks, golden boots with a small golden spur at each heel.", "fast jumping kick to the left with the golden spur leading", "taunt: running on the spot, hands on hips, chest out like a rooster", ("sprinter's start: crouched low, both hands on the ground, facing left", "full-speed sprint to the left, body leaning far forward, legs stretched wide", "sudden braking skid, body leaning back, one foot forward", "rage: neck stretched, arms bent like wings, crowing loudly at the sky"))),
+    ("minion-a", "ลูกน้อง", "ลูกน้อง แฟนบอลหงอนไก่", MAN, minion("A hot-headed fan who acts like a rooster: round belly, thin legs, puffed-out chest, red face, double chin that wobbles, a red rubber rooster comb hat, plain white football shirt, navy shorts, yellow socks, navy trainers with small golden spurs.", "jumping up with both knees bent to his chest, arms flapping like wings", "flying double kick to the left, both feet with spurs forward")),
+    ("minion-b", "ลูกน้อง", "ลูกน้อง คนเลี้ยงไก่", MAN, minion("A tall, wiry chicken farmer: sunburnt long face, stubble, straw in his mouth, wide straw hat, plain white football shirt under navy dungarees, brown rubber boots, a basket of eggs hanging on his left arm.", "arm pulled back, holding one white egg, ready to throw, eyes narrowed", "throwing the egg to the left, arm fully extended, hand open and empty"))])
+
+th = "a golden flying ship sailing on a sea of clouds, in sky blue, white and gold. Dreamy, very rich and a little ridiculous."
+li = "bright high-altitude sunlight, sky-blue shadows, warm shine on the gold."
+sh = "sky-blue shirts"
+team("city", "ซิตี้", "เรือทองลอยฟ้า", "#4fa3dc", [
+    ("1-harbour", "ฉาก", "ฉาก 1 ท่าเรือเหนือเมฆ", OUT, fresh(th, "a harbour in the sky. White marble buildings with golden domes stand on floating islands, joined by golden bridges. Sailing ships with pale-blue sails float among the clouds. Lamp posts are golden with crystal globes. Open chests of gold coins and golden ropes lie only against the wall. Clouds roll behind the railings. The floor is a flat pale grey stone quay.", li, sh)),
+    ("2-cabin", "ฉาก", "ฉาก 2 ห้องสมบัติในเรือ", IN, fresh(th, "a luxurious hall inside the golden ship. Curved white wooden walls with golden ribs, large round windows with clouds passing outside, a golden ship's wheel, maps with no writing, telescopes, chandeliers shaped like anchors. Glass cabinets overflow with shiny cups. Heaps of coins and jewel boxes lie against the wall. Pale-blue velvet curtains. The floor is flat pale wooden decking, dull.", li, sh)),
+    ("3-deck", "ฉาก", "ฉาก 3 สนามบนดาดฟ้าเรือ (สู้บอส)", PIT, fresh(th, "a football pitch on the deck of the giant flying ship. The stand is made of golden decks and balconies, filled with a crowd of rich sailors in sky-blue and white clothes and gold hats. In the middle above the stand rises the ship's huge main mast with enormous pale-blue sails and a golden ship's figurehead. Open sky and towering clouds are visible on both sides. The boards along the pitch are a white ship's rail with gold trim. The grass is mown green, flat.", li, sh)),
+    ("boss", "บอส", "บอส เออร์ลิ่ง ฮาลั่น", MAN, boss("A giant, joyful viking football striker: enormous and muscular, wide back, big round nose, tiny blue eyes, rosy cheeks, thick braided ginger beard, two long ginger braids under a golden helmet with small wings, gap between his front teeth. Plain sky-blue football shirt with white fur on the shoulders, white shorts, sky-blue socks, golden boots, wide leather belt.", "massive volley kick to the left, kicking leg fully extended", "taunt: sitting cross-legged on the ground, eyes closed, calm meditation pose", ("deep breath: chest swollen, head pulled back, cheeks full, fists at his sides", "gigantic shout to the left: body leaning forward, mouth wide open, arms thrown back", "flying header to the left, body horizontal, golden helmet leading", "rage: beating his chest with both fists, roaring at the sky"))),
+    ("minion-a", "ลูกน้อง", "ลูกน้อง ลูกเรือเศรษฐี", MAN, minion("A spoiled rich sailor: plump, tiny feet, double chin, monocle, small curled blond moustache, golden captain's hat, plain sky-blue football shirt under an open white jacket with gold buttons, white shorts, white knee socks, golden shoes, a fat purse on his belt.", "arm pulled back, a fistful of gold coins in his hand, smug smile", "throwing the coins to the left, arm fully extended, hand open and empty")),
+    ("minion-b", "ลูกน้อง", "ลูกน้อง กะลาสีถือไม้พาย", MAN, minion("A strong deck sailor: lean and muscular, tanned, square face, broken nose, small gold earring, sky-blue bandana, sleeveless sky-blue and white horizontally striped football shirt, rolled-up white trousers, bare feet.", "holding a long wooden oar back over his shoulder with both hands, ready to swing", "wide swing of the oar to the left, both arms extended, body twisted"))])
+
+th = "the secret control room of the video referee, the final stage of the game. A cold high-tech villain's lair with a comic, bureaucratic feel."
+li = "dark room lit by cold blue screens, with flashing red alarm lamps."
+team("var", "ห้อง VAR", "ฉากปิดเกม", "#20242c", [
+    ("1-room", "ฉาก", "ฉากห้อง VAR (สู้บอสตัวสุดท้าย)", IN, fresh(th, "the whole back wall is covered with a huge curved bank of video screens in different sizes. The screens show only simple pictures: a football pitch from above, coloured lines across the grass, a blurred boot, a ball, static noise. In the middle is one giant screen with a big glowing red rectangle shape on it. In front of the wall stands a long control desk with buttons, levers, coffee cups and rolls of paper. Thick cables run along the walls to two heavy steel doors. Giant whistles and stacks of plain red and yellow cards are displayed in glass tubes. The floor is flat dark grey metal plates, dull.", li, "black shirts and in club colours")),
+    ("boss", "บอส", "บอสใหญ่ มิสเตอร์ปรี๊ด", MAN, boss("The final boss, an evil, self-important football referee: tall and thin with a small pot belly, very long bony fingers, egg-shaped bald head with two tufts of black hair above the ears, huge silver whistle in his mouth, thick round glasses, pencil moustache, enormous eyebrows. Plain black referee shirt with a yellow collar and yellow cuffs, black shorts, black socks with a yellow line, shiny black boots, a headset on one ear, a belt full of plain red and yellow cards.", "slashing to the left with a plain red card held like a blade", "taunt: drawing a rectangle in the air with both index fingers", ("arm pulled back across his chest holding a fan of plain red cards, ready to throw", "throwing the cards to the left, arm fully extended, hand open and empty", "blowing his whistle with full force, cheeks swollen, face red, leaning to the left", "rage: glasses cracked, hair wild, holding a plain red card high in one hand and a yellow one in the other"))),
+    ("minion-a", "ลูกน้อง", "ลูกน้อง ผู้ช่วยกรรมการถือธง", MAN, minion("An over-serious assistant referee: short, skinny, very straight back, big ears, thin neck with a large Adam's apple, neat side parting, plain black referee shirt with yellow cuffs, black shorts pulled up very high, black socks, black boots, holding a small plain yellow and red checkered flag on a stick in his right hand in every upright pose.", "flag raised straight up above his head, standing to attention, mouth open shouting", "whipping the flag to the left like a sword, long lunge")),
+    ("minion-b", "ลูกน้อง", "ลูกน้อง ช่างคุมจอ", MAN, minion("A tired video-room technician: pale, round shoulders, dark rings under his eyes, messy brown hair, big headphones, plain grey polo shirt with yellow trim, black trousers, white trainers, a loop of black cable over his shoulder.", "swinging a long black cable with a plug above his head like a lasso", "cracking the cable like a whip to the left, arm extended"))])
+
+
+def main(out):
+    for t in T:
+        for i in t["items"]:
+            if i["id"] == "sunderland-minion-b":  # the one woman
+                i["text"] = i["text"].replace("on his back", "on her back")
+    os.makedirs(out, exist_ok=True)
+    n = 0
+    for t in T:
+        for i in t["items"]:
+            n += 1
+            i["n"] = n
+            with open(f"{out}/{n:02d}-{i['id']}.txt", "w") as f:
+                f.write(i["text"] + "\n")
+    with open(f"{out}/prompts.json", "w") as f:
+        json.dump(T, f, ensure_ascii=False, indent=1)
+    print(n, "prompts", {t["key"]: len(t["items"]) for t in T})
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
