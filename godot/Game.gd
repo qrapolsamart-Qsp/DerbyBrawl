@@ -152,7 +152,7 @@ const STAGES := [
 	{name = "บ้านสิงห์ลอนดอนตะวันตก", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "น้องหนาว",
 		waves = [[0, 560, "ggb"], [0, 1300, "gs"], [0, 2050, "sgsg"], [0, 2800, "gg"], [1, 560, "sgsg"], [1, 1300, "gb"], [1, 2050, "ggs"], [1, 2800, "sgb"], [2, 560, "gsgs"], [2, 1120, "Bbg"]]}]
 
-# stage select: where each ground sits on assets/map_england.png (tools/make_map.py prints these from the real
+# stage select: where each ground sits on assets/map_england.jpg (tools/make_map.py prints these from the real
 # coordinates; the two London grounds are inside the magnifier), where its name goes, its colour,
 # and which stage each direction leads to
 const MAP_PIN := [Vector2(285, 221), Vector2(251, 224), Vector2(546, 142), Vector2(502, 204)]
@@ -244,7 +244,8 @@ var bcutE = null
 var prop_hit := false  # the hit being dealt comes from a thrown prop
 var sayCd := 0
 var mapT := 0  # stage select: frames since this pin was picked
-var mapTex: Texture2D
+var map_spr: Sprite2D
+var mapClouds := []
 var voP: AudioStreamPlayer  # the one recorded line being spoken; never two at once
 var voE = null  # who is speaking
 var voEnd := 0  # the frame his line ends on
@@ -500,7 +501,16 @@ func _ready() -> void:
 	cut_spr.region_enabled = true
 	cut_spr.visible = false
 	add_child(cut_spr)
-	mapTex = load("res://assets/map_england.png")
+	# the map has twice the game's resolution: its own node, drawn behind everything, for smooth filtering
+	map_spr = Sprite2D.new()
+	map_spr.texture = load("res://assets/map_england.jpg")
+	map_spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	map_spr.centered = false
+	map_spr.scale = Vector2(.5, .5)
+	map_spr.show_behind_parent = true
+	map_spr.visible = false
+	add_child(map_spr)
+	mapClouds = [load("res://assets/map_cloud1.png"), load("res://assets/map_cloud2.png")]
 	FB = load("res://assets/fonts/Kanit-Bold.ttf")
 	FX = load("res://assets/fonts/Kanit-ExtraBold.ttf")
 	FM = load("res://assets/fonts/Kanit-Medium.ttf")
@@ -5057,7 +5067,11 @@ func drawMenu() -> void:
 
 # stage select: a map of England with a pin on each ground, and a card about the one picked
 func drawMap() -> void:
-	draw_texture(mapTex, Vector2.ZERO)
+	for i in 5:  # clouds drifting east, well clear of the pins' names
+		var ct: Texture2D = mapClouds[i % 2]
+		var cw := 60.0 + 12 * (i % 3)
+		var cx := fmod(G * (.10 + .03 * (i % 3)) + i * 217.0, W + 200) - 100
+		draw_texture_rect(ct, Rect2(cx, [22, 318, 440, 372, 500][i], cw, cw * ct.get_height() / ct.get_width()), false, cc(Color(1, 1, 1, .55)))
 	hgrad(560, W, 0, H, Color(.02, .05, .08, 0), Color(.02, .05, .08, .75))
 	stext("เลือกด่าน", 24, 40, 38, "#ffd23f", "left")
 	text("บทที่ 1 · บุกอังกฤษ", 26, 72, 16, "#e7f1ea", "left", 600)
@@ -5301,6 +5315,7 @@ func hidesFighter(o: Ent) -> bool:
 	return false
 
 func _draw() -> void:
+	map_spr.visible = mode == "stages"
 	var tt: Array = titleTex(int(SAVE.kit)) if title_spr else []
 	if title_spr:
 		title_spr.visible = mode == "title" and not setOpen and not tt.is_empty()

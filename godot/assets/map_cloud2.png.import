@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddtfqik7xadwp"
-path="res://.godot/imported/map_england.png-8de749b49d0b0cceba8259c7f3963c37.ctex"
+uid="uid://bpfu75nasxvx0"
+path="res://.godot/imported/map_cloud2.png-f327d70c2fd9b87dcc9476032d3af15a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/map_england.png"
-dest_files=["res://.godot/imported/map_england.png-8de749b49d0b0cceba8259c7f3963c37.ctex"]
+source_file="res://assets/map_cloud2.png"
+dest_files=["res://.godot/imported/map_cloud2.png-f327d70c2fd9b87dcc9476032d3af15a.ctex"]
 
 [params]
 
