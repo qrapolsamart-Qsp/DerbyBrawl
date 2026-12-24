@@ -4,7 +4,7 @@ usage: python3 -I tools/cut_voice_lines.py <recording.m4a> <godot/assets/sfx/vo>
 
 Needs ffmpeg and numpy. The times below are listed per recording and picked by the file's name; line numbers
 are those of the voice script (set.line). STYLE picks how each line is tuned; anything not listed is "cheeky",
-and the hero's answers (sets 8 and 10) are "hero".
+and the hero's answers (sets 8 and 10, cut from the game again: they came too long after the tease) are "hero".
 """
 import os
 import subprocess
