@@ -173,17 +173,17 @@ const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "�
 	m3 = ["ใจเย็นๆ!!", "คุมเกมไว้!!", "ฟรีคิกมาแน่!!"], b3 = ["เชื่อในกระบวนการ!!", "ไฟต์!!", "ใครทำทีมผมพัง!!"], b4 = ["หนาวจัง~", "ใจเย็นๆ", "ชิลๆ"]}
 
 const OBJ := {
-	cone = {name = "กรวยจราจร", hp = 1, carry = 1, dmg = 16, w = 16},
-	chair = {name = "เก้าอี้พลาสติก", hp = 1, carry = 1, dmg = 20, w = 20},
-	bin = {name = "ถังขยะ", hp = 2, carry = 1, dmg = 26, w = 22, drop = .1},
-	cooler = {name = "ตู้น้ำดื่ม", hp = 3, carry = 0, w = 36, drop = .35},
-	crate = {name = "ลังเครื่องดื่ม", hp = 2, carry = 0, w = 26, drop = .2},
-	board = {name = "ป้ายโฆษณาตั้งพื้น", hp = 2, carry = 0, w = 34, drop = 0.0},
-	tyre = {name = "ยางรถเก่า", hp = 2, carry = 1, dmg = 22, w = 26},
-	keg = {name = "ถังเบียร์", hp = 3, carry = 1, dmg = 30, w = 22},
+	cone = {name = "กรวยจราจร", hp = 1, carry = 1, dmg = 16, w = 20},
+	chair = {name = "เก้าอี้พลาสติก", hp = 1, carry = 1, dmg = 20, w = 26},
+	bin = {name = "ถังขยะ", hp = 2, carry = 1, dmg = 26, w = 28, drop = .1},
+	cooler = {name = "ตู้น้ำดื่ม", hp = 3, carry = 0, w = 46, drop = .35},
+	crate = {name = "ลังเครื่องดื่ม", hp = 2, carry = 0, w = 31, drop = .2},
+	board = {name = "ป้ายโฆษณาตั้งพื้น", hp = 2, carry = 0, w = 42, drop = 0.0},
+	tyre = {name = "ยางรถเก่า", hp = 2, carry = 1, dmg = 22, w = 24},
+	keg = {name = "ถังเบียร์", hp = 3, carry = 1, dmg = 30, w = 19},
 	ballbag = {name = "ถุงลูกบอล", hp = 1, carry = 1, dmg = 18, w = 28},
-	barrier = {name = "แผงกั้นถนน", hp = 2, carry = 1, dmg = 24, w = 34},
-	pipe = {name = "ท่อเหล็ก", hp = 1, carry = 1, weapon = 1, dmg = 20, w = 36},
+	barrier = {name = "แผงกั้นถนน", hp = 2, carry = 1, dmg = 24, w = 44},
+	pipe = {name = "ท่อเหล็ก", hp = 1, carry = 1, weapon = 1, dmg = 20, w = 42},
 	mon = {name = "จอ VAR", hp = 2, carry = 0, w = 44, drop = 1.0, drawn = 1},
 	tv = {name = "ทีวี", hp = 1, carry = 0, w = 60, drop = 0.0, drawn = 1}}
 const OBJC := {cone = ["#ff7a1a", "#ffffff"], chair = ["#d0182b", "#8e0f1c", "#777777"], bin = ["#2f6b3a", "#1f4a28", "#222222"],
@@ -3301,7 +3301,7 @@ func upProps() -> void:
 				for e in foes.duplicate():
 					if o.hs.has(e) or e.state == "dead":
 						continue
-					if absf(e.x - o.x) < 28 and absf(e.y - o.y) < 24 and o.z < 110:
+					if absf(e.x - o.x) < maxf(28, o.o.w) and absf(e.y - o.y) < 24 and o.z < 110:
 						prop_hit = true
 						var landed := hit(P, e, o.o.dmg * (1 + si * .05), true, sg1(o.vx) * 6)
 						prop_hit = false
@@ -4793,16 +4793,18 @@ func drawObj(o: Ent, x: float, y: float, held: bool) -> void:
 	if not held:
 		xf(Transform2D(0, Vector2(roundf(x), roundf(y))))
 		ell(0, o.z, o.o.w * .9, 5, Color(0, 0, 0, .3))
-	var rot := 0.0
-	if o.st == "fly" and o.thrown:
-		rot = o.x * .07 * (1 if o.vx > 0 else -1)
-	xf(Transform2D(rot, Vector2(roundf(x), roundf(y))))
+	xf(Transform2D(0, Vector2(roundf(x), roundf(y))))
 	if o.o.get("drawn", 0):
 		drawScreen(o, flash)
 		xr()
 		return
 	var tex: Texture2D = OIMG[o.ty]
-	draw_texture(tex, Vector2(-roundf(tex.get_width() / 2.0), -tex.get_height()), cc(Color(1.6, 1.6, 1.6) if flash else Color.WHITE))
+	var half := tex.get_size() / 2
+	if o.st == "fly" and o.thrown:  # tumbles about its middle
+		xf(Transform2D(absf(o.x) * .07 * sg1(o.vx), Vector2(roundf(x), roundf(y - half.y))))
+	else:
+		xf(Transform2D(0, Vector2(roundf(x), roundf(y - half.y))))
+	draw_texture(tex, -half.round(), cc(Color(1.6, 1.6, 1.6) if flash else Color.WHITE))
 	xr()
 
 # the VAR screen on its post, and the TV that just showed the result
