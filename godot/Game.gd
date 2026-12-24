@@ -152,6 +152,15 @@ const STAGES := [
 	{name = "บ้านสิงห์ลอนดอนตะวันตก", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "น้องหนาว",
 		waves = [[0, 560, "ggb"], [0, 1300, "gs"], [0, 2050, "sgsg"], [0, 2800, "gg"], [1, 560, "sgsg"], [1, 1300, "gb"], [1, 2050, "ggs"], [1, 2800, "sgb"], [2, 560, "gsgs"], [2, 1120, "Bbg"]]}]
 
+# stage select: where each ground sits on assets/map_england.png (tools/make_map.py prints these from the real
+# coordinates; the two London grounds are inside the magnifier), where its name goes, its colour,
+# and which stage each direction leads to
+const MAP_PIN := [Vector2(285, 221), Vector2(251, 224), Vector2(546, 142), Vector2(502, 204)]
+const MAP_NAME := [["แมนยู", "left", 24], ["ลิเวอร์พูล", "right", -24], ["อาร์เซน่อล", "top", 0], ["เชลซี", "center", 0]]
+const MAP_COL := ["#d8232f", "#a3121f", "#ef4a3a", "#2f62d8"]
+const MAP_GO := [{l = 1, r = 2, d = 3}, {r = 0, d = 3}, {l = 0, d = 3}, {l = 0, u = 2, r = 2}]
+const MAP_CARD := Rect2(640, 70, 290, 390)
+
 const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "มาเลย!!", "ง่ายไป!!"], m2 = ["ชู่ว~", "เงียบไปเลย!!", "ซ้ายเข้าใน!!"],
 	m3 = ["ใจเย็นๆ!!", "คุมเกมไว้!!", "ฟรีคิกมาแน่!!"], b3 = ["เชื่อในกระบวนการ!!", "ไฟต์!!", "ใครทำทีมผมพัง!!"], b4 = ["หนาวจัง~", "ใจเย็นๆ", "ชิลๆ"]}
 
@@ -234,6 +243,8 @@ var bcut := 0  # boss cut-in: the world waits while his big move is announced
 var bcutE = null
 var prop_hit := false  # the hit being dealt comes from a thrown prop
 var sayCd := 0
+var mapT := 0  # stage select: frames since this pin was picked
+var mapTex: Texture2D
 var voP: AudioStreamPlayer  # the one recorded line being spoken; never two at once
 var voE = null  # who is speaking
 var voEnd := 0  # the frame his line ends on
@@ -489,6 +500,7 @@ func _ready() -> void:
 	cut_spr.region_enabled = true
 	cut_spr.visible = false
 	add_child(cut_spr)
+	mapTex = load("res://assets/map_england.png")
 	FB = load("res://assets/fonts/Kanit-Bold.ttf")
 	FX = load("res://assets/fonts/Kanit-ExtraBold.ttf")
 	FM = load("res://assets/fonts/Kanit-Medium.ttf")
@@ -985,15 +997,21 @@ func pointer(x: float, y: float) -> void:
 		elif y > 205 and y < 295 and x > W - 70: kit_step(1)
 		return
 	if mode == "stages":
-		if y >= 130 and y <= 400:
-			var i := fl((x - (W / 2.0 - 430)) / 215.0)
-			if i >= 0 and i < CH_N:
-				if i == ss:
-					startGame()
-				else:
-					ss = i
-		elif y >= 470:
+		var at := Vector2(x, y)
+		if _back_rect_map().has_point(at):
 			mode = "title"
+		elif _go_rect_map().has_point(at):
+			startGame()
+		else:
+			var hit_i := -1
+			var bd := 30.0
+			for i in CH_N:  # the pin's head, a little above the ground itself
+				var d: float = at.distance_to(MAP_PIN[i] + Vector2(0, -24))
+				if d < bd:
+					bd = d
+					hit_i = i
+			if hit_i == ss: startGame()
+			elif hit_i >= 0: map_pick(hit_i)
 		return
 	if mode == "loss":
 		for i in (lossList().size() if lossStep == 0 else 5):
@@ -3430,11 +3448,23 @@ func stepTitle() -> void:
 	elif pressed.get("b"):  # points at "quit" rather than closing the game by accident
 		menuI = TITLE_M.size() - 1
 
+func _go_rect_map() -> Rect2:
+	return Rect2(MAP_CARD.position.x + 16, MAP_CARD.end.y - 58, MAP_CARD.size.x - 32, 44)
+
+func _back_rect_map() -> Rect2:
+	return Rect2(MAP_CARD.get_center().x - 60, 474, 120, 34)
+
+func map_pick(i: int) -> void:
+	ss = i
+	mapT = 0
+	snd(520, .04, "triangle", .03)
+
 func stepStages() -> void:
-	if pressed.get("l") or pressed.get("u"):
-		ss = (ss + CH_N - 1) % CH_N
-	if pressed.get("r") or pressed.get("d"):
-		ss = (ss + 1) % CH_N
+	mapT += 1
+	for k in ["l", "r", "u", "d"]:
+		if pressed.get(k) and MAP_GO[ss].has(k):
+			map_pick(MAP_GO[ss][k])
+			break
 	if pressed.get("e") or pressed.get("a"):
 		startGame()
 	elif pressed.get("p") or pressed.get("k"):
@@ -4972,9 +5002,11 @@ func _swatch_rect(i: int) -> Rect2:
 
 func drawMenu() -> void:
 	var bx := fmod(G * .7, 1600.0)
-	drawStageBG(ss if mode == "stages" else 0, 300.0 if mode == "stages" else bx)
-	if mode != "stages" or ss == 0:
-		drawRain()
+	if mode == "stages":
+		drawMap()
+		return
+	drawStageBG(0, bx)
+	drawRain()
 	var c0 := Color(4 / 255.0, 16 / 255.0, 11 / 255.0, .92)
 	hgrad(0, W * .6, 0, H, c0, Color(c0, .55))
 	hgrad(W * .6, W, 0, H, Color(c0, .55), Color(c0, .15))
@@ -5020,31 +5052,78 @@ func drawMenu() -> void:
 			drawSprite(fr[i], [575, 705, 885][i], 470, 1, 1.5 if i == 1 else 1.35)
 		text("◀", 500, 250, 40, "#ffd23f")
 		text("▶", W - 40, 250, 40, "#ffd23f")
-	elif mode == "stages":
-		stext("เลือกด่าน · บทที่ 1", W / 2.0, 70, 40, "#ffd23f")
-		var NL := [["โรงละคร", "แห่งความฝัน"], ["ถิ่นเดอะค็อป", ""], ["ป้อมปืนใหญ่", "ลอนดอนเหนือ"], ["บ้านสิงห์", "ลอนดอนตะวันตก"]]
-		for i in CH_N:
-			var S: Dictionary = STAGES[i]
-			var x := W / 2.0 - 430 + i * 215
-			var on := i == ss
-			var done: bool = SAVE.cleared[i] == 1
-			rr(x, 130, 200, 270, 16, Color(1, 210 / 255.0, 63 / 255.0, .95) if on else Color(0, 0, 0, .62))
-			var ink := "#1b1b1b" if on else "#ffffff"
-			var mut := "#3a2c00" if on else "#bcd6c8"
-			text("ด่าน %d" % (i + 1), x + 100, 164, 26, ink)
-			text(S.hint, x + 100, 198, 15, mut, "center", 500)
-			text(NL[i][0], x + 100, 244, 18, ink)
-			if NL[i][1] != "":
-				text(NL[i][1], x + 100, 268, 18, ink)
-			text("บอส", x + 100, 316, 13, mut, "center", 500)
-			text(S.boss, x + 100, 338, 15, ink)
-			if done:
-				text("✓ ผ่านแล้ว", x + 100, 376, 15, "#0b5a2a" if on else "#7fffa0")
-		text("← → เลือก · %s เริ่ม · %s หรือคลิกด้านล่างเพื่อกลับ" % [okN(), backN()], W / 2.0, 450, 15, "#e7f1ea", "center", 500)
-		rr(W / 2.0 - 80, 476, 160, 40, 12, Color(0, 0, 0, .55))
-		text("กลับ", W / 2.0, 496, 18, "#ffffff")
 	else:
 		drawHelp()
+
+# stage select: a map of England with a pin on each ground, and a card about the one picked
+func drawMap() -> void:
+	draw_texture(mapTex, Vector2.ZERO)
+	hgrad(560, W, 0, H, Color(.02, .05, .08, 0), Color(.02, .05, .08, .75))
+	stext("เลือกด่าน", 24, 40, 38, "#ffd23f", "left")
+	text("บทที่ 1 · บุกอังกฤษ", 26, 72, 16, "#e7f1ea", "left", 600)
+	stext("ลอนดอน", 526, 284, 16, "#ffd23f")
+	# the tour, dotted from ground to ground; marching towards the picked stage
+	for i in CH_N - 1:
+		var a: Vector2 = MAP_PIN[i]
+		var b: Vector2 = MAP_PIN[i + 1]
+		var n := maxi(2, int(a.distance_to(b) / 13.0))
+		for j in range(1, n):
+			var q := a.lerp(b, (j + fmod(G * .02, 1.0)) / n) + Vector2(0, -sin(PI * j / n) * minf(26, a.distance_to(b) * .12))
+			ell(q.x, q.y, 2.4, 2.4, Color(1, .95, .7, .9 if SAVE.cleared[i] == 1 else .4))
+	for i in CH_N:
+		if i != ss: drawPin(i)
+	drawPin(ss)  # the picked one on top
+	var S: Dictionary = STAGES[ss]
+	var c := MAP_CARD
+	var x := c.position.x
+	var y := c.position.y
+	var mx := c.get_center().x
+	rr(x, y, c.size.x, c.size.y, 16, Color(.03, .05, .07, .94))
+	# the ground itself, with its boss in front
+	var room: Texture2D = ZT[ss][0]
+	draw_texture_rect_region(room, Rect2(x + 10, y + 10, c.size.x - 20, 164), Rect2(300, 130, 540, 540.0 * 164 / (c.size.x - 20)))
+	rect(x + 10, y + 10, c.size.x - 20, 164, Color(0, 0, 0, .28))
+	var pose := "taunt" if mapT < 40 else "stance"
+	var key := "b%d" % (ss + 1)
+	var tex: Texture2D = B1[pose] if ss == 0 else FS[key][pose]
+	var M: Dictionary = META.boss1 if ss == 0 else META.foes[key]
+	ell(mx, y + 168, 34, 6, Color(0, 0, 0, .5))
+	draw_texture(tex, Vector2(roundf(mx - M.anchor[pose]), roundf(y + 169 - M.base[pose])))
+	rrs(x, y, c.size.x, c.size.y, 16, Color(MAP_COL[ss]).lightened(.15), 3)
+	text("ด่าน %d · %s" % [ss + 1, S.hint], mx, y + 198, 15, "#bcd6c8", "center", 600)
+	text(S.name, mx, y + 226, 23, "#ffffff")
+	text("บอส " + S.boss, mx, y + 258, 17, "#ffd23f")
+	text(("มินิบอส " + S.mini) if S.has("mini") else "เมือง" + S.city if ss == 0 else S.city, mx, y + 284, 14, "#bcd6c8", "center", 500)
+	if SAVE.cleared[ss] == 1: text("✓ ผ่านแล้ว", mx, y + 311, 16, "#7fffa0")
+	var g := _go_rect_map()
+	rr(g.position.x, g.position.y, g.size.x, g.size.y, 12, Color(1, 210 / 255.0, 63 / 255.0, .92 + .08 * sin(G * .1)))
+	text("บุกเลย! (%s)" % okN(), g.get_center().x, g.get_center().y, 20, "#1b1b1b")
+	drawBtn(_back_rect_map(), "กลับ")
+	text("ลูกศรเลือก · %s เริ่ม · %s กลับ · คลิกหมุดก็ได้" % [okN(), backN()], MAP_CARD.get_center().x, 524, 13, "#e7f1ea", "center", 500)
+
+func drawPin(i: int) -> void:
+	var on := i == ss
+	var p: Vector2 = MAP_PIN[i]
+	var col := Color(MAP_COL[i])
+	var z := 1.3 if on else 1.0
+	var up := (absf(sin(mapT * .09)) * 7.0 if on else 0.0)
+	if on:
+		var q := fmod(mapT * .02, 1.0)
+		draw_arc(p, 6 + 20 * q, 0, TAU, 32, cc(Color(1, .82, .25, 1 - q)), 2.5)
+	ell(p.x, p.y, 8 * z, 3.2 * z, Color(0, 0, 0, .5))
+	var h := p + Vector2(0, -25 * z - up)
+	for e in [[2.5, Color("#ffd23f") if on else Color("#101418")], [0.0, col]]:
+		var o: float = e[0]
+		draw_colored_polygon(PackedVector2Array([h + Vector2(-10 * z - o, 6 * z), h + Vector2(10 * z + o, 6 * z), p + Vector2(0, -up + o)]), cc(e[1]))
+		draw_circle(h, 14 * z + o, cc(e[1]))
+	draw_circle(h, 10 * z, cc(Color(1, 1, 1, .95)))
+	text(str(i + 1), h.x, h.y, roundf(15 * z), "#1b1b1b")
+	if SAVE.cleared[i] == 1:
+		draw_circle(h + Vector2(12, -11) * z, 7.5, cc(Color("#1f9a4a")))
+		text("✓", h.x + 12 * z, h.y - 11 * z, 11, "#ffffff")
+	var nm: Array = MAP_NAME[i]
+	var ny: float = {center = p.y + 15, top = h.y - 24 * z}.get(nm[1], h.y)
+	stext(nm[0], p.x + nm[2] * z, ny, 17 if on else 15, "#ffd23f" if on else "#ffffff", nm[1] if nm[1] != "top" else "center")
 
 # the controls, named after whatever is being played with
 func helpRows() -> Array:
