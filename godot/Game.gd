@@ -8,8 +8,6 @@ const H := 540
 const TOP := 390
 const BOT := 526
 const ZB := 170
-const CH_END := 3
-const CH_N := 4
 const SAVE_PATH := "user://derbybrawl.cfg"
 
 class Ent:
@@ -152,13 +150,24 @@ const STAGES := [
 	{name = "บ้านสิงห์ลอนดอนตะวันตก", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "น้องหนาว",
 		waves = [[0, 560, "ggb"], [0, 1300, "gs"], [0, 2050, "sgsg"], [0, 2800, "gg"], [1, 560, "sgsg"], [1, 1300, "gb"], [1, 2050, "ggs"], [1, 2800, "sgb"], [2, 560, "gsgs"], [2, 1120, "Bbg"]]}]
 
-# stage select: where each ground sits on assets/map_england.jpg (tools/make_map.py prints these from the real
-# coordinates; the two London grounds are inside the magnifier), where its name goes, its colour,
-# and which stage each direction leads to
-const MAP_PIN := [Vector2(285, 221), Vector2(251, 224), Vector2(546, 142), Vector2(502, 204)]
-const MAP_NAME := [["แมนยู", "left", 24], ["ลิเวอร์พูล", "right", -24], ["อาร์เซน่อล", "top", 0], ["เชลซี", "center", 0]]
-const MAP_COL := ["#d8232f", "#a3121f", "#ef4a3a", "#2f62d8"]
-const MAP_GO := [{l = 1, r = 2, d = 3}, {r = 0, d = 3}, {l = 0, d = 3}, {l = 0, u = 2, r = 2}]
+# Which teams make up each chapter, in playing order. A team keeps its number (its place in STAGES and TEAMS)
+# whatever chapter it is in, so moving one is only a change here. Numbers without a STAGES entry are still to come.
+const CHAPTERS := [[0, 1, 2, 3], [6, 4, 7], [5, 8, 9]]
+
+# Stage select. at: the ground on assets/map_england.jpg (tools/make_map.py prints these from the real coordinates;
+# the London grounds are inside the magnifier). head: where the pin's head stands from there (neighbours lean apart).
+# nm: which side of the head the name goes.
+const TEAMS := [
+	{t = "แมนยู", col = "#d8232f", at = Vector2(285, 221), head = Vector2(-9, -34), nm = "top"},
+	{t = "ลิเวอร์พูล", col = "#a3121f", at = Vector2(251, 222), head = Vector2(-13, -24), nm = "left"},
+	{t = "อาร์เซน่อล", col = "#ef4a3a", at = Vector2(541, 146), head = Vector2(-8, -25), nm = "left"},
+	{t = "เชลซี", col = "#2f62d8", at = Vector2(502, 204), head = Vector2(0, -25), nm = "left"},
+	{t = "นิวคาสเซิล", col = "#3a3f46", at = Vector2(319, 94), head = Vector2(-12, -24), nm = "left", name = "รังสาลิกา"},
+	{t = "วิลล่า", col = "#7b1f3f", at = Vector2(306, 301), head = Vector2(0, -25), nm = "right", name = "คฤหาสน์วิลล่า"},
+	{t = "เอฟเวอร์ตัน", col = "#1f4fb0", at = Vector2(249, 226), head = Vector2(-20, 14), nm = "left", name = "ท่าเรือลูกอมสีน้ำเงิน"},
+	{t = "ซันเดอร์แลนด์", col = "#e0453a", at = Vector2(331, 99), head = Vector2(20, -14), nm = "right", name = "ถ้ำแมวดำ"},
+	{t = "สเปอร์ส", col = "#1c2a55", at = Vector2(564, 112), head = Vector2(5, -20), nm = "top", name = "รังไก่เดือยทอง"},
+	{t = "ซิตี้", col = "#4fa3dc", at = Vector2(290, 219), head = Vector2(24, -20), nm = "right", name = "ฟ้าแมนเชสเตอร์ตะวันออก"}]
 const MAP_CARD := Rect2(640, 70, 290, 390)
 
 const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "มาเลย!!", "ง่ายไป!!"], m2 = ["ชู่ว~", "เงียบไปเลย!!", "ซ้ายเข้าใน!!"],
@@ -586,7 +595,7 @@ func load_game() -> void:
 		SAVE.rumble = bool(cf.get_value("save", "rumble", true))
 		SAVE.full = bool(cf.get_value("save", "full", false))
 		SAVE.calm = bool(cf.get_value("save", "calm", false))
-		SAVE.last = clampi(int(cf.get_value("save", "last", 0)), 0, CH_N - 1)
+		SAVE.last = clampi(int(cf.get_value("save", "last", 0)), 0, STAGES.size() - 1)
 		SAVE.tips = cf.get_value("save", "tips", {})
 		SAVE.mute = bool(cf.get_value("save", "mute", false))
 		muted = SAVE.mute
@@ -1011,16 +1020,16 @@ func pointer(x: float, y: float) -> void:
 		if _back_rect_map().has_point(at):
 			mode = "title"
 		elif _go_rect_map().has_point(at):
-			startGame()
+			map_go()
 		else:
 			var hit_i := -1
 			var bd := 30.0
-			for i in CH_N:  # the pin's head, a little above the ground itself
-				var d: float = at.distance_to(MAP_PIN[i] + Vector2(0, -24))
+			for i in TEAMS.size():
+				var d: float = at.distance_to(TEAMS[i].at + TEAMS[i].head)
 				if d < bd:
 					bd = d
 					hit_i = i
-			if hit_i == ss: startGame()
+			if hit_i == ss: map_go()
 			elif hit_i >= 0: map_pick(hit_i)
 		return
 	if mode == "loss":
@@ -2992,9 +3001,9 @@ func stepStage() -> void:
 			roar(.9)
 			SAVE.cleared[si] = 1
 			SAVE.best = maxi(int(SAVE.best), score)
-			if not vent: SAVE.last = si + 1 if si < CH_END else 0
+			if not vent: SAVE.last = maxi(0, next_team(si))
 			save_game()
-			mode = "chapter" if si >= CH_END and not vent else "clear"
+			mode = "chapter" if next_team(si) < 0 and not vent else "clear"
 			ventI = 0
 			if vent:
 				goalF = lossN + 1
@@ -3353,7 +3362,8 @@ func menuAct(i: int) -> void:
 		openCust()
 	elif i == 2:
 		mode = "stages"
-		ss = mini(ss, CH_N - 1)
+		ss = clampi(ss, 0, TEAMS.size() - 1)
+		mapT = 0
 	elif i == 3:
 		mode = "help"
 	elif i == 4:
@@ -3464,6 +3474,50 @@ func _go_rect_map() -> Rect2:
 func _back_rect_map() -> Rect2:
 	return Rect2(MAP_CARD.get_center().x - 60, 474, 120, 34)
 
+# the stage number the player sees: its place in the running order
+func stage_no(i: int) -> int:
+	var n := 0
+	for c in CHAPTERS:
+		if c.has(i): return n + c.find(i) + 1
+		n += c.size()
+	return 0
+
+func chapter_of(i: int) -> int:
+	for c in CHAPTERS.size():
+		if CHAPTERS[c].has(i): return c
+	return 0
+
+# the next team in the same chapter that can be played, or -1 at the chapter's end
+func next_team(i: int) -> int:
+	var c: Array = CHAPTERS[chapter_of(i)]
+	for j in range(c.find(i) + 1, c.size()):
+		if c[j] < STAGES.size(): return c[j]
+	return -1
+
+# the nearest pin in the direction pressed: far to the side counts against it
+func map_next(k: String) -> int:
+	var dir: Vector2 = {l = Vector2.LEFT, r = Vector2.RIGHT, u = Vector2.UP, d = Vector2.DOWN}[k]
+	var from: Vector2 = TEAMS[ss].at + TEAMS[ss].head
+	var best := -1
+	var bd := INF
+	for i in TEAMS.size():
+		var v: Vector2 = TEAMS[i].at + TEAMS[i].head - from
+		var ahead := v.dot(dir)
+		if i == ss or ahead < 6: continue
+		var side := absf(v.dot(dir.orthogonal()))
+		if side > ahead * 2.2: continue
+		var d := ahead + side * 1.8
+		if d < bd:
+			bd = d
+			best = i
+	return best
+
+func map_go() -> void:
+	if ss < STAGES.size():
+		startGame()
+	else:
+		snd(160, .12, "square", .04)
+
 func map_pick(i: int) -> void:
 	ss = i
 	mapT = 0
@@ -3472,11 +3526,12 @@ func map_pick(i: int) -> void:
 func stepStages() -> void:
 	mapT += 1
 	for k in ["l", "r", "u", "d"]:
-		if pressed.get(k) and MAP_GO[ss].has(k):
-			map_pick(MAP_GO[ss][k])
+		if pressed.get(k):
+			var to := map_next(k)
+			if to >= 0: map_pick(to)
 			break
 	if pressed.get("e") or pressed.get("a"):
-		startGame()
+		map_go()
 	elif pressed.get("p") or pressed.get("k"):
 		mode = "title"
 
@@ -3506,7 +3561,7 @@ func lossGo() -> void:
 	if lossStep == 0:
 		lossStep = 1
 		return
-	ss = lossI if lossI < 4 else (randi() % CH_N if lossI == 4 else int(OWN_STAGE.get(int(SAVE.kit), 0)))
+	ss = lossI if lossI < 4 else (randi() % STAGES.size() if lossI == 4 else int(OWN_STAGE.get(int(SAVE.kit), 0)))
 	startGame(true)
 
 func _loss_rect(i: int) -> Rect2:
@@ -3761,10 +3816,10 @@ func step() -> void:
 					else:
 						P.hp = P.mx_hp
 						meter = 100
-						startStage((si + 1) % CH_N)
+						startStage((si + 1) % STAGES.size())
 			elif mode == "clear" and ((autotest and mt > 480) or (ok and mt > 40)):
 				P.hp = minf(P.mx_hp, P.hp + 40)
-				startStage(si + 1)
+				startStage(next_team(si))
 			elif mode == "over" and ok and mt > 40 and revLeft() <= 0:
 				restartStage()
 			elif mode == "over" and ok and mt > 40:
@@ -4982,7 +5037,7 @@ func drawHUD() -> void:
 	var fy := 36 if full else 0
 	rr(W - 232, 12, 220, 42, 12, Color(0, 0, 0, .6))
 	text("แต้ม " + fmt(score), W - 122, 33, 20, "#ffd23f")
-	text("ด่าน %d/4 · %s" % [si + 1, S.name], W / 2.0, 24, 15, "#ffffff")
+	text("ด่าน %d · %s" % [stage_no(si), S.name], W / 2.0, 24, 15, "#ffffff")
 	if lastFoe != null and lastT > 0 and not is_boss(lastFoe):
 		text(lastFoe.nm, 22, 100 + fy, 13, "#ffffff", "left", 500)
 		bar(22, 108 + fy, 160, 8, lastFoe.hp / lastFoe.mx_hp, "#ff5468")
@@ -5023,7 +5078,7 @@ func drawMenu() -> void:
 	if mode == "title":
 		stext("ดาร์บี้บรอว์ล", 70, 78, 62, "#ffd23f", "left")
 		text("บทที่ 1 · บุกถิ่นศัตรู 4 สนาม", 74, 128, 20, "#e7f1ea", "left", 600)
-		var subs := ["วันนี้แพ้ใครมา?", ("ต่อด่าน %d " if int(SAVE.last) > 0 else "ด่าน %d ") % (int(SAVE.last) + 1) + STAGES[int(SAVE.last)].name, SAVE.name + " · " + KITS[int(SAVE.kit)].n, "บทที่ 1 มี 4 ด่าน", "ปุ่มและท่าต่างๆ", "ปิดเสียงอยู่" if muted else "เสียง จอ และจอย", ""]
+		var subs := ["วันนี้แพ้ใครมา?", ("ต่อด่าน %d " if int(SAVE.last) > 0 else "ด่าน %d ") % stage_no(int(SAVE.last)) + STAGES[int(SAVE.last)].name, SAVE.name + " · " + KITS[int(SAVE.kit)].n, "แผนที่อังกฤษ เล่นได้แล้ว %d ด่าน" % STAGES.size(), "ปุ่มและท่าต่างๆ", "ปิดเสียงอยู่" if muted else "เสียง จอ และจอย", ""]
 		for i in TITLE_M.size():
 			menuItem(TITLE_M[i], 70, 160 + i * 46, 400, i == menuI, subs[i], 42)
 		if int(SAVE.best) > 0:
@@ -5074,19 +5129,24 @@ func drawMap() -> void:
 		draw_texture_rect(ct, Rect2(cx, [22, 318, 440, 372, 500][i], cw, cw * ct.get_height() / ct.get_width()), false, cc(Color(1, 1, 1, .55)))
 	hgrad(560, W, 0, H, Color(.02, .05, .08, 0), Color(.02, .05, .08, .75))
 	stext("เลือกด่าน", 24, 40, 38, "#ffd23f", "left")
-	text("บทที่ 1 · บุกอังกฤษ", 26, 72, 16, "#e7f1ea", "left", 600)
+	var ch: Array = CHAPTERS[chapter_of(ss)]
+	text("บทที่ %d · %d ทีม" % [chapter_of(ss) + 1, ch.size()], 26, 72, 16, "#e7f1ea", "left", 600)
 	stext("ลอนดอน", 526, 284, 16, "#ffd23f")
-	# the tour, dotted from ground to ground; marching towards the picked stage
-	for i in CH_N - 1:
-		var a: Vector2 = MAP_PIN[i]
-		var b: Vector2 = MAP_PIN[i + 1]
+	# this chapter's tour, dotted from ground to ground in playing order
+	for i in ch.size() - 1:
+		var a: Vector2 = TEAMS[ch[i]].at
+		var b: Vector2 = TEAMS[ch[i + 1]].at
 		var n := maxi(2, int(a.distance_to(b) / 13.0))
 		for j in range(1, n):
 			var q := a.lerp(b, (j + fmod(G * .02, 1.0)) / n) + Vector2(0, -sin(PI * j / n) * minf(26, a.distance_to(b) * .12))
-			ell(q.x, q.y, 2.4, 2.4, Color(1, .95, .7, .9 if SAVE.cleared[i] == 1 else .4))
-	for i in CH_N:
-		if i != ss: drawPin(i)
-	drawPin(ss)  # the picked one on top
+			ell(q.x, q.y, 2.4, 2.4, Color(1, .95, .7, .9 if ch[i] < STAGES.size() and SAVE.cleared[ch[i]] == 1 else .4))
+	for pass_i in 2:  # the other chapters' pins underneath
+		for i in TEAMS.size():
+			if i != ss and ch.has(i) == (pass_i == 1): drawPin(i, pass_i == 1)
+	drawPin(ss, true)  # the picked one on top
+	if ss >= STAGES.size():
+		drawSoon()
+		return
 	var S: Dictionary = STAGES[ss]
 	var c := MAP_CARD
 	var x := c.position.x
@@ -5103,8 +5163,8 @@ func drawMap() -> void:
 	var M: Dictionary = META.boss1 if ss == 0 else META.foes[key]
 	ell(mx, y + 168, 34, 6, Color(0, 0, 0, .5))
 	draw_texture(tex, Vector2(roundf(mx - M.anchor[pose]), roundf(y + 169 - M.base[pose])))
-	rrs(x, y, c.size.x, c.size.y, 16, Color(MAP_COL[ss]).lightened(.15), 3)
-	text("ด่าน %d · %s" % [ss + 1, S.hint], mx, y + 198, 15, "#bcd6c8", "center", 600)
+	rrs(x, y, c.size.x, c.size.y, 16, Color(TEAMS[ss].col).lightened(.15), 3)
+	text("ด่าน %d · %s" % [stage_no(ss), S.hint], mx, y + 198, 15, "#bcd6c8", "center", 600)
 	text(S.name, mx, y + 226, 23, "#ffffff")
 	text("บอส " + S.boss, mx, y + 258, 17, "#ffd23f")
 	text(("มินิบอส " + S.mini) if S.has("mini") else "เมือง" + S.city if ss == 0 else S.city, mx, y + 284, 14, "#bcd6c8", "center", 500)
@@ -5112,32 +5172,58 @@ func drawMap() -> void:
 	var g := _go_rect_map()
 	rr(g.position.x, g.position.y, g.size.x, g.size.y, 12, Color(1, 210 / 255.0, 63 / 255.0, .92 + .08 * sin(G * .1)))
 	text("บุกเลย! (%s)" % okN(), g.get_center().x, g.get_center().y, 20, "#1b1b1b")
+	drawMapFoot()
+
+func drawMapFoot() -> void:
 	drawBtn(_back_rect_map(), "กลับ")
 	text("ลูกศรเลือก · %s เริ่ม · %s กลับ · คลิกหมุดก็ได้" % [okN(), backN()], MAP_CARD.get_center().x, 524, 13, "#e7f1ea", "center", 500)
 
-func drawPin(i: int) -> void:
+# the card of a ground that is not in the game yet
+func drawSoon() -> void:
+	var c := MAP_CARD
+	var x := c.position.x
+	var y := c.position.y
+	var mx := c.get_center().x
+	var tm: Dictionary = TEAMS[ss]
+	rr(x, y, c.size.x, c.size.y, 16, Color(.03, .05, .07, .94))
+	rr(x + 10, y + 10, c.size.x - 20, 164, 8, Color(tm.col).darkened(.45))
+	stext("?", mx, y + 92, 110, Color(1, 1, 1, .85))
+	rrs(x, y, c.size.x, c.size.y, 16, Color(tm.col).lightened(.25), 3)
+	text("ด่าน %d · สนาม%s" % [stage_no(ss), tm.t], mx, y + 198, 15, "#bcd6c8", "center", 600)
+	text(tm.name, mx, y + 226, 23, "#ffffff")
+	text("บอส ???", mx, y + 258, 17, "#ffd23f")
+	var g := _go_rect_map()
+	rr(g.position.x, g.position.y, g.size.x, g.size.y, 12, Color(.2, .24, .27, .95))
+	text("เร็วๆ นี้", g.get_center().x, g.get_center().y, 20, "#9fb0aa")
+	drawMapFoot()
+
+func drawPin(i: int, near := true) -> void:
 	var on := i == ss
-	var p: Vector2 = MAP_PIN[i]
-	var col := Color(MAP_COL[i])
-	var z := 1.3 if on else 1.0
-	var up := (absf(sin(mapT * .09)) * 7.0 if on else 0.0)
+	var tm: Dictionary = TEAMS[i]
+	var ready: bool = i < STAGES.size()
+	var p: Vector2 = tm.at
+	var col := Color(tm.col) if ready or on else Color(tm.col).lerp(Color("#59636a"), .55)
+	var z := 1.25 if on else (1.0 if near else .82)
+	var up := (absf(sin(mapT * .09)) * 6.0 if on else 0.0)
 	if on:
 		var q := fmod(mapT * .02, 1.0)
 		draw_arc(p, 6 + 20 * q, 0, TAU, 32, cc(Color(1, .82, .25, 1 - q)), 2.5)
-	ell(p.x, p.y, 8 * z, 3.2 * z, Color(0, 0, 0, .5))
-	var h := p + Vector2(0, -25 * z - up)
+	ell(p.x, p.y, 6 * z, 2.6 * z, Color(0, 0, 0, .5))
+	var h: Vector2 = p + tm.head * (1.15 if on else 1.0) + Vector2(0, -up)
+	var tip := p + Vector2(0, -up)
+	var sd := (tip - h).normalized().orthogonal()
 	for e in [[2.5, Color("#ffd23f") if on else Color("#101418")], [0.0, col]]:
 		var o: float = e[0]
-		draw_colored_polygon(PackedVector2Array([h + Vector2(-10 * z - o, 6 * z), h + Vector2(10 * z + o, 6 * z), p + Vector2(0, -up + o)]), cc(e[1]))
-		draw_circle(h, 14 * z + o, cc(e[1]))
-	draw_circle(h, 10 * z, cc(Color(1, 1, 1, .95)))
-	text(str(i + 1), h.x, h.y, roundf(15 * z), "#1b1b1b")
-	if SAVE.cleared[i] == 1:
-		draw_circle(h + Vector2(12, -11) * z, 7.5, cc(Color("#1f9a4a")))
-		text("✓", h.x + 12 * z, h.y - 11 * z, 11, "#ffffff")
-	var nm: Array = MAP_NAME[i]
-	var ny: float = {center = p.y + 15, top = h.y - 24 * z}.get(nm[1], h.y)
-	stext(nm[0], p.x + nm[2] * z, ny, 17 if on else 15, "#ffd23f" if on else "#ffffff", nm[1] if nm[1] != "top" else "center")
+		draw_colored_polygon(PackedVector2Array([h - sd * (9 * z + o), h + sd * (9 * z + o), tip]), cc(e[1]))
+		draw_circle(h, 13 * z + o, cc(e[1]))
+	draw_circle(h, 9.5 * z, cc(Color(1, 1, 1, .95) if ready else Color(.78, .81, .83, .95)))
+	text(str(stage_no(i)), h.x, h.y, roundf(14 * z), "#1b1b1b" if ready else "#4a5358")
+	if ready and SAVE.cleared[i] == 1:
+		draw_circle(h + Vector2(11, -10) * z, 7, cc(Color("#1f9a4a")))
+		text("✓", h.x + 11 * z, h.y - 10 * z, 11, "#ffffff")
+	var o := 18.0 * z
+	var at: Vector2 = h + {left = Vector2(-o, 0), right = Vector2(o, 0), top = Vector2(0, -o - 5)}[tm.nm]
+	stext(tm.t, at.x, at.y, 17 if on else 14, "#ffd23f" if on else ("#ffffff" if ready else "#c3ccd0"), {left = "right", right = "left", top = "center"}[tm.nm])
 
 # the controls, named after whatever is being played with
 func helpRows() -> Array:
@@ -5418,7 +5504,7 @@ func _draw() -> void:
 	if banner > 0:
 		ga = minf(1, minf(banner / 20.0, (170 - banner) / 12.0))
 		rect(0, H / 2.0 - 78, W, 150, Color(0, 0, 0, .55))
-		stext("ด่าน %d" % (si + 1), W / 2.0, H / 2.0 - 40, 34, "#ffd23f")
+		stext("ด่าน %d" % stage_no(si), W / 2.0, H / 2.0 - 40, 34, "#ffd23f")
 		stext(S.name, W / 2.0, H / 2.0 + 6, 46, "#ffffff")
 		text("อัดอั้นมา 90 นาที กด %s ระเบิดเลย!!" % kb_name("s") if vent else S.hint + " · บอส " + S.boss, W / 2.0, H / 2.0 + 50, 18, "#e7f1ea", "center", 500)
 		ga = 1
