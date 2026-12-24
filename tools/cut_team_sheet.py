@@ -1,0 +1,71 @@
+"""Cut a new team's sheet (4 columns x 3 rows, white background, facing left) into foe frames.
+
+usage: python3 -I tools/cut_team_sheet.py <godot/assets> <art dir>
+SHEETS: frame names in reading order with the pose's own middle (px on the sheet: between the feet, or the torso
+when a foot is off the ground; None = middle of the picture) and how far off the ground it is drawn.
+Every pose of a sheet has the same scale: the stance becomes HEIGHT px tall.
+"""
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+from cut_kit_sheets import bg_mask, despeckle
+
+SHEETS = {
+    "g7": (122, [("stance", 148), ("walk1", 435), ("walk2", 725), ("atk", 1025), ("hurt", 145), ("dive", None, 18), ("getup", 725), ("lie", None),
+                 ("prep", 140), ("smash", 490)]),
+    "g7b": (128, [("stance", 150), ("walk1", 432), ("walk2", 717), ("atk", 1025), ("hurt", 145), ("dive", None, 18), ("getup", 725), ("lie", None),
+                  ("prep", 155), ("slide", None)]),
+    "g5": (124, [("stance", 150), ("walk1", 435), ("walk2", 722), ("atk", 1030), ("hurt", 145), ("dive", None, 18), ("getup", 725), ("lie", None),
+                 ("prep", 148), ("smash", 480)]),
+    "g5b": (126, [("stance", 148), ("walk1", 435), ("walk2", 720), ("atk", 1030), ("hurt", 145), ("dive", None, 18), ("getup", 725), ("lie", None),
+                  ("prep", 140), ("charge", 435)]),
+    "b5": (158, [("stance", 148), ("walk", 435), ("walk2", 715), ("atk", 1025), ("taunt", 145), ("hurt", 425), ("dive", None, 14), ("lie", None),
+                 ("lift", 160), ("stomp", 445), ("leap", 700, 26), ("rage", 1002)]),
+    "b7": (144, [("stance", 148), ("walk", 435), ("walk2", 722), ("wind", 1025), ("taunt", 140), ("hurt", 440), ("dive", None, 14), ("lie", None),
+                 ("prep", 140), ("atk", 450), ("swing", 755), ("rage", 1003)]),
+}
+
+
+def blobs(a, n):
+    """the n poses in reading order, loose bits (a cap in the air) joined to the nearest one"""
+    fg = ~bg_mask(a)
+    lab, k = ndimage.label(ndimage.binary_dilation(fg, iterations=3))
+    size = ndimage.sum(fg, lab, range(1, k + 1))
+    big = [int(i) + 1 for i in np.argsort(size)[::-1][:n]]
+    com = {l: ndimage.center_of_mass(lab == l) for l in range(1, k + 1) if size[l - 1] > 150}
+    own = {l: [l] for l in big}
+    for l, c in com.items():
+        if l not in own:
+            own[min((b for b in big if com[b][0] > c[0]), key=lambda b: (com[b][0] - c[0]) ** 2 + (com[b][1] - c[1]) ** 2)].append(l)  # it is over his head
+    third = a.shape[0] / 3
+    bottom = {l: np.nonzero(lab == l)[0].max() for l in big}
+    big.sort(key=lambda l: (min(2, int((bottom[l] - 20) // third)), com[l][1]))
+    return [np.isin(lab, own[l]) & fg for l in big]
+
+
+def main(assets, art):
+    meta = json.load(open(f"{assets}/meta.json"))
+    for key, (height, names) in SHEETS.items():
+        a = np.asarray(Image.open(f"{art}/foe_{key}_sheet.jpg").convert("RGB"))
+        ms = blobs(a, len(names))
+        ys = np.nonzero(ms[0])[0]
+        f = height / (ys.max() + 1 - ys.min())
+        os.makedirs(f"{assets}/foes/{key}", exist_ok=True)
+        M = {"base": {}, "anchor": {}}
+        for m, (name, mid, *lift) in zip(ms, names):
+            ys, xs = np.nonzero(m)
+            im = Image.fromarray(np.dstack([a, (m * 255).astype(np.uint8)])[ys.min():ys.max() + 1, xs.min():xs.max() + 1], "RGBA")
+            out = im.convert("RGBa").resize((max(1, round(im.width * f)), max(1, round(im.height * f))), Image.LANCZOS).convert("RGBA")
+            q = np.asarray(out).copy()
+            q[..., 3] = np.where(q[..., 3] > 110, 255, 0)
+            Image.fromarray(despeckle(q), "RGBA").save(f"{assets}/foes/{key}/{name}.png")
+            M["anchor"][name] = round((mid - xs.min()) * f) if mid else out.width // 2
+            M["base"][name] = out.height + (lift[0] if lift else 0)
+        meta["foes"][key] = M
+        print(key, "scale", round(f, 3), M["base"])
+    json.dump(meta, open(f"{assets}/meta.json", "w"))
+
+
+main(*sys.argv[1:3])

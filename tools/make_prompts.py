@@ -184,6 +184,12 @@ team("var", "ห้อง VAR", "ฉากปิดเกม", "#20242c", [
     ("minion-b", "ลูกน้อง", "ลูกน้อง ช่างคุมจอ", MAN, minion("A tired video-room technician: pale, round shoulders, dark rings under his eyes, messy brown hair, big headphones, plain grey polo shirt with yellow trim, black trousers, white trainers, a loop of black cable over his shoulder.", "swinging a long black cable with a plug above his head like a lasso", "cracking the cable like a whip to the left, arm extended"))])
 
 
+# sheets that have been generated and are in the game; they keep their numbers but leave the page
+# (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
+DONE = {"manu", "liverpool", "everton", "newcastle"}
+KEEP = {"newcastle-1-quay"}
+
+
 def main(out):
     for t in T:
         for i in t["items"]:
@@ -195,11 +201,15 @@ def main(out):
         for i in t["items"]:
             n += 1
             i["n"] = n
+            if t["key"] in DONE and i["id"] not in KEEP:
+                continue
             with open(f"{out}/{n:02d}-{i['id']}.txt", "w") as f:
                 f.write(i["text"] + "\n")
     with open(f"{out}/prompts.json", "w") as f:
-        json.dump(T, f, ensure_ascii=False, indent=1)
-    print(n, "prompts", {t["key"]: len(t["items"]) for t in T})
+        left = [dict(t, items=[i for i in t["items"] if t["key"] not in DONE or i["id"] in KEEP]) for t in T]
+        left = [t for t in left if t["items"]]
+        json.dump(left, f, ensure_ascii=False, indent=1)
+    print({t["key"]: len(t["items"]) for t in left})
 
 
 if __name__ == "__main__":
