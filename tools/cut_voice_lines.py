@@ -55,8 +55,8 @@ CUTS = {
 STYLE = {"4.3": "clean", "4.4": "clean", "5.4": "megaphone", "5.5": "megaphone"}
 STYLE.update({k: "tough" for k in ("4.5", "4.6", "4.10", "4.11", "4.12", "7.1", "7.2")})
 FAST = {"9.1": 1.3, "9.2": 1.12}  # spoken slowly in the recording
-CLEAN = ("highpass=f=95,equalizer=f=280:t=q:w=1:g=-2.5,equalizer=f=3200:t=q:w=1:g=4,"
-         "treble=g=2:f=8000,acompressor=threshold=-24dB:ratio=4:attack=4:release=90:makeup=2")
+CLEAN = ("highpass=f=95,equalizer=f=280:t=q:w=1:g=-2.5,equalizer=f=3200:t=q:w=1:g=3,"
+         "lowpass=f=9500,acompressor=threshold=-22dB:ratio=3:attack=4:release=90")
 
 
 def pitch(x, extra=""):  # higher or lower voice, a touch faster than spoken
@@ -72,7 +72,7 @@ TUNE = {
 }
 
 
-def denoise(x, n=2048, hop=512, over=2.2, floor=.03):
+def denoise(x, n=2048, hop=512, over=4.5, floor=.006):
     """Take the room's hiss out: its spectrum is learnt from the pauses, then each bin that is not clearly
     louder than that is turned down, and what is left of the pauses is faded further."""
     win = np.sqrt(np.hanning(n + 1)[:-1])
@@ -96,9 +96,22 @@ def denoise(x, n=2048, hop=512, over=2.2, floor=.03):
         g = np.convolve(np.pad(g, 2, mode="edge"), np.ones(5) / 5, "valid")
         prev = g ** 2 * post
         near = speech[max(0, i - 5):i + 4].max()  # around 60 ms of speech either side stays untouched
-        g = g * np.clip((10 * np.log10(near + 1e-9) - 3) / 9, .15, 1)
+        g = g * np.clip((10 * np.log10(near + 1e-9) - 5) / 11, .04, 1)
         out[i * hop:i * hop + n] += np.fft.irfft(S[i] * g, n) * win
     return out[n:n + len(x)] / 2
+
+
+def hush(x, sr, below=17.0, ratio=1.6, most=38.0):
+    """Turn down whatever is clearly quieter than the speech around it: breath, room, the tail after a word.
+    `below` is how many dB under the line's speech it starts, `most` is the largest cut."""
+    n = sr // 100
+    m = len(x) // n + 1
+    e = np.sqrt((np.pad(x, (0, m * n - len(x))).reshape(m, n) ** 2).mean(1)) + 1e-9
+    d = 20 * np.log10(e / np.sqrt((e[e > e.max() * .15] ** 2).mean()))
+    d = np.array([d[max(0, i - 2):i + 4].max() for i in range(m)])  # opens 30 ms early, closes 20 ms late
+    cut = -np.clip((-d - below) * ratio, 0, most)
+    cut = np.convolve(np.pad(cut, 1, mode="edge"), np.ones(3) / 3, "valid")
+    return x * 10 ** (np.interp(np.arange(len(x)), (np.arange(m) + .5) * n, cut) / 20)
 
 
 def tighten(x, keep=.16):
@@ -144,7 +157,7 @@ def main(src, out):
                               f"{af},aresample={OUT}",
                               "-ac", "1", "-f", "f32le", "-"], check=True, capture_output=True,
                              input=x.tobytes()).stdout
-        x = level(np.frombuffer(raw, np.float32).astype(np.float64))
+        x = hush(level(np.frombuffer(raw, np.float32).astype(np.float64)), OUT)
         a, z = int(.008 * OUT), int(.05 * OUT)
         x[:a] *= np.linspace(0, 1, a)
         x[-z:] *= np.linspace(1, 0, z)
