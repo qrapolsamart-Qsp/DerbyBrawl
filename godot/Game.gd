@@ -110,6 +110,8 @@ const SUPERS := {
 	3: {nm = "สิงห์น้ำแข็ง!!", c1 = "#bfe9ff", c2 = "#4aa8ff", kind = "ice"},
 	4: {nm = "สาลิกาฟาด!!", c1 = "#ffd23f", c2 = "#ff8a2a", kind = "gold"},
 	5: {nm = "สายฟ้าดำทอง!!", c1 = "#fff27a", c2 = "#ffd23f", kind = "bolt"}}
+# a transformed hero's own super move, once his flying kick has been drawn; the other forms keep the shirt's
+const FORM_SUPERS := {4: {nm = "ไรเดอร์คิก!!", c1 = "#4dff9a", c2 = "#ffffff", kind = "rider"}}
 # what the hero turns into on the transform button while he has SP: one look and one power for each kit
 const SP_DRAIN := .14  # SP used per frame while transformed: a full bar lasts 12 seconds
 const SP_MIN := 30.0  # SP needed to transform
@@ -289,6 +291,7 @@ var spWarn := false
 var cutForm := false  # the cut-in on screen is the transformation, not the super move
 var formSeen := false
 var morphT := 0.0  # clock of the full transformation scene
+var morph: Node2D  # draws it (Morph.gd)
 var poseT := 0  # frames he holds the pose after it
 var stillN := 0  # frames he has been standing about while transformed
 var hotCd := 0  # frames before the button works again
@@ -564,6 +567,9 @@ func _ready() -> void:
 	cut_spr.region_enabled = true
 	cut_spr.visible = false
 	add_child(cut_spr)
+	morph = preload("res://Morph.gd").new()
+	add_child(morph)
+	morph.setup(self)
 	# the map has twice the game's resolution: its own node, drawn behind everything, for smooth filtering
 	map_spr = Sprite2D.new()
 	map_spr.texture = load("res://assets/map_england.jpg")
@@ -780,15 +786,15 @@ func formBlast() -> void:
 		if e.hp > 0 and not is_boss(e) and e.state != "down" and absf(e.x - P.x) < 170 and absf(e.y - P.y) < 70:
 			hit(P, e, 6, true, sg1(e.x - P.x) * 9)
 
-# the clock of the full transformation scene, in frames (see drawMorph); shorter after the first time in a stage
-const MORPH_T := 312
+# the clock of the full transformation scene, in frames (see Morph.gd); shorter after the first time in a stage
+const MORPH_T := 366
 const MORPH_POSE := 44.0  # from his eyes to the pose
-const MORPH_BUCKLE := 106.0  # the dash into the belt
-const MORPH_A := 124.0  # the armour: three cuts, each landing MORPH_HIT frames in
-const MORPH_CUT := 27.0
-const MORPH_HIT := 12.0
-const MORPH_DARK := 205.0  # silence
-const MORPH_B := 232.0  # the burst
+const MORPH_BUCKLE := 110.0  # the dash into the belt
+const MORPH_A := 128.0  # the armour: three cuts, each landing MORPH_HIT frames in
+const MORPH_CUT := 36.0
+const MORPH_HIT := 19.0
+const MORPH_DARK := 236.0  # silence
+const MORPH_B := 266.0  # the burst
 
 func morphStep() -> void:
 	var was := morphT
@@ -2081,8 +2087,9 @@ func canCharge(p: Ent) -> bool:
 
 func chargeStep(p: Ent, mx: int, my: int) -> void:
 	if mx != 0: p.face = mx
-	p.x += mx * p.h.spd * .3
-	p.y += my * p.h.spd * .25
+	p.x += mx * p.h.spd * .45
+	p.y += my * p.h.spd * .35
+	walkD = walkD + p.h.spd * (.45 if mx != 0 else .35) if mx != 0 or my != 0 else 0.0  # he gets up and really steps
 	var lv0 := chargeLv(p)
 	if p.t in CHARGE_AT:
 		fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = .35 + .3 * lv0, col = CHARGE_COL[lv0 - 1]})
@@ -2468,6 +2475,7 @@ func upPlayer() -> void:
 				snd(300, .08, "triangle", .04)
 			elif canCharge(p):
 				setst(p, "charge")
+				walkD = 0
 			elif pr.call("g") and p.pcd <= 0 and p.carry == null:
 				setst(p, "parry")
 				p.pcd = 26
@@ -2734,11 +2742,12 @@ func refuse(msg: String) -> void:
 	snd(170, .08, "square", .03)
 
 func superOf() -> Dictionary:
+	if hotT > 0 and FORM_SUPERS.has(int(SAVE.kit)) and formHas("flykick"): return FORM_SUPERS[int(SAVE.kit)]
 	return SUPERS.get(maxi(0, int(SAVE.kit)), SUPERS[4])
 
 # the wind-up pose holds this many frames after the cut-in before the move plays out
 const SP_LEAD := 12
-const SP_LEN := {gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
+const SP_LEN := {rider = 112, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
 const GOLD_BEATS := [8, 24, 42]
 
 func spLen() -> int:
@@ -2780,10 +2789,88 @@ func onScreen(e: Ent) -> bool:
 func setBurn(e: Ent, n: int) -> void:
 	if e.hp > 0 and not e.state in ["dead", "groggy", "enrage"]: e.burn = maxi(e.burn, n)
 
+# the rider's kick: a gust herds everyone together, he leaps, hangs on open wings, comes down feet first
+# through all of them, and strikes a pose with his back to the explosion
+const RK_UP := 16
+const RK_HANG := 34
+const RK_DIVE := 54
+const RK_LAND := 68
+const RK_BANG := 84
+var rkX := 0.0  # where the kick lands
+
+func riderKick(p: Ent, t: int) -> void:
+	var lo := maxf(room_x0() + 30, cam + 30)
+	var hi := minf(room_x0() + room_w() - 30, cam + W - 30)
+	if t == 0:
+		rkX = clampf(p.x + p.face * 250, lo + 60, hi - 60)
+		whoosh(1.4)
+		snd(140, .7, "sawtooth", .05)
+	if t < RK_DIVE:  # the gust
+		for e in foes:
+			if not onScreen(e) or e.inv > 0 or e.state in ["groggy", "enrage", "down"] or absf(e.y - p.y) > 130: continue
+			if not is_boss(e):
+				if not e.state in ["hurt", "dizzy"]: setst(e, "hurt")
+				e.t = mini(e.t, 5)
+				e.vx = 0
+			var to := rkX + (foes.find(e) % 5 - 2) * 26.0
+			e.x += clampf((to - e.x) * .07, -9, 9) * (.4 if is_boss(e) else 1.0)
+			e.y += (p.y - e.y) * .05
+			e.face = -p.face
+	if t == RK_UP:
+		thud(.9)
+		whoosh(1.6)
+		mark("crack", p.x, p.y, 70)
+		for sd in [-1, 1]: fx.append({k = "dust", x = p.x + sd * 18, y = p.y, t = 0})
+	if t >= RK_UP and t < RK_DIVE:
+		var q := (t - RK_UP) / float(RK_HANG - RK_UP)
+		p.z = 165.0 * (1 - pow(1 - minf(1, q), 2.4)) + (4 * sin(t * .3) if q > 1 else 0.0)
+	if t == RK_HANG:
+		snd(1320, .5, "triangle", .07)
+		snd(1760, .4, "sine", .04)
+	if t == RK_DIVE:
+		p.hs = {}
+		whoosh(2.0)
+		roar(.8)
+		snd(90, .6, "sawtooth", .07)
+	if t >= RK_DIVE and t < RK_LAND:
+		var q := (t - RK_DIVE + 1) / float(RK_LAND - RK_DIVE)
+		p.x += (rkX + p.face * 110 - p.x) / float(RK_LAND - t)
+		p.z = 165.0 * (1 - q * q)
+		shake = maxf(shake, 5)
+		if p.z < 120:
+			for e in foes.duplicate():
+				if onScreen(e) and not p.hs.has(e) and absf(e.x - p.x) < 105 and absf(e.y - p.y) < 85:
+					p.hs[e] = true
+					if hit(p, e, 34, true, p.face * 15) and e.state == "down" and not is_boss(e) and e.wl == 0:
+						e.thrown = true
+						e.wl = 1
+						e.vx = p.face * 21.0
+						e.vz = 5
+					burst(e.x, e.y, 80, 10, ["#4dff9a", "#ffffff"], 9.0)
+	if t == RK_LAND:
+		p.z = 0
+		hitstop = maxi(hitstop, 9)
+		thud(1.5)
+		mark("crack", p.x, p.y, 150)
+		fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = 1.5, col = "#4dff9a"})
+		for i in 4: fx.append({k = "dust", x = p.x - p.face * i * 34, y = p.y, t = -i * 2})
+	if t == RK_BANG:  # he does not look back
+		var cx := p.x - p.face * 190
+		superBang("#d8ffe8")
+		mark("scorch", cx, p.y, 170)
+		anim("sun", cx, p.y - 90, 34, 2.0, 0, Color(.7, 1, .8))
+		for i in 5: anim("fire", cx + (i - 2) * 66, p.y - 12, 38, 1.9 - absf(i - 2) * .25, -absi(i - 2) * 2)
+		burst(cx, p.y, 50, 44, ["#4dff9a", "#ffffff", "#ffd23f"], 11.0)
+		for e in foes.duplicate():
+			if onScreen(e) and absf(e.y - p.y) < 140: hit(p, e, 24, true, sg1(e.x - cx) * 8)
+
 func superStep(p: Ent) -> void:
 	var S := superOf()
 	var t := p.t - SP_LEAD
 	match S.kind:
+		"rider":
+			riderKick(p, t)
+			return
 		"storm":  # the wind picks everyone up, spins them round, then flings them and the street's junk away
 			var cx := p.x + p.face * 80
 			if t == 8:
@@ -4994,7 +5081,9 @@ func tumFrame(e: Ent) -> String:
 			if e.combo == 2: return "p_smash" if t < 22 else "p_ready"
 			return "p_swing" if t < 18 else "p_ready"
 		"stomp": return gfr("stomp") if t < 9 else "c_guard"
-		"charge": return "super" if int(SAVE.kit) > 0 else gfr("sup_0")
+		"charge":
+			if walkD > 0: return gfr("walk6_%d" % STEP_FR[stepFrame()])
+			return "super" if int(SAVE.kit) > 0 else gfr("sup_0")
 		"cpunch":
 			if t >= 20 + 3 * e.cl: return "c_guard"
 			return "c_cross" if int(SAVE.kit) > 0 else gfr("sup_2")
@@ -5019,6 +5108,11 @@ func tumFrame(e: Ent) -> String:
 			var kind: String = superOf().kind
 			var R: int = {storm = 54, fire = 44}.get(kind, 16)
 			t -= SP_LEAD
+			if kind == "rider":
+				if t < RK_UP: return "super"
+				if t < RK_HANG: return "jump"
+				if t < RK_LAND: return "flykick"
+				return "slide" if t < RK_LAND + 8 else "pose"
 			if kind == "gold":  # wind up and slam on every beat
 				for b in GOLD_BEATS:
 					if t >= b - 5 and t < b: return gfr("sup_1")
@@ -5212,6 +5306,36 @@ func drawHero(k: String, x: float, y: float, face: float, flash: bool, sy: float
 	draw_texture(tex, at, cc(Color(1.6, 1.6, 1.6) if flash else Color(1.05, 1.05, 1.05)))
 	xr()
 
+# a picture from assets/morph centred at o
+func glowPic(k: String, o: Vector2, s: Vector2, col: Color, r := 0.0) -> void:
+	var x: Texture2D = morph.tx[k]
+	xf(Transform2D(r, s, 0, o))
+	draw_texture(x, -x.get_size() / 2, cc(col))
+	xr()
+
+func drawRiderKick(e: Ent) -> void:
+	var t := e.t - SP_LEAD
+	var o := Vector2(e.x, e.y - e.z - 70)
+	var c := Color(superOf().c1)
+	if t >= RK_UP and t < RK_DIVE + 4:  # wings
+		var q := clampf((t - RK_UP - 4) / 14.0, 0, 1)
+		var open := 1 + 2.2 * pow(q - 1, 3) + 1.2 * pow(q - 1, 2)
+		glowPic("glow", o, Vector2(1.7, 1.7) * q, Color(c.r, c.g, c.b, .55))
+		if t >= RK_HANG: glowPic("rays", o, Vector2(.5, .5), Color(.8, 1, .9, .7), t * .02)
+		for sd in [-1, 1]:
+			xf(Transform2D(0, o + Vector2(sd * 5, -14)) * Transform2D(0, Vector2(sd, 1) * lerpf(.15, .4, open), 0, Vector2.ZERO) * Transform2D(lerpf(1.5, .12, open) + .06 * sin(t * .35), Vector2.ZERO))
+			draw_texture(morph.tx.wing, -morph.SHOULDER, cc(Color(1, 1, 1, minf(1, q * 3))))
+			xr()
+	if t >= RK_DIVE and t < RK_LAND + 5:  # a comet of light, its head at his foot
+		var d := Vector2(e.face * 24, 15).normalized() if t < RK_LAND else Vector2(e.face, 0)
+		var a := 1.0 if t < RK_LAND else 1 - (t - RK_LAND) / 5.0
+		var head := o + Vector2(e.face * 52, 26)
+		for i in 7:
+			var side := (i - 3) * 13.0
+			glowPic("streak", head - d * (225 - absf(side)) + Vector2(-d.y, d.x) * side, Vector2(.95, 1.5), Color(c.r, c.g, c.b, .75 * a) if i % 2 else Color(1, 1, 1, .8 * a), d.angle())
+		glowPic("glow", head, Vector2(.75, .75), Color(c.r, c.g, c.b, .9 * a))
+		glowPic("flare", head, Vector2(.5, .6), Color(1, 1, 1, a))
+
 # flames and lightning round the hero while he gathers strength, and the burning fist when he lets go
 func drawCharge(e: Ent, front: bool) -> void:
 	var n := chargeLv(e)
@@ -5329,7 +5453,7 @@ func drawTum(e: Ent) -> void:
 	if hotT > 0: drawForm(e, false)
 	if e.state == "sp":
 		var sc := Color(superOf().c1)
-		ell(e.x, e.y - 58, 46, 58, Color(sc.r, sc.g, sc.b, .2 + .08 * sin(G * .3)))
+		ell(e.x, e.y - e.z - 58, 46, 58, Color(sc.r, sc.g, sc.b, .2 + .08 * sin(G * .3)))
 	var lie := -22.0 if k == "lie" else 0.0
 	# standing still: a slow breathing bob (stretches up from the feet by a couple of pixels)
 	var breath := 1.0 + .018 * sin(G * .09) if e.state == "idle" and e.z <= 0 else 1.0
@@ -5340,7 +5464,8 @@ func drawTum(e: Ent) -> void:
 	var jit := 0.0
 	if e.state in ["charge", "cpunch"]:
 		drawCharge(e, false)
-		if e.state == "charge" and chargeLv(e) > 0: jit = [-1.0, 1.0][G / 2 % 2] * chargeLv(e) * .7
+		if e.state == "charge" and chargeLv(e) > 0 and walkD <= 0: jit = [-1.0, 1.0][G / 2 % 2] * chargeLv(e) * .7
+	if e.state == "sp" and superOf().kind == "rider": drawRiderKick(e)
 	drawHero(k, e.x + e.face * lie + jit, e.y - e.z - air, e.face, e.hf > 0 or (e.state == "charge" and e.t > 18 and chargeLv(e) == 3 and G % 8 < 2), breath)
 	if e.state in ["charge", "cpunch"]: drawCharge(e, true)
 	if hotT > 0: drawForm(e, true)
@@ -6606,248 +6731,9 @@ func drawGrade() -> void:
 		text("โบนัส +%s" % fmt(grade_bonus), px, py + 190, 16, gc)
 
 # Super move cut-in: a dark band slides over the screen with the hero's art and the move name.
-# The scene, shot by shot: his eyes; the pose and the belt gathering light; the belt close up; the armour landing
-# on legs, chest and head; darkness with only the eyes lit; and the burst. Points are pixels of the large pictures.
-const MORPH_EYES := Vector2(172, 66)
-const MORPH_BELT := Vector2(150, 214)
-const MORPH_VISOR := Vector2(165, 80)
-const MORPH_PARTS := [[Vector2(175, 312), 2.1, 226, 400], [Vector2(178, 166), 2.2, 122, 226], [Vector2(168, 74), 2.9, 0, 122]]  # looked at, zoom, rows covered
-
-func drawMorph() -> void:
-	var F := formOf()
-	var c := Color(F.c1)
-	var c2 := Color(F.c2)
-	var t := morphT
-	var oga := ga
-	ga = clampf(minf(t / 8.0, cutin / 8.0), 0, 1)
-	var a := ga
-	rect(0, 0, W, H, Color(.012, .016, .03, .97 if t > 8 else .93))
-	var bars := 44.0
-	if t < MORPH_POSE: bars = morphEyes(t, c, c2)
-	elif t < MORPH_A: morphCharge(t, c, c2)
-	elif t < MORPH_DARK: morphArmour(t, F)
-	elif t < MORPH_B: morphDark(t, c, c2)
-	else: morphBurst(t, F)
-	for m in [[MORPH_POSE, 5.0, .7], [MORPH_A, 10.0, 1.0], [MORPH_B, 16.0, 1.0]]:  # white flashes at the cuts
-		var q: float = t - m[0]
-		if q >= 0 and q < m[1]: rect(0, 0, W, H, Color(1, 1, 1, m[2] * (1 - q / m[1])))
-	rect(0, 0, W, bars, Color(0, 0, 0, 1))
-	rect(0, H - bars, W, bars, Color(0, 0, 0, 1))
-	ga = a * .8
-	text("กด %s ข้าม" % kb_name("f"), W - 24, H - 16, 14, "#9fb4bc", "right")
-	ga = oga
-
-# a large picture with its point p at the screen point o; rows y0..y1 only when given
-func morphPic(k: String, p: Vector2, o: Vector2, z: float, col := Color.WHITE, y0 := 0, y1 := 9999) -> void:
-	var tex := kit_tex(k)
-	y1 = mini(y1, tex.get_height())
-	xf(Transform2D(0, Vector2(z, z), 0, o))
-	draw_texture_rect_region(tex, Rect2(-p.x, y0 - p.y, tex.get_width(), y1 - y0), Rect2(0, y0, tex.get_width(), y1 - y0), cc(col))
-	xr()
-
-func morphStreaks(t: float, n: int, spd: float, c: Color) -> void:
-	for i in n:
-		var len_ := 120 + 260 * hashf(i + 3)
-		var x := W - fposmod(t * spd * (.6 + .8 * hashf(i + 11)) + hashf(i) * 1700, W + 500)
-		rect(x, 40 + hashf(i + 21) * (H - 80), len_, 2 + 4 * hashf(i + 31), Color(c.r, c.g, c.b, .12 + .3 * hashf(i + 41)))
-
-# a star of light with a long level flare
-func morphGlint(o: Vector2, s_: float, c: Color) -> void:
-	for q in [[1.0, .25], [.6, .5], [.3, 1.0]]:
-		var w: float = s_ * q[0]
-		var cl := c.lerp(Color.WHITE, q[1])
-		cl.a = q[1]
-		draw_colored_polygon(PackedVector2Array([o + Vector2(-w * 3, 0), o + Vector2(0, -w * .13), o + Vector2(w * 3, 0), o + Vector2(0, w * .13)]), cc(cl))
-		draw_colored_polygon(PackedVector2Array([o + Vector2(0, -w), o + Vector2(w * .13, 0), o + Vector2(0, w), o + Vector2(-w * .13, 0)]), cc(cl))
-
-func morphEyes(t: float, c: Color, c2: Color) -> float:
-	morphStreaks(t, 26, 26, c)
-	morphPic("morph_0", MORPH_EYES, Vector2(W / 2.0 + 30 - t * .9, H / 2.0), 4.6 + t * .012)
-	if t > 24 and t < 42: morphGlint(Vector2(W / 2.0 + 62 - t * .9, H / 2.0 - 10), 110 * sin((t - 24) / 18.0 * PI), c2)
-	return H / 2.0 - 112 * ease(clampf(t / 16.0, 0, 1), .25)  # the black opens to a slit
-
-func morphCharge(t: float, c: Color, c2: Color) -> void:
-	var q := t - MORPH_POSE
-	var near := ease(clampf((t - MORPH_BUCKLE) / (MORPH_A - MORPH_BUCKLE), 0, 1), 2.6)  # the dash into the buckle
-	var z := lerpf(1.0 + .0012 * q, 5.5, near)
-	var o := Vector2(W / 2.0, lerpf(H - 62 - 162 * z, H / 2.0, minf(1, near * 3)))
-	var g := clampf((q - 8) / 46.0, 0, 1)
-	for i in 3:  # a slow wheel of light behind him
-		var r := (118 + 58 * i) * (.7 + .3 * ease(minf(1, q / 18.0), .3)) * z
-		draw_arc(o - Vector2(0, 26), r, 0, TAU, 60, cc(Color(c.r, c.g, c.b, .5 - .12 * i)), 3)
-		for j in 12 + 8 * i:
-			var an := j * TAU / (12 + 8 * i) + t * (.012 if i % 2 else -.018)
-			var d := Vector2(cos(an), sin(an))
-			draw_line(o - Vector2(0, 26) + d * r, o - Vector2(0, 26) + d * (r + 16 * z), cc(Color(c2.r, c2.g, c2.b, .55)), 3)
-	var foot := o + Vector2(0, 162 * z)
-	ell(foot.x, foot.y, 130 * z, 20 * z, Color(0, 0, 0, .6))
-	if near < .05: morphWind(foot, t, c, 1, false)
-	morphPic("morph_0", MORPH_BELT, o + Vector2(rnd(-2, 2), rnd(-1, 1)) * g, z)
-	if near < .05: morphWind(foot, t, c, 1, true)
-	for i in 34:  # specks sucked into the belt
-		var w := fmod(t * .024 + hashf(i), 1.0)
-		var an := hashf(i + 40) * TAU + w * 1.5
-		circ(o.x + cos(an) * 420 * (1 - w), o.y + sin(an) * 300 * (1 - w), 1.5 + 3 * w, Color(c2.r, c2.g, c2.b, w))
-	for i in 14:
-		var an := i * TAU / 14 + t * .07
-		var d := Vector2(cos(an), sin(an))
-		var far := (24 + 90 * g + 14 * sin(t * .5 + i * 2)) * z
-		draw_colored_polygon(PackedVector2Array([o + d * 8 * z + Vector2(-d.y, d.x) * 4 * g * z, o + d * far, o + d * 8 * z - Vector2(-d.y, d.x) * 4 * g * z]), cc(Color(c2.r, c2.g, c2.b, .6 * g)))
-	circ(o.x, o.y, (8 + 20 * g + 2 * sin(t * .8)) * z, Color(c.r, c.g, c.b, .6 * g))
-	circ(o.x, o.y, (4 + 11 * g) * z, Color(1, 1, 1, g))
-	if near <= 0 and q > 20:
-		var w := clampf((q - 20) / 7.0, 0, 1)
-		stext("แปลง", 70, 190, roundf(76 * (2.2 - 1.2 * w)), c2, "left")
-		if q > 34: stext("ร่าง!!", 70, 290, roundf(92 * (2.2 - 1.2 * clampf((q - 34) / 7.0, 0, 1))), c, "left")
-
-func morphArmour(t: float, F: Dictionary) -> void:
-	var c := Color(F.c1)
-	var c2 := Color(F.c2)
-	var n := mini(2, int((t - MORPH_A) / MORPH_CUT))
-	var q := t - MORPH_A - n * MORPH_CUT
-	var pt: Array = MORPH_PARTS[n]
-	var on := q >= MORPH_HIT
-	var o := Vector2(W / 2.0 + (22 - q * 1.5) * (1 if n % 2 else -1), H / 2.0)
-	if on: o += Vector2(rnd(-9, 9), rnd(-7, 7)) * maxf(0, 1 - (q - MORPH_HIT) / 8.0)
-	var z: float = pt[1] * (1 + .004 * q + (.1 * maxf(0, 1 - (q - MORPH_HIT) / 6.0) if on else 0.0))
-	morphStreaks(t, 40, 44, c)
-	circ(o.x, o.y, 230 + 12 * sin(t * .4), Color(c.r, c.g, c.b, .13))
-	for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)]:
-		morphPic("morph_s", pt[0], o + d, z, Color(c.r, c.g, c.b, .55))
-	morphPic("morph_s", pt[0], o, z, c.lerp(Color.WHITE, .5 + .2 * sin(t * .9)))
-	for i in n: morphPic("morph_2", pt[0], o, z, Color.WHITE, MORPH_PARTS[i][2], MORPH_PARTS[i][3])
-	if on:
-		var w := maxf(0, 1 - (q - MORPH_HIT) / 7.0)
-		morphPic("morph_2", pt[0], o, z, Color(1 + 2 * w, 1 + 2 * w, 1 + 2 * w), pt[2], pt[3])
-		var k := q - MORPH_HIT
-		for i in 2: ells(o.x, o.y, 90 + k * (34 + 16 * i), 60 + k * (22 + 10 * i), Color(c2.r, c2.g, c2.b, maxf(0, 1 - k / 13.0)), 7)
-		for i in 26:  # sparks and loose pieces thrown off
-			var an := hashf(i + n * 50) * TAU
-			var d := Vector2(cos(an), sin(an) * .8)
-			var far := 90 + k * (10 + 22 * hashf(i + 7))
-			if i % 3 == 0: morphBit(o + d * far, an + k * .2, 13, i, F)
-			else: draw_line(o + d * far, o + d * (far + 30 * w + 4), cc(Color(1, 1, .85, 1 - k / 14.0)), 3)
-		if n == 2 and k > 4: morphGlint(o + (MORPH_VISOR - pt[0]) * z, 120 * sin(clampf((k - 4) / 11.0, 0, 1) * PI), c)
-	else:
-		for i in 30:  # pieces of the new armour rushing in
-			var w := clampf(q / MORPH_HIT * 1.25 - hashf(i) * .25, 0, 1)
-			var an := hashf(i + 70 + n * 31) * TAU + w * 1.3
-			var at := o + Vector2(cos(an) * 620, sin(an) * 420) * pow(1 - w, 1.3) + Vector2(hashf(i + 5) - .5, hashf(i + 9) - .5) * 170 * w
-			morphBit(at, an + t * .12, 16 + 14 * hashf(i + 5), i, F)
-	rect(0, 0, W, H, Color(1, 1, 1, .55 * maxf(0, 1 - absf(q - MORPH_HIT) / 3.0)))
-
-func morphDark(t: float, c: Color, c2: Color) -> void:
-	var q := t - MORPH_DARK
-	var foot := Vector2(W / 2.0, H - 62)
-	ga *= 1.0
-	rect(0, 0, W, H, Color(0, 0, 0, 1))
-	var ab := kit_ab("morph_2")
-	morphPic("morph_s", ab, foot + Vector2(-2, -2), 1.04, Color(c.r, c.g, c.b, .35 * minf(1, q / 14.0)))  # only the edge of him
-	morphPic("morph_2", ab, foot, 1.04, Color(.05, .06, .08))
-	var e := foot + (MORPH_VISOR - ab) * 1.04
-	var g := clampf((q - 8) / 8.0, 0, 1)
-	for sd in [-1, 1]:
-		var p := e + Vector2(sd * 19, -1)
-		draw_colored_polygon(PackedVector2Array([p + Vector2(-15 * sd, 7), p + Vector2(13 * sd, -9), p + Vector2(11 * sd, 11)]), cc(Color(c.r, c.g, c.b, g)))
-		circ(p.x, p.y, 26, Color(c.r, c.g, c.b, .22 * g))
-	if q > 9: morphGlint(e, 150 * g * (.8 + .2 * sin(q)), c)
-	for i in 3:  # everything is drawn in, just before it bursts
-		var r := 520 * fposmod(1 - q / 20.0 + i / 3.0, 1.0)
-		draw_arc(foot - Vector2(0, 170), r, 0, TAU, 60, cc(Color(c2.r, c2.g, c2.b, .22 * (1 - r / 520))), 3)
-
-func morphBurst(t: float, F: Dictionary) -> void:
-	var c := Color(F.c1)
-	var c2 := Color(F.c2)
-	var q := t - MORPH_B
-	var foot := Vector2(W / 2.0 + 165.0 * ease(clampf((q - 10) / 18.0, 0, 1), .3), H - 62)
-	var mid := foot - Vector2(0, 200)
-	if q < 20: foot += Vector2(rnd(-7, 7), rnd(-5, 5)) * (1 - q / 20.0)
-	rect(0, 0, W, H, Color(c.r * .3, c.g * .3, c.b * .3, .5))
-	for i in 36:  # light bursting out from behind him
-		var an := i * TAU / 36 + .004 * t
-		var d := Vector2(cos(an), sin(an))
-		var n := Vector2(-d.y, d.x) * (9 + 16 * hashf(i))
-		var far := minf(1, q / 10.0) * 1000
-		draw_colored_polygon(PackedVector2Array([mid + d * 70, mid + d * far + n * 2, mid + d * far - n * 2]), cc(Color(c.r, c.g, c.b, .34) if i % 2 == 0 else Color(1, 1, 1, .13)))
-	for i in 4:
-		var z := (q - i * 6) * 26
-		if z > 0 and z < 900: ells(foot.x, foot.y - 8, z, z * .28, Color(c2.r, c2.g, c2.b, 1 - z / 900), 7)
-	if F.pw == "kick": morphWings(mid + Vector2(-6, 10), q, c)
-	ell(foot.x, foot.y, 130, 20, Color(0, 0, 0, .6))
-	ells(foot.x, foot.y, 140 + 8 * sin(t * .3), 24, Color(c.r, c.g, c.b, .8), 3)
-	morphWind(foot, t, c, 2, false)
-	var z1 := 1.06 + .0008 * q + .3 * maxf(0, 1 - q / 9.0)
-	morphPic("morph_s", kit_ab("morph_2"), foot + Vector2(-3, -2), z1, Color(c2.r, c2.g, c2.b, .8))
-	morphPic("morph_2", kit_ab("morph_2"), foot, z1)
-	if q > 20 and q < 40: morphGlint(foot + (MORPH_VISOR - kit_ab("morph_2")) * z1, 110 * sin((q - 20) / 20.0 * PI), c)
-	morphWind(foot, t, c, 2, true)
-	for i in 22:  # pieces drifting down, slowly
-		var x := hashf(i + 3) * W + 26 * sin(t * .05 + i)
-		var y := fposmod(hashf(i + 13) * 700 + q * (1.4 + 1.6 * hashf(i)), 640.0) - 50
-		morphBit(Vector2(x, y), sin(t * .05 + i) * .9 + i, 9 + 8 * hashf(i + 8), i, F)
-	var w := clampf((q - 14) / 9.0, 0, 1)
-	if w > 0:
-		var j := Vector2(rnd(-5, 5), rnd(-4, 4)) if q < 32 else Vector2.ZERO
-		stext(F.nm, 56 + j.x, 230 + j.y, roundf(62 * (2.6 - 1.6 * w)), F.c1, "left")
-		if q > 30:
-			stext(String(SAVE.name), 60, 292, 32, "#ffffff", "left")
-			text(F.pt, 60, 330, 20, F.c2, "left")
-
-# great wings of light opening behind him
-func morphWings(o: Vector2, q: float, c: Color) -> void:
-	var open := ease(clampf((q - 4) / 26.0, 0, 1), .22)
-	if open <= 0: return
-	for sd in [-1, 1]:
-		for layer in 2:
-			for i in 9:
-				var up := lerpf(-1.25, .5, i / 8.0)  # from almost straight up to a little below level
-				var an := lerpf(1.2, up, open) + .03 * sin(q * .12 + i * .4)
-				var d := Vector2(cos(an) * sd, sin(an))
-				var n := Vector2(-d.y, d.x)
-				var len_ := (330 - 21 * i) * (1.0 if layer == 0 else .56) * (.35 + .65 * open)
-				var r := 17.0 if layer == 0 else 15.0
-				var root := o + d * 26
-				var cl := (Color(.07, .08, .11, .95) if layer == 0 else Color(.94, .96, 1, .96))
-				var blade := PackedVector2Array([root, root + d * len_ * .3 + n * r, root + d * len_ * .8 + n * r * .8, root + d * len_, root + d * len_ * .8 - n * r * .7, root + d * len_ * .3 - n * r * .8])
-				draw_colored_polygon(blade, cc(cl))
-				blade.append(blade[0])
-				draw_polyline(blade, cc(Color(c.r, c.g, c.b, .85) if layer == 0 else Color(.6, .68, .75)), 2.5)
-
-# ribbons of wind turning round him, the far half behind and the near half in front
-func morphWind(foot: Vector2, t: float, c: Color, ph: int, front: bool) -> void:
-	var n := 4 + 3 * ph
-	for i in n:
-		var pts := PackedVector2Array()
-		var w0 := t * (.13 + .05 * ph) + i * 1.7
-		for j in 14:
-			var an := w0 + j * .16
-			if (sin(an) > 0) != front: continue
-			pts.append(foot + Vector2(cos(an) * (95 + 11 * i), -20 - i * 330.0 / n + sin(an) * 22))
-		if pts.size() > 1: draw_polyline(pts, cc(Color(c.r, c.g, c.b, .8) if i % 2 == 0 else Color(1, 1, 1, .6)), 5.0)
-
-# one flying piece: feathers, plates, shells or sparks, by form
-func morphBit(o: Vector2, an: float, s_: float, i: int, F: Dictionary) -> void:
-	var d := Vector2(cos(an), sin(an))
-	var n := Vector2(-d.y, d.x)
-	match F.pw:
-		"kick":  # a feather
-			var cl := Color(.96, .97, 1) if i % 2 == 0 else Color(.13, .13, .17)
-			draw_colored_polygon(PackedVector2Array([o - d * s_ * 1.5, o - d * s_ * .4 + n * s_ * .45, o + d * s_ * .9 + n * s_ * .3, o + d * s_ * 1.5, o + d * s_ * .9 - n * s_ * .3, o - d * s_ * .4 - n * s_ * .45]), cc(cl))
-			line(o.x - d.x * s_ * 1.7, o.y - d.y * s_ * 1.7, o.x + d.x * s_ * 1.2, o.y + d.y * s_ * 1.2, 1.6, Color(.5, .55, .62))
-		"burn":  # a lacquered plate
-			for q in [[1.0, Color(.12, .05, .04)], [.78, Color(.78, .1, .08) if i % 3 else Color(.85, .65, .2)]]:
-				draw_colored_polygon(PackedVector2Array([o + (d * 1.2 + n * .7) * s_ * q[0], o + (d * 1.2 - n * .7) * s_ * q[0], o + (-d * 1.2 - n * .9) * s_ * q[0], o + (-d * 1.2 + n * .9) * s_ * q[0]]), cc(q[1]))
-		"heal":  # a piece of shell
-			for q in [[1.0, Color(.06, .14, .3)], [.78, Color(.5, .78, .95) if i % 3 else Color(.2, .85, .8)]]:
-				draw_colored_polygon(PackedVector2Array([o + d * s_ * 1.4 * q[0], o + n * s_ * q[0], o - d * s_ * .8 * q[0], o - n * s_ * q[0]]), cc(q[1]))
-		_:
-			circ(o.x, o.y, s_ * .4, F.c1)
-			circ(o.x, o.y, s_ * .2, F.c2)
-
 func drawCutin() -> void:
 	if cutForm and formHas("morph_0"):
-		cut_spr.visible = false
-		drawMorph()
+		morph.show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
 		return
 	var t := CUTIN_T - cutin
 	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)
@@ -6869,7 +6755,11 @@ func drawCutin() -> void:
 	if cutForm: text(SP.pt, 70 - slide * 400 + 150, y0 + 204, 20, SP.c2, "left")
 	ga = oga
 	var ki: int = maxi(0, int(SAVE.kit))
-	if CUTIN_ART.has(ki):
+	if not cutForm and superOf().kind == "rider":
+		cut_spr.texture = kit_tex("morph_2")
+		cut_spr.region_rect = Rect2(0, 0, 589, 484)
+		cut_spr.scale = Vector2(228 / 484.0, 228 / 484.0)
+	elif CUTIN_ART.has(ki):
 		cut_spr.texture = CUTIN_ART[ki]
 		cut_spr.region_rect = Rect2(0, 0, 600, 493)
 		cut_spr.scale = Vector2(228 / 493.0, 228 / 493.0)
@@ -6903,6 +6793,7 @@ func _draw() -> void:
 		title_spr.visible = mode == "title" and not setOpen and not tt.is_empty()
 	if cut_spr:
 		cut_spr.visible = false
+		morph.visible = false
 	if title_fx:
 		var on := mode == "title" and not setOpen
 		title_fx.visible = on

@@ -3,7 +3,7 @@
 usage: python3 -I tools/cut_form_rider.py
 Reads  art/form/rider_{a,b,t}.jpg and the kit's own walk6 frames (rider_c, the walk sheet, is not used)
 Writes godot/assets/kits/4/form/<frame>.png + meta.json ({frame: [anchor x, base y]})
-and    godot/assets/kits/4/form/morph_{0,1,2}.png, the large pictures of the transformation scene.
+and    godot/assets/kits/4/form/morph_*.png, the large pictures of the transformation scene.
 """
 import json
 import os
@@ -21,7 +21,7 @@ SHEETS = {
                   ("flykick", 1690), ("win", 2412)])}
 
 
-MORPH = .6  # size of the large pictures
+PAD = 60
 STEP_FR = (0, 1, 4, 5, 2)  # as in Game.gd
 
 
@@ -116,6 +116,42 @@ def suit_legs(im):
     return Image.fromarray(q.astype(np.uint8)), hem
 
 
+def big(im, belt, name, meta):
+    """A picture for the transformation scene: full size, soft clean edge. The last one also gets three pictures of
+    light: _e the body as energy, _h its halo (PAD wider on each side), _v the lit visor."""
+    q = np.array(im).astype(float)
+    m = q[..., 3] > 0
+    m = nd.binary_opening(nd.binary_erosion(m, iterations=2), iterations=1)
+    # colours at the rim come from just inside it, so no paper white shows
+    core = nd.binary_erosion(m, iterations=2)
+    near = nd.distance_transform_edt(~core, return_distances=False, return_indices=True)
+    rgb = q[..., :3][near[0], near[1]]
+    a = np.clip(nd.gaussian_filter(m.astype(float), .9), 0, 1)
+
+    def out(n, c, al):
+        Image.fromarray(np.dstack([np.clip(c, 0, 255), np.clip(al, 0, 1) * 255]).astype(np.uint8)).save(f"{OUT}/{n}.png")
+
+    out(name, rgb, a)
+    meta[name] = [round(belt), im.height]
+    if name != "morph_2":
+        return
+    lum = rgb.mean(2) / 255
+    edge = np.clip(np.hypot(nd.sobel(nd.gaussian_filter(lum, 1.5), 0), nd.sobel(nd.gaussian_filter(lum, 1.5), 1)) * .9, 0, 1)
+    rim = np.clip(1 - nd.distance_transform_edt(m) / 16, 0, 1) ** 1.6
+    e = np.clip(.2 + .3 * lum + .5 * edge + .7 * rim, 0, 1)[..., None]
+    c = np.array([16, 120, 78]) * (1 - e) + np.array([225, 255, 240]) * e  # green light, white where it is strongest
+    out("morph_e", c, a)
+    meta["morph_e"] = meta[name]
+    big_ = np.pad(m.astype(float), PAD)
+    out("morph_h", np.full((*big_.shape, 3), 255), nd.gaussian_filter(big_, 9) * .55 + nd.gaussian_filter(big_, 26) * .7)
+    meta["morph_h"] = [round(belt) + PAD, im.height + PAD]
+    r_, g_, b_ = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    v = m & (g_ > r_ + 30) & (g_ > b_ + 12)
+    v[int(im.height * .3):] = False
+    out("morph_v", np.array([120, 255, 180]) * .5 + rgb * .9, nd.gaussian_filter(v.astype(float), 1.2))
+    meta["morph_v"] = meta[name]
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     pics = {}
@@ -139,15 +175,7 @@ def main():
 
     for n, (im, belt, s) in pics.items():
         if n.startswith("morph_") or n == "pose":
-            f = shrink(im, MORPH)
-            m = n if n != "pose" else "morph_2"
-            f.save(f"{OUT}/{m}.png")
-            meta[m] = [round(belt * MORPH), f.height]
-            if m == "morph_2":  # the same figure as pure light, for the armour to land on
-                q = np.array(f)
-                q[..., :3] = 255
-                Image.fromarray(q).save(f"{OUT}/morph_s.png")
-                meta["morph_s"] = meta[m]
+            big(im, belt, n if n != "pose" else "morph_2", meta)
         if not n.startswith("morph_"):
             save(n, im, belt, s)
     # The walk sheet keeps the same foot on the ground in every picture, which looks like limping. So the steps

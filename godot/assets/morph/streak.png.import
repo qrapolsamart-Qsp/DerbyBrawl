@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqyur0uai2nsb"
-path="res://.godot/imported/morph_s.png-da36db2bd3b08507ef0acf978f9590b1.ctex"
+uid="uid://mt7nvo5jr8es"
+path="res://.godot/imported/streak.png-d6d5ed3817ada2ea42f324bdd3ca8eb0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/kits/4/form/morph_s.png"
-dest_files=["res://.godot/imported/morph_s.png-da36db2bd3b08507ef0acf978f9590b1.ctex"]
+source_file="res://assets/morph/streak.png"
+dest_files=["res://.godot/imported/streak.png-d6d5ed3817ada2ea42f324bdd3ca8eb0.ctex"]
 
 [params]
 

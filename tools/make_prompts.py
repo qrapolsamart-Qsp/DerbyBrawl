@@ -321,6 +321,36 @@ team("form", "ร่างแปลงของพระเอก", "แปล�
     (f"{key}-{n}", "ร่างแปลง", f"{th} {PART[n]}", ref, form(look, keep, n)) for ns in ("abc", "d") for key, th, ref, look, keep in FORMS for n in ns])
 
 
+_KID = ("red headband with two tails, cream scarf flying behind him, black and white vertical striped football shirt, black shorts, black socks, "
+        "white shoes")
+_REF = "Using the attached sprite sheet of this exact character as reference, "
+_PLAIN = ("in exactly the same pixel-art style, size, scale and outfit. Pure white background, no text, no logos, no shadows, no glow or effects. "
+          "3 columns x 2 rows, full body, well separated with plenty of white space, character FACING RIGHT.")
+team("belt", "ฉากคาดเข็มขัดแปลงร่าง ไรเดอร์สาลิกา", "แนบแผ่นไรเดอร์ 8 ท่าที่ส่งมาแล้ว gen พร้อมกันได้ทั้ง 3 แผ่น", "#1f9d63", [
+    ("a", "ท่า", "คาดเข็มขัด 6 ท่า", "hero-4.jpg", _REF + "draw 6 more poses of the same young man BEFORE he transforms, " + _PLAIN +
+     """ Feet planted wide apart at the same spot in every pose:
+1) reaching behind his back with his right hand, glaring forward
+2) holding a chunky silver belt buckle straight out in front of him in one hand, the two loose ends of the belt hanging down
+3) pulling the silver belt open wide with both hands at chest height, the strap stretched tight between his fists
+4) pressing the buckle against the front of his waist with one hand, the strap swinging round behind him
+5) the belt is now locked round his waist over the shorts, one arm swept across his chest, the other fist pulled back at his hip
+6) belt on, one arm thrown up diagonally to the right with a flat hand, the other hand slapping the buckle, shouting
+Belt (the same in every pose): thick silver segmented belt with a large oval silver buckle, an original design, a small green gem in the middle.
+Outfit (keep exactly): """ + _KID + ". No belt in pose 1."),
+    ("b", "ท่า", "ค่อยๆ กลายร่าง 6 ขั้น ท่าต้องตรงกันทุกรูป", "hero-4.jpg", _REF + "draw 6 stages of one transformation, " + _PLAIN +
+     """
+VERY IMPORTANT: all 6 pictures show EXACTLY the same pose, the same outline, the same size and the same position inside the cell, like frames of an animation. Only the clothes change. Pose: feet wide apart, one arm thrown up diagonally to the right with a flat hand, the other fist at the belt.
+1) the young man in his normal clothes with the silver belt on
+2) black armoured boots and white knee pads have appeared, the rest is still his normal clothes
+3) the black suit now covers both legs up to the belt, the shirt, arms and head are still normal
+4) the black and white armoured chest and the white feather shoulder pads have appeared, bare arms, his own head
+5) black armoured arms and gloves have appeared, his own face, the helmet just closing round the back of his head
+6) complete: the black bird helmet with green eyes, white feather crest and silver beak, exactly like the attached rider
+Normal clothes: """ + _KID + ". The cream scarf stays the same in all 6 pictures."),
+    ("c", "ภาพซูม", "เข็มขัดล็อก และหมวกปิดหน้า", "hero-4.jpg", """Using the attached sprite sheet as reference for the character and pixel-art style, draw one picture split into two wide panels, one above the other, the same size, separated by a thick pure white line. Detailed pixel art, strong rim light from the right, plain pure black background in both panels, no text, no logos, no glow effects.
+TOP PANEL: cinematic close-up of the waist of the young man before he transforms, black and white striped shirt and black shorts, his hand slamming a large oval silver buckle with a green gem onto the front of a thick silver segmented belt, the metal clasps just snapping shut.
+BOTTOM PANEL: cinematic close-up of the head and shoulders of the same character facing right, the black bird helmet with a white feather crest is closing over his face in separate metal plates, one fierce eye still visible through the gap, the green eye lens on the other side already in place, cream scarf round his neck.""")])
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"manu", "liverpool", "everton", "newcastle"}
@@ -348,7 +378,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["form", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["belt", "form", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["oni", "bio", "gold"].index(i["id"].split("-")[1]) if t["key"] == "form" else 0)
