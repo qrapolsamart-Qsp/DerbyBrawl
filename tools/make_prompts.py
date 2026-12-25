@@ -207,6 +207,39 @@ STAND = (
     "Row 2: 4) powerful straight punch to the left, arm fully extended, glasses shining  5) pushing up his glasses with one finger, smug smile  "
     "6) shocked, glasses crooked, mouth open, arms thrown up")
 
+TV_STAND = (
+    "Pixel-art sprite sheet for a 2D side-scrolling beat 'em up (16-bit arcade style). Two pictures are attached. Picture 1 is a sprite sheet: "
+    "use it ONLY for art style, line thickness and proportions. Picture 2 is a photo: use it ONLY for the clothes, the hair colour and the "
+    "friendly mood of the person in front, and invent a new exaggerated cartoon character with a simplified comic face. It must NOT be a "
+    "portrait: nobody should recognise the person. Ignore everything in the background of the photo. Pure white background, no text, no "
+    "letters, no numbers, no logos, no club badge, no sports-brand mark, no shadows, no glow and no visual effects.\n\n"
+    "Character: an over-optimistic TV football presenter who believes his team will win the league every single year. Very big round head, "
+    "huge puffy glossy black hair swept up like a wave, thick happy eyebrows, tiny sparkling eyes, round pink cheeks, an enormous grin that "
+    "is far too wide. Black tracksuit jacket with a stand-up collar, one thin plain red line down each sleeve and four red Chinese knot "
+    "buttons down the front. The chest is completely plain. A small microphone is clipped to the collar. He is drawn ONLY FROM THE WAIST UP, "
+    "cut off in a straight horizontal line at the waist, no legs, because he will be placed inside a television screen in the game.\n\n"
+    "Layout: 4 columns x 2 rows, 8 poses, the same size and scale, well separated with plenty of white space, nothing touching the "
+    "neighbouring pose, character turned slightly TO THE LEFT:\n"
+    "Row 1: 1) hands folded in front of him, big smile, calm  2) talking excitedly, one open hand held out to the left  3) pointing far to the "
+    "left with one stiff arm, mouth open, arguing  4) laughing out loud with closed eyes, one hand on his belly\n"
+    "Row 2: 5) cheering wildly, both fists up in the air, mouth wide open  6) shocked, hair standing on end, mouth open, both hands on his "
+    "cheeks  7) covering his eyes with one hand, ashamed  8) begging with both palms pressed together, crying")
+
+TV_SET = (
+    "Pixel-art sprite sheet for a 2D side-scrolling beat 'em up (16-bit arcade style, same style and line thickness as the attached reference "
+    "sheet; use the reference ONLY for art style, do NOT copy its characters). Pure white background, no people, no text, no letters, no "
+    "numbers, no logos, no brand mark, no shadows on the ground, no glow.\n\n"
+    "Object: one chubby old-fashioned television set from the 1980s, seen straight from the front: glossy red case with rounded corners and "
+    "black trim, two round golden knobs and a small speaker grille in a narrow strip on the right side, two short silver aerials on top "
+    "forming a V, small black feet. The large screen takes up most of the front, is a rounded rectangle a little wider than high, and is "
+    "completely flat plain dark blue with nothing on it.\n\n"
+    "Layout: 3 columns x 2 rows, 6 pictures of the SAME television, exactly the same size and the same front view in every cell, well separated "
+    "with plenty of white space:\n"
+    "Row 1: 1) switched on, plain dark-blue screen  2) screen full of black and white static noise  3) switched off, plain black screen\n"
+    "Row 2: 4) damaged: big white cracks across the dark-blue screen, one aerial bent  5) badly broken: screen smashed with a black hole in the "
+    "middle, case dented, aerials hanging down  6) blown to pieces: the parts of the television (case pieces, knobs, aerials, bits of glass) "
+    "flying apart, all inside the same cell")
+
 
 team("extra", "ตัวพิเศษโผล่ได้ทุกด่าน", "คนที่แฟนบอลไทยอยากตื้บ", "#7a3cc2", [
     ("keyboard-troll", "ตัวพิเศษ", "เกรียนคีย์บอร์ด", MAN, special("A Thai keyboard troll who is only brave online: skinny, hunched teenager with light-tan skin, greasy black bowl-cut hair over his eyes, dark rings under the eyes, smug crooked grin, big glowing green gaming headset, oversized plain purple hoodie with the sleeves too long, grey shorts, white socks in rubber flip-flops. He carries a big black gaming keyboard with rainbow-coloured blank keys in every upright pose.", "typing furiously on the keyboard held on his left forearm, wicked laughing face", "swinging the keyboard flat to the left with both hands like a bat, body twisted", "cowardly pose: hiding his face behind the keyboard, knees shaking, sweating", "running away in panic, FACING RIGHT in this pose only, looking back over his shoulder, keyboard hugged to his chest")),
@@ -216,7 +249,10 @@ team("extra", "ตัวพิเศษโผล่ได้ทุกด่า�
     ("ex-player", "ตัวพิเศษ", "อดีตนักเตะปากแจ๋ว", MAN, special("A retired Thai club footballer turned loud TV critic who thinks everything was better in his day: about fifty-five, dark tan skin, once athletic but now with a round belly, grey curly mullet, thick grey sideburns, gold front tooth, a tight faded old-fashioned plain maroon football shirt with a wide white collar that no longer covers his belly, very short white 1980s shorts, bandaged knees, old black football boots.", "wagging one finger to the left, other hand on his hip, mouth wide open lecturing", "old-school sliding tackle along the ground to the left, one leg stretched out, both hands up as if innocent", "holding his aching lower back with both hands, bent forward, face in pain", "powerful old-style toe-poke kick to the left, kicking leg fully extended")),
     ("ex-national", "ตัวพิเศษ", "อดีตทีมชาติปากแจ๋ว", MAN, special("A retired Thai national-team star who reminds everyone of it all the time: about forty-five, tan skin, lean and upright, square jaw, slicked-back black hair with a white streak, thin goatee, a plain navy-blue tracksuit jacket with gold trim wide open over a plain navy football shirt, navy shorts, white socks pulled up high, silver boots, a dozen round gold medals hanging round his neck, a plain gold captain's armband.", "standing to attention, chest out, one fist on his heart, eyes closed, extremely proud", "swinging a bunch of his medals by their ribbons to the left like a flail, arm fully extended", "flying header to the left, body horizontal in the air, arms back, medals trailing", "kissing one of his medals, one eyebrow raised, looking down on everyone")),
     ("stats-guru", "ตัวพิเศษ", "เซียนสถิติ (ตัวคน)", MAN, special("A Thai office worker who argues about football only with statistics: about thirty-five, tan skin, slightly overweight, tired eyes with bags, neat side-parted black hair, light-blue long-sleeved office shirt with rolled-up sleeves and sweat patches, loosened dark-red tie, a blank white staff card on a lanyard, grey suit trousers, brown leather shoes, a black laptop bag across his body. He holds an open silver laptop on his left forearm in every upright pose.", "summoning pose: legs wide apart, body bent back dramatically, right hand spread open in front of his face, left arm pointing down behind him", "slamming the closed laptop to the left with both hands, body twisted", "typing very fast on the laptop, grinning, one finger pointing up as if he has found proof", "in shock, laptop dropped, both hands on his cheeks, mouth wide open")),
-    ("stats-stand", "ตัวพิเศษ", "เซียนสถิติ (ตัวสแตนด์) แนบ 2 ภาพ: ภาพนี้ กับรูปถ่ายที่ส่งมา", MAN, STAND)])
+    ("stats-stand", "ตัวพิเศษ", "เซียนสถิติ (ตัวสแตนด์) แนบ 2 ภาพ: ภาพนี้ กับรูปถ่ายที่ส่งมา", MAN, STAND),
+    ("tv-uncle", "ตัวพิเศษ", "ลุงรีโมต (เจ้าของสแตนด์ทีวี)", MAN, special("A Thai uncle who lives in front of his television and believes everything it says: about sixty, tan skin, short and stocky with a big round belly, thin grey hair standing up at the back, bushy grey eyebrows, sleepy eyes, a plain bright red football shirt that is too tight, a red and white checked Thai loincloth tied round his waist as a belt, loose khaki knee-length shorts, bare hairy legs, blue rubber flip-flops. He holds a ridiculously large black television remote control with plain coloured buttons, as long as his forearm, in his right hand in every upright pose.", "summoning pose: legs wide apart, body bent back dramatically, the remote control pointed high up into the air behind him, other hand spread open in front of his face", "swinging the remote control hard to the left like a club, arm fully extended, body twisted", "pointing the remote control straight to the left and pressing it wildly with his thumb, shouting", "in shock, the remote control broken in two in his hands, mouth wide open")),
+    ("tv-stand", "ตัวพิเศษ", "สแตนด์ในทีวี (ตัวพิธีกร) แนบ 2 ภาพ: ภาพนี้ กับรูปถ่ายที่ส่งมา", MAN, TV_STAND),
+    ("tv-set", "ตัวพิเศษ", "ตัวเครื่องทีวี", MAN, TV_SET)])
 
 
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
@@ -246,8 +282,10 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["sunderland", "villa", "spurs", "city", "extra"]  # only the characters are missing there
+        first = ["extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
+        for t in left:
+            t["items"].sort(key=lambda i: "-tv-" not in i["id"])
         json.dump(left, f, ensure_ascii=False, indent=1)
     print({t["key"]: len(t["items"]) for t in left})
 
