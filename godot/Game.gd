@@ -755,7 +755,7 @@ func addSp(v: float) -> void:
 
 # the transform button: on, and off again to save what is left of the bar
 func formButton(p: Ent) -> void:
-	if hotCd > 0 or p.state in ["sp", "caught", "down", "charge", "cpunch", "grab", "gthrow"] or p.z > 0 or cut > 0 or injT > 0: return
+	if hotCd > 0 or p.state in ["sp", "caught", "down", "charge", "cpunch", "grab", "gthrow", "morph"] or p.z > 0 or cut > 0 or injT > 0: return
 	if hotT > 0: endForm()
 	elif sp < SP_MIN: refuse("SP ยังไม่พอ")
 	else: startForm()
@@ -764,11 +764,14 @@ func startForm() -> void:
 	hotT = ceili(sp / SP_DRAIN)
 	hotCd = 40
 	spWarn = false
-	cutForm = true
-	cutin = CUTIN_T
-	morphT = Morph.AGAIN if formSeen else 0
 	stillN = 0
-	if formHas("step_5"): cutin = Morph.END - (Morph.AGAIN if formSeen else 0)
+	if formSeen:  # the scene plays once a stage; after that he changes on the pitch, in the middle of the fight
+		P.carry = null
+		setst(P, "morph")
+	else:
+		cutForm = true
+		morphT = 0
+		cutin = Morph.END if formHas("step_5") else CUTIN_T
 	if P.wpn != null and formHas("c_guard") and not formHas("p_ready"): dropWpn(false)  # nobody has drawn him with the pipe
 	roar(1.0)
 	snd(110, .7, "sawtooth", .06)
@@ -796,6 +799,48 @@ func formBlast() -> void:
 	for e in foes.duplicate():
 		if e.hp > 0 and not is_boss(e) and e.state != "down" and absf(e.x - P.x) < 170 and absf(e.y - P.y) < 70:
 			hit(P, e, 6, true, sg1(e.x - P.x) * 9)
+
+# the quick change: the same poses at his own size, while the world goes on. Nothing can touch him meanwhile.
+const QUICK := [[0, "belt_1"], [9, "belt_2"], [18, "belt_3"], [25, "belt_5"], [31, "step_0"], [36, "step_1"], [42, "step_2"], [48, "step_3"], [54, "step_4"], [60, "step_5"]]
+const QUICK_T := 68
+
+func quickStep(p: Ent) -> void:
+	p.inv = maxi(p.inv, 2)
+	if p.t in [2, 10]: whoosh(1.0)
+	if p.t == 19:
+		matSnd("pipe", .8)
+		thud(1.0)
+	if p.t == 31: whoosh(1.6)
+	for i in range(5, QUICK.size()):
+		if p.t == QUICK[i][0]:
+			snd(330 + 110 * (i - 4), .16, "triangle", .05)
+			burst(p.x, p.y, (i - 4) * 24.0, 5, [formOf().c1, formOf().c2, "#ffffff"], 4.0)
+			rumble(.3, .08)
+	if p.t >= QUICK_T:
+		setst(p, "idle")
+		formBlast()
+
+func quickFrame(t: int) -> String:
+	var k := "belt_1"
+	for q in QUICK:
+		if t >= q[0]: k = q[1]
+	if formHas("s" + k): return "s" + k
+	return "super" if t < 31 else ("c_upper" if t < 60 or not formHas("pose") else "pose")
+
+# a ring of light climbs him from the boots to the head
+func drawQuick(e: Ent, front: bool) -> void:
+	var c := Color(formOf().c1)
+	var o := Vector2(e.x, e.y - 62)
+	if not front:
+		var s := minf(1, e.t / 20.0)
+		glowPic("glow", o, Vector2(1.5, 1.7) * s, Color(c.r, c.g, c.b, .55))
+		if e.t >= 31: glowPic("rays", o, Vector2(.42, .42), Color(c.r, c.g, c.b, .6), e.t * .03)
+		return
+	if e.t >= 18 and e.t < 31: glowPic("flare", o + Vector2(e.face * 2, 2), Vector2(.4, .4) * (1 - (e.t - 18) / 16.0), Color(1, 1, 1, .95))
+	if e.t >= 34 and e.t < 64:
+		var y := e.y - (e.t - 34) * 4.3
+		glowPic("glow", Vector2(e.x, y), Vector2(1.3, .14), Color(c.r, c.g, c.b, .95))
+		glowPic("flare", Vector2(e.x, y), Vector2(.32, .22), Color(1, 1, 1, .9))
 
 # the sounds of the full transformation scene; Morph.gd has its pictures and its clock
 const Morph := preload("res://Morph.gd")
@@ -854,7 +899,7 @@ func endForm() -> void:
 
 # once per frame while transformed
 func formStep() -> void:
-	if P.state != "sp": sp = maxf(0, sp - SP_DRAIN)  # the super move is on the house
+	if not P.state in ["sp", "morph"]: sp = maxf(0, sp - SP_DRAIN)  # the super move is on the house
 	if hasPower("heal") and G % 24 == 0 and P.hp > 0: P.hp = minf(P.mx_hp, P.hp + 1)
 	if sp <= 0 or P.hp <= 0:
 		endForm()
@@ -1637,6 +1682,13 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		if kd: t.pois = 0
 	var hugged: bool = t == P and P.state == "caught" and not kd and t.hp > 0
 	# the hero hit from behind lurches forward instead of turning round
+	var broken: bool = t == P and P.state == "charge" and not kd and t.hp > 0
+	if broken:
+		P.stun = CHARGE_STUN
+		heldA = -999  # the button has to be let go first
+		fx.append({k = "txt", s = "ชาร์จหลุด! มึน!", x = P.x, y = P.y, z = 165.0, t = 0})
+		snd(220, .3, "sawtooth", .05)
+		if autotest: move_count["charge_broken"] = int(move_count.get("charge_broken", 0)) + 1
 	var from_back: bool = t == P and not kd and t.hp > 0 and kb != 0 and int(sign(kb)) == P.face
 	if t == P:
 		P.hk = "hurt_back" if from_back else ("hurt_hi" if dmg >= 10 else "hurt")
@@ -1679,7 +1731,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 			swell += .1 if t.hp <= 0 else .05
 		elif t == P:
 			swell += .04
-	elif t == P and (hotT > 0 or armoured(P)) and P.state != "down":  # too angry to flinch
+	elif t == P and not broken and (hotT > 0 or armoured(P)) and P.state != "down":  # too angry to flinch
 		thud(.75)
 		shake = maxf(shake, 3)
 	elif t.state == "header" and a == P:  # too hard-headed to be stopped by a light punch
@@ -2085,12 +2137,14 @@ var bufT := 0
 var jump_hit := false  # true while a jump kick is landing
 
 # ---- teaching: one move at a time, each until it has been done a few times
-# ---- the charged punch: hold the punch button, let go. Three levels; from the second on nothing makes him flinch.
+# ---- the charged punch: hold the punch button, let go. Below the third level it is only a harder punch; the third
+# sends them flying. A blow that lands while he gathers strength breaks it and leaves him dazed.
 const CHARGE_HOLD := 13  # frames the button must be held before he starts to gather strength
 const CHARGE_AT := [18, 46, 80]  # frames at which each level is reached
-const CHARGE_DMG := [2.2, 3.6, 5.5]
+const CHARGE_DMG := [1.6, 2.4, 5.5]
+const CHARGE_STUN := 75
 const CHARGE_COL := ["#ffd23f", "#ff8a2a", "#ff3a1a"]
-const CHARGE_TXT := ["หมัดหนัก!!", "หมัดเดือด!!!", "หมัดล้างแค้น!!!!"]
+const CHARGE_TXT := ["หมัดหนัก!", "หมัดเดือด!!", "หมัดล้างแค้น!!!!"]
 var heldA := 0  # frames the punch button has been down
 
 func chargeLv(p: Ent) -> int:
@@ -2144,7 +2198,7 @@ func chargeStep(p: Ent, mx: int, my: int) -> void:
 # he shoots forward behind his fist and everyone in the way goes flying
 func chargePunch(p: Ent) -> void:
 	var run := 9 + 3 * p.cl
-	if p.t <= run:
+	if p.t <= run and (p.cl == 3 or p.hs.is_empty()):  # only the full one runs on through them
 		p.x += p.face * (7.0 + 2.4 * p.cl) * (1.0 - .6 * p.t / float(run))
 		if p.t % 2 == 0:
 			trail.push_front({x = p.x, y = p.y, z = 0.0, k = tumFrame(p), f = p.face})
@@ -2154,10 +2208,10 @@ func chargePunch(p: Ent) -> void:
 		if p.cl == 3:
 			for e in foes:
 				if is_boss(e) and not p.hs.has(e): e.pois = 99  # a full charge floors even a boss
-		strikeP(p, p.h.reach + 6 + 8 * p.cl, p.h.dmg * CHARGE_DMG[p.cl - 1], true, 30.0)
+		strikeP(p, p.h.reach + 6 + 8 * p.cl, p.h.dmg * CHARGE_DMG[p.cl - 1], p.cl == 3, 30.0)
 		var got := p.hs.keys().filter(func(o): return not before.has(o) and o in foes)
 		for e in got:
-			if e.state == "down" and (p.cl == 3 or not is_boss(e)):  # a full charge sends even the boss
+			if e.state == "down" and p.cl == 3:  # a full charge sends even the boss
 				e.thrown = true
 				e.wl = p.cl
 				e.vx = p.face * (15.0 + 4.0 * p.cl)
@@ -2165,8 +2219,8 @@ func chargePunch(p: Ent) -> void:
 			burst(e.x, e.y, 70, 6 + 5 * p.cl, FIRE_COLS, 6.0 + p.cl)
 		if not got.is_empty() and before.filter(func(o): return o in foes).is_empty():  # the first one takes the full weight
 			var c: Ent = got[0]
-			hitstop = maxi(hitstop, [7, 11, 18][p.cl - 1])
-			shake = maxf(shake, [8.0, 13.0, 20.0][p.cl - 1])
+			hitstop = maxi(hitstop, [6, 8, 18][p.cl - 1])
+			shake = maxf(shake, [5.0, 8.0, 20.0][p.cl - 1])
 			thud(1.4)
 			thud(1.2)
 			snd(55, .4, "triangle", .09)
@@ -2212,7 +2266,7 @@ func wallSplat(e: Ent) -> void:
 	if autotest: move_count["splat"] = int(move_count.get("splat", 0)) + 1
 
 func armoured(p: Ent) -> bool:
-	return chargeLv(p) >= 2 or p.state == "cpunch"
+	return p.state == "cpunch" and p.cl == 3
 
 # ---- the kicks that belong to a combo: J K = knee in the stomach, J J K (or J K K) = sent flying into the others,
 # J J J K = the uppercut's victim is volleyed out of the air
@@ -2542,6 +2596,7 @@ func upPlayer() -> void:
 				p.pcd = 26
 			else: chargeStep(p, mx, my)
 		"cpunch": chargePunch(p)
+		"morph": quickStep(p)
 		"stomp":
 			var v = p.stp
 			var ok: bool = v != null and v.state == "down" and v.z <= 0 and v.hp > 0
@@ -4723,9 +4778,7 @@ func step() -> void:
 				return
 			if cutin > 0:  # the world waits while the super move cut-in shows
 				if cutForm and pressed.get("f", false) and cutin < Morph.END - 12: cutin = mini(cutin, 1)
-				var quick := formSeen if cutForm else supSeen
-				if cutForm and formHas("step_5"): quick = quick and cutin % 3 == 0  # it already starts later; only a little faster
-				cutin = maxi(0, cutin - (2 if quick else 1))
+				cutin = maxi(0, cutin - (2 if supSeen and not cutForm else 1))
 				if cutForm and formHas("step_5"): morphStep()
 				if cutin == 0:
 					if cutForm: formBlast()
@@ -5124,6 +5177,7 @@ func stepFrame() -> int:
 func tumFrame(e: Ent) -> String:
 	var t := e.t
 	match e.state:
+		"morph": return quickFrame(t)
 		"caught": return gfr("caught")
 		"dash": return gfr("run_%d" % (fl(t / 5.0) % 2))
 		"dashatk":
@@ -5177,12 +5231,16 @@ func tumFrame(e: Ent) -> String:
 				return gfr("sup_0")
 			return gfr("sup_0") if t < R * .55 else (gfr("sup_1") if t < R else gfr("sup_2"))
 		"hurt": return gfr(e.hk) if e.hk != "hurt" else "hurt"
-		"down": return "fall" if (e.z > 0 or t < 14) else ("getup" if t > 50 else "lie")
+		"down":
+			if e.z <= 0 and t >= 58 and formHas("rise"): return "rise"
+			if e.z <= 0 and t >= 14: return "getup" if t > (46 if formHas("rise") else 50) else "lie"
+			return "fall_low" if e.vz < -1.5 and formHas("fall_low") else "fall"
 		"win": return gfr("win_%d" % e.wv)
 	if e.carry != null:
 		return "lift"
 	if e.wpn != null:
 		return "p_ready"
+	if e.stun > 0: return "rise" if formHas("rise") else gfr("hurt_back")  # dazed
 	if poseT > 0 and formHas("pose"): return "pose"
 	if e.lt > 0:
 		return gfr("land")
@@ -5523,8 +5581,10 @@ func drawTum(e: Ent) -> void:
 		drawCharge(e, false)
 		if e.state == "charge" and chargeLv(e) > 0 and walkD <= 0: jit = [-1.0, 1.0][G / 2 % 2] * chargeLv(e) * .7
 	if e.state == "sp" and superOf().kind == "rider": drawRiderKick(e)
+	if e.state == "morph": drawQuick(e, false)
 	drawHero(k, e.x + e.face * lie + jit, e.y - e.z - air, e.face, e.hf > 0 or (e.state == "charge" and e.t > 18 and chargeLv(e) == 3 and G % 8 < 2), breath)
 	if e.state in ["charge", "cpunch"]: drawCharge(e, true)
+	if e.state == "morph": drawQuick(e, true)
 	if hotT > 0: drawForm(e, true)
 	if e.carry != null:
 		var hy := 136.0
@@ -6701,7 +6761,7 @@ func helpRows() -> Array:
 	var k := kb_name("k")
 	var j := kb_name("j")
 	return [["ก้านซ้ายหรือปุ่มทิศ" if pad else "ลูกศร หรือ WASD", "เดิน (เดินเฉียงได้)"],
-		[n.call("a"), "คอมโบ 3 จังหวะ · กดค้างแล้วปล่อย = หมัดชาร์จ 3 ระดับ / หยิบของ / ขว้างของ"],
+		[n.call("a"), "คอมโบ 3 จังหวะ · กดค้างจนเต็มแล้วปล่อย = หมัดล้างแค้น (โดนตีก่อนจะมึน) / หยิบของ / ขว้างของ"],
 		["คอมโบเตะ", "%s %s เข่าจุก · %s %s %s เตะส่งใส่พวกมัน · %s %s %s แล้ว %s วอลเลย์กลางอากาศ!" % [a, k, a, a, k, a, a, a, k]],
 		[n.call("k"), "เตะแรงล้มศัตรู เตะโล่และกระดานให้แตก / ขว้างของ"],
 		[n.call("j"), "กระโดด (กด %s หรือ %s กลางอากาศ = เตะ · วิ่งก่อนกระโดด = เตะล้ม)" % [a, k]],
@@ -6830,7 +6890,7 @@ func drawGrade() -> void:
 # Super move cut-in: a dark band slides over the screen with the hero's art and the move name.
 func drawCutin() -> void:
 	if cutForm and formHas("step_5"):
-		morph.show_at(morphT, clampf(minf((morphT - (Morph.AGAIN if formSeen else 0)) / 6.0, cutin / 10.0), 0, 1), formOf())
+		morph.show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
 		return
 	var t := CUTIN_T - cutin
 	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)

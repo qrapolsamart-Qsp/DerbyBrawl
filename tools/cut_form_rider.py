@@ -1,7 +1,7 @@
 """Cut the masked-rider transformation sheets into frames for the magpie kit.
 
 usage: python3 -I tools/cut_form_rider.py
-Reads  art/form/rider_{a,b,t,belt,steps,close}.jpg and the kit's own walk6 frames (rider_c, the walk sheet, is not used)
+Reads  art/form/rider_{a,b,t,down,belt,steps,close}.jpg and the kit's own walk6 frames (rider_c, the walk sheet, is not used)
 Writes godot/assets/kits/4/form/<frame>.png + meta.json ({frame: [anchor x, base y]})
 and    godot/assets/kits/4/form/{morph_2,belt_*,step_*,close_*}.png, the large pictures of the transformation scene.
 """
@@ -17,11 +17,13 @@ OUT = "godot/assets/kits/4/form"
 SHEETS = {
     "a": (3, .183, [("c_guard", 386), ("c_jab", 1206), ("c_cross", 2060), ("c_upper", 438), ("knee", 1250), ("kick_ext", 2040)]),
     "b": (3, .183, [("super", 386), ("release", 1206), ("block", 2042), ("jump", 428), ("jumpkick", 1230), ("hurt", 2098)]),
+    "down": (3, .183, [("hurt_hi", 430), ("fall", 1236), ("fall_low", 2064), ("lie", 424), ("getup", 1254), ("rise", 2091)]),
     "t": (4, .2, [("_a", 325), ("_b", 1038), ("pose", 1706), ("beckon", 2372), ("run_0", 385), ("slide", 1010),
                   ("flykick", 1690), ("win", 2412)])}
 
 
 PAD = 60
+SMALL = .181  # the scene's pictures at the size of the game
 STEP_FR = (0, 1, 4, 5, 2)  # as in Game.gd
 
 
@@ -223,7 +225,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     pics = {}
     for k, (cols, s, names) in SHEETS.items():
-        for (im, box), (n, belt) in zip(cells(f"art/form/rider_{k}.jpg", cols, len(names)), names):
+        for (im, box), (n, belt) in zip(cells(f"art/form/rider_{k}.jpg", cols, len(names), *((240, 30) if k == "down" else ())), names):
             pics[n] = (*crop(im, box, belt), s)
     meta = {}
 
@@ -245,6 +247,9 @@ def main():
             big(im, belt, "morph_2", meta, (309, 364, 15, 10))
         if n[0] != "_":
             save(n, im, belt, s)
+    f = Image.open(f"{OUT}/lie.png")  # drawn with his head on the right; every other kit falls on its back, head left
+    f.transpose(Image.FLIP_LEFT_RIGHT).save(f"{OUT}/lie.png")
+    meta["lie"][0] = f.width - meta["lie"][0] - 24  # as in the ordinary lie.png
     # The walk sheet keeps the same foot on the ground in every picture, which looks like limping. So the steps
     # come from his ordinary walk, dressed in the suit, under the upper body of the guard (or raised fists, to carry).
     base = json.load(open("godot/assets/kits/4/meta.json"))
@@ -265,6 +270,10 @@ def main():
             im.save(f"{OUT}/{kind}_{i}.png")
             meta[f"{kind}_{i}"] = [left, im.height]
     scene(meta)
+    for n in ("belt_1", "belt_2", "belt_3", "belt_5", "step_0", "step_1", "step_2", "step_3", "step_4", "step_5"):  # the same at the size of the game
+        f = shrink(Image.open(f"{OUT}/{n}.png"), SMALL)
+        f.save(f"{OUT}/s{n}.png")
+        meta[f"s{n}"] = [round(v * SMALL) for v in meta[n]]
     json.dump(meta, open(f"{OUT}/meta.json", "w"))
     print(len(meta), "frames")
 

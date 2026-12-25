@@ -419,6 +419,15 @@ team("scene", "ฉากแปลงร่าง อีก 3 ร่าง", "ท
     (f"{key}-{n}", "ฉากแปลงร่าง", f"{th} {what}", ref, scene(n, *rest)) for key, th, ref, *rest in SCENES
     for n, what in (("e", "แผ่น 5 สวมของแปลงร่าง 6 ท่า"), ("f", "แผ่น 6 ค่อยๆ กลายร่าง 6 ขั้น"), ("g", "แผ่น 7 ภาพซูม"))])
 
+team("down", "ท่าล้มของร่างแปลง อีก 3 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบแผ่น 1 นั้น (ภาพที่ให้ไว้คือชุดธรรมดา)", "#4a6fb5", [
+    (key, "ท่าล้ม", f"{th} แผ่น 8 โดนตี ล้ม นอน ลุก", ref, _REF + "draw 6 more poses of him, always wearing the full transformed armour, " + _PLAIN + """
+1) hit hard in the face, head snapped back, leaning backwards, one foot off the ground
+2) knocked off his feet, falling backwards through the air, one arm reaching out
+3) about to hit the ground on his back, both legs in the air
+4) lying flat on his back on the ground, knocked out, HEAD ON THE LEFT, feet on the right, arms on the ground
+5) getting up: down on one knee, one hand on the ground, looking to the right
+6) dazed: standing hunched over with his legs apart, one hand on his knee, head hanging""") for key, th, ref, *_ in SCENES])
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"manu", "liverpool", "everton", "newcastle"}
@@ -447,7 +456,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["form", "scene", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["form", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["oni", "bio", "gold"].index(i["id"].split("-")[1]) if t["key"] == "form" else 0)

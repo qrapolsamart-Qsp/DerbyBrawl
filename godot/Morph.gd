@@ -19,7 +19,6 @@ const SNAP := 352
 const DARK := 366  # silence
 const BANG := 394
 const END := 492
-const AGAIN := SWEEP  # later times in the same stage start here
 const BANDS := [[-10, 235], [150, 345], [285, 560], [270, 760]]  # rows above his feet that change at each step
 const EYES := Vector2(-28, 540)  # from the feet up, in the belt poses
 const BUCKLE := 329.0  # height of the buckle in them
