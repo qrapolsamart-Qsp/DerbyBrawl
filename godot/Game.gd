@@ -65,6 +65,7 @@ class Ent:
 	var ns := 0  # stomps taken in this knockdown
 	var ph := 1  # boss phase; 2 once it has powered up at half health
 	var ucd := 0  # boss phase 2: frames until the next big move
+	var mood := 0  # the guru's hologram: frames left of cheering (>0) or of fright (<0)
 	var burn := 0  # frames left on fire (red super)
 	var daze := 0  # gold super: frames of dizziness waiting for him when he gets up
 	var drop := false  # storm super: takes a second hit when he lands
@@ -242,6 +243,8 @@ const STAND_OUT := 40  # frames he spends calling the spirit
 const STAND_BEAT := 110  # frames from one claim to the next
 const STAND_N := 4  # claims per visit
 const STAND_S := .72  # drawn size: smaller than its owner
+const STAND_CHEER := ["เฮ!! สะใจ!!", "เฮ!! ตรงตามโมเดล!", "เฮ!! เห็นมั้ย สถิติไม่โกหก!", "เฮ!! โดนเต็ม xG!"]
+const STAND_PANIC := ["เฮ้ย!! นอกโมเดล!", "เฮ้ย!! ไม่มีในข้อมูล!", "เฮ้ย!! ค่าผิดปกติ!", "เฮ้ย!! กราฟตก!"]
 const STAND_UP := 54.0  # how high the picture hangs over its projector
 
 const INJ_T := 300  # injury time: five seconds of free hits on the beaten boss
@@ -1428,6 +1431,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		if a.state == "slide" and si == 1 and randf() < .3: quip(a, ["5.3"], [PLAYED_BALL], 60, 2)
 		elif a.state in RUN_FOULS or (a.state == "smash" and randf() < .5): played_ball(a)
 		elif randf() < .25 and a.ucd <= 0: quip(a, VO_HIT)
+	stand_feels(t)
 	grunt_hit(t, kd, kb)
 	if t == P and (kd or t.hp <= 0):
 		P.hb = null
@@ -1529,6 +1533,7 @@ func stompHit(e: Ent) -> void:
 	shake = maxf(shake, 9.0 if fin else 6.0)
 	hitstop = 6 if fin else 4
 	thud(1.25)
+	stand_feels(e)
 	grunt_hit(e, true)
 	swell += .04
 	if e.hp <= 0:
@@ -1588,30 +1593,59 @@ func played_ball(e: Ent) -> void:
 		fx.append({k = "txt", s = pick(["ไม่ฟาวล์! เล่นต่อ!", "โดนบอลก่อน! เล่นต่อ!", "กรรมการมองไม่เห็น!"]), x = P.x, y = P.y, z = 205.0, t = 0})
 	if autotest: move_count["played_ball"] = int(move_count.get("played_ball", 0)) + 1
 
-# ---- the statistics guru's spirit: floats over his shoulder and argues. It hurts nobody and nothing touches it;
+# ---- the statistics guru's hologram: hangs over his shoulder and argues. It hurts nobody and nothing touches it;
 # e.ucd is how long it stays, e.uy its eased distance from him.
 func stand_on(e: Ent) -> bool:
 	return e.k == "t" and e.ucd > 0
 
 func upStand(e: Ent) -> void:
 	e.uy = lerpf(e.uy, -e.face * 50.0, .1)
-	if e.hp <= 0 or e.state == "down":
+	if e.hp <= 0:
 		stand_gone(e)
 		return
-	var beat := (STAND_BEAT * STAND_N - e.ucd) % STAND_BEAT
-	if beat == 8:
-		var st := stat_line()
-		talk(e, st[0], STAND_BEAT - 14)
-		e.ty = st[1]
-	elif beat == 34:
-		fx.append({k = "txt", s = e.ty, x = e.x + e.uy, y = e.y, z = 225.0, t = 0})
-		snd(880, .08, "square", .025)
+	if e.mood != 0:
+		e.mood -= signi(e.mood)
+		if e.mood > 0 and e.mood % 12 == 0:
+			burst(e.x + e.uy * 1.4 + rnd(-34, 34), e.y, 130 + rnd(0, 30), 4, ["#7ff6ff", "#ffffff", "#ffd23f"], 2.6)
+	elif e.state != "down":
+		var beat := (STAND_BEAT * STAND_N - e.ucd) % STAND_BEAT
+		if beat == 8:
+			var st := stat_line()
+			talk(e, st[0], STAND_BEAT - 14)
+			e.ty = st[1]
+		elif beat == 34 and e.ty != "":
+			fx.append({k = "txt", s = e.ty, x = e.x + e.uy, y = e.y, z = 225.0, t = 0})
+			snd(880, .08, "square", .025)
 	if e.ucd == 1: stand_gone(e, false)
 
-func stand_gone(e: Ent, startled := true) -> void:
-	fx.append({k = "stand", x = e.x + e.uy, y = e.y, z = 64.0, t = 0 if startled else 12, n = 44, f = e.face})
+# somebody was just hit: every hologram on the pitch cheers when it is the player, and panics when it is its owner
+func stand_feels(t: Ent) -> void:
+	for e in foes:
+		if not stand_on(e) or e.hp <= 0: continue
+		if t == P:
+			if e.mood == 0:
+				talk(e, pick(STAND_CHEER), 54)
+				snd(660, .1, "square", .03)
+				snd(990, .16, "square", .03)
+			if e.mood >= 0: e.mood = 60
+		elif t == e:
+			if e.mood >= 0: talk(e, pick(STAND_PANIC), 44)
+			e.mood = -46
+		else: continue
+		e.ty = ""  # the claim he was making is forgotten
+		if autotest:
+			var m := "stand_cheer" if t == P else "stand_panic"
+			move_count[m] = int(move_count.get(m, 0)) + 1
+
+# broken: the owner is beaten and the picture falls to pieces; otherwise it is simply switched off
+func stand_gone(e: Ent, broken := true) -> void:
+	fx.append({k = "stand", x = e.x + e.uy * 1.4, y = e.y, z = 64.0, t = 0, n = 90 if broken else 20, f = e.face, br = broken})
 	e.ucd = 0
-	if startled: snd(420, .3, "sawtooth", .04)
+	e.mood = 0
+	if broken:
+		snd(420, .5, "sawtooth", .04)
+		snd(1500, .3, "square", .02)
+		for i in 5: burst(e.x + e.uy * 1.4 + rnd(-30, 30), e.y, 60 + i * 18, 5, ["#7ff6ff", "#2fc4e0", "#ffffff"], 3.4)
 	if autotest: move_count["stand_gone"] = int(move_count.get("stand_gone", 0)) + 1
 
 # a claim and its figure; about half of them are about how the player is really doing
@@ -5027,7 +5061,7 @@ func foeFrame(e: Ent, key: String) -> String:
 	return "back" if (key == "b2" and fl((G + e.x) / 90.0) % 5 == 4) else "stance"
 
 # the friend who does the arguing: a hologram thrown up from a disc on the ground at (x, y); up = how far he is out (0..1)
-func standPose(k: String, x: float, y: float, face: int, up: float, alpha: float) -> void:
+func standPose(k: String, x: float, y: float, face: int, up: float, alpha: float, lift := 0.0, broke := 0.0) -> void:
 	var M: Dictionary = META.foes.std
 	var s := STAND_S * (.35 + .65 * up)
 	k += "_cut"
@@ -5036,12 +5070,26 @@ func standPose(k: String, x: float, y: float, face: int, up: float, alpha: float
 	ell(x, y - 2, 20, 6, Color(.3, .95, 1, .8 * alpha))
 	var hem := y - STAND_UP * up - sin(G * .09) * 3
 	var top := hem - 88 * up
-	draw_colored_polygon(PackedVector2Array([Vector2(x - 14, y - 2), Vector2(x + 14, y - 2), Vector2(x + 52, top), Vector2(x - 52, top)]), cc(Color(.3, .9, 1, .16 * alpha)))
+	var beam := alpha * (1 - broke)
+	draw_colored_polygon(PackedVector2Array([Vector2(x - 14, y - 2), Vector2(x + 14, y - 2), Vector2(x + 52, top), Vector2(x - 52, top)]), cc(Color(.3, .9, 1, .16 * beam)))
 	if G % 97 < 5: x += 5  # a flicker now and then
-	xf(Transform2D(0, Vector2(-face * s, s), 0, Vector2(x, roundf(hem))))
-	draw_texture(FS.std[k], Vector2(-M.anchor[k], -M.base[k]), cc(Color(.55, 1.25, 1.5, .86 * alpha)))
+	var tex: Texture2D = FS.std[k]
+	var at := Vector2(-M.anchor[k], -M.base[k])
+	xf(Transform2D(0, Vector2(-face * s, s), 0, Vector2(x, roundf(hem - lift))))
+	if broke <= 0:
+		draw_texture(tex, at, cc(Color(.55, 1.25, 1.5, .86 * alpha)))
+	else:  # to pieces, from the shirt upwards: every tile slides off its own way and shrinks
+		var z := 9
+		for ty in range(0, tex.get_height(), z):
+			for tx in range(0, tex.get_width(), z):
+				var h := fmod(absf(sin(tx * 12.9 + ty * 78.2)) * 437.5, 1.0)
+				var q := clampf(broke * 2.1 - (1 - ty / float(tex.get_height())) * .8 - h * .3, 0, 1)
+				if q >= 1: continue
+				var c := at + Vector2(tx, ty) + Vector2((h - .5) * 90 * q * q, -70 * q * q * (.4 + h))
+				var d := z * (1 - q)
+				draw_texture_rect_region(tex, Rect2(c.x + (z - d) / 2, c.y + (z - d) / 2, d, d), Rect2(tx, ty, z, z), cc(Color(.55 + q, 1.25 + q * .6, 1.5 + q * .5, .9 * (1 - q * .5))))
 	xr()
-	for i in 15: rect(x - 44, top + fmod(i * 6 + G * .25, 90.0) * up, 88, 1.5, Color(.02, .12, .2, .3 * alpha))
+	for i in 15: rect(x - 44, top + fmod(i * 6 + G * .25, 90.0) * up, 88, 1.5, Color(.02, .12, .2, .3 * beam))
 
 func drawStand(e: Ent) -> void:
 	var up := 1.0
@@ -5050,13 +5098,20 @@ func drawStand(e: Ent) -> void:
 	var n := STAND_BEAT * STAND_N - e.ucd
 	var beat := n % STAND_BEAT
 	var k := "cross"
-	if e.state == "hurt": k = "facepalm"
+	var lift := 0.0
+	var x := e.x + (e.uy if stand_on(e) else -e.face * 50.0) * up * 1.4
+	if e.mood < 0:
+		k = "shock"
+		x += [-2, 2][G / 2 % 2]
+	elif e.state == "down": k = "facepalm"
+	elif e.mood > 0:
+		k = "thumbs" if e.mood % 30 > 14 else "laugh"
+		lift = absf(sin(e.mood * .2)) * 13
 	elif stand_on(e):
 		if beat >= 8 and beat < 34: k = "board" if fl(n / float(STAND_BEAT)) % 2 == 0 else "smug"
 		elif beat >= 34 and beat < 70: k = "point"
 		elif beat >= 70 and beat < 100: k = "laugh"
-	var off := e.uy if stand_on(e) else -e.face * 50.0
-	standPose(k, e.x + off * up * 1.4, e.y - 4, e.face, up, up)
+	standPose(k, x, e.y - 4, e.face, up, up, lift)
 
 func drawFS(e: Ent, key: String) -> void:
 	var M: Dictionary = META.foes[key]
@@ -5237,8 +5292,10 @@ func drawFx(f: Dictionary) -> void:
 			for i in 8:
 				var a: float = i * .785 + f.x
 				line(f.x + cos(a) * r * .4, f.y - f.z + sin(a) * r * .4, f.x + cos(a) * r, f.y - f.z + sin(a) * r, lw, col)
-		"stand":  # the spirit fades away, startled
-			standPose("gone" if f.t > 12 else "shock", f.x, f.y - 4 - f.t, f.f, 1.0, 1 - f.t / float(f.n))
+		"stand":  # the hologram goes
+			var q: float = f.t / float(f.n)
+			if f.br: standPose("shock", f.x, f.y - 4, f.f, 1.0, 1 - q * q, 0, q)
+			else: standPose("cross", f.x, f.y - 4, f.f, 1 - q, 1 - q)
 		"ring":
 			ga = 1 - f.t / 26.0
 			ells(f.x, f.y, f.t * 9 * f.s, f.t * 3 * f.s, f.col, 6)
@@ -5674,7 +5731,7 @@ func drawBubble(e: Ent) -> void:
 	var w := FB.get_string_size(e.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 24
 	var bx := e.x + e.uy if stand_on(e) else e.x  # the spirit does the talking
 	var x := clampf(bx, cam + w / 2 + 8, cam + W - w / 2 - 8)
-	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] else (204.0 if e.k == "h" else (198.0 if stand_on(e) else 172.0))))
+	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] and not stand_on(e) else (204.0 if e.k == "h" else (198.0 if stand_on(e) else 172.0))))
 	var bg := Color(1, 1, 1, .95)
 	rr(x - w / 2, y - 17, w, 34, 12, bg)
 	draw_colored_polygon(PackedVector2Array([Vector2(bx - 7, y + 16), Vector2(bx + 7, y + 16), Vector2(bx, y + 28)]), cc(bg))

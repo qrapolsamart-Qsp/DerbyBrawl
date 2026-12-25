@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-POSES = ["cross", "point", "board", "smug", "laugh", "facepalm", "shock", "gone"]
+POSES = ["cross", "point", "board", "smug", "laugh", "facepalm", "shock", "gone", "thumbs"]
 
 def tail(a):
     r, g, b, al = (a[..., i].astype(int) for i in range(4))
