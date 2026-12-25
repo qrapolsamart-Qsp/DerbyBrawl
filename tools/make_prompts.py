@@ -223,6 +223,7 @@ team("extra", "ตัวพิเศษโผล่ได้ทุกด่า�
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"manu", "liverpool", "everton", "newcastle"}
 KEEP = {"newcastle-1-quay"}
+DONE_IDS = {"extra-stats-guru", "extra-stats-stand"}  # finished one by one
 
 
 def main(out):
@@ -236,12 +237,12 @@ def main(out):
         for i in t["items"]:
             n += 1
             i["n"] = n
-            if t["key"] in DONE and i["id"] not in KEEP:
+            if i["id"] in DONE_IDS or (t["key"] in DONE and i["id"] not in KEEP):
                 continue
             with open(f"{out}/{n:02d}-{i['id']}.txt", "w") as f:
                 f.write(i["text"] + "\n")
     with open(f"{out}/prompts.json", "w") as f:
-        left = [dict(t, items=[i for i in t["items"] if t["key"] not in DONE or i["id"] in KEEP]) for t in T]
+        left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
         left.sort(key=lambda t: t["key"] != "extra")  # newest request on top; the numbers stay
         json.dump(left, f, ensure_ascii=False, indent=1)
