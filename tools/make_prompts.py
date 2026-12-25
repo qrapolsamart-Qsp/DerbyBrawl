@@ -184,6 +184,17 @@ team("var", "ห้อง VAR", "ฉากปิดเกม", "#20242c", [
     ("minion-b", "ลูกน้อง", "ลูกน้อง ช่างคุมจอ", MAN, minion("A tired video-room technician: pale, round shoulders, dark rings under his eyes, messy brown hair, big headphones, plain grey polo shirt with yellow trim, black trousers, white trainers, a loop of black cable over his shoulder.", "swinging a long black cable with a plug above his head like a lasso", "cracking the cable like a whip to the left, arm extended"))])
 
 
+# ---------------------------------------------------------------- special foes that can turn up in any stage (Thai football life)
+def special(who, a, b, c, d):
+    return minion(who, a, b).replace("10 poses (the last two cells stay empty)", "12 poses") + f"  11) {c}  12) {d}"
+
+
+team("extra", "ตัวพิเศษโผล่ได้ทุกด่าน", "คนที่แฟนบอลไทยอยากตื้บ", "#7a3cc2", [
+    ("keyboard-troll", "ตัวพิเศษ", "เกรียนคีย์บอร์ด", MAN, special("A Thai keyboard troll who is only brave online: skinny, hunched teenager with light-tan skin, greasy black bowl-cut hair over his eyes, dark rings under the eyes, smug crooked grin, big glowing green gaming headset, oversized plain purple hoodie with the sleeves too long, grey shorts, white socks in rubber flip-flops. He carries a big black gaming keyboard with rainbow-coloured blank keys in every upright pose.", "typing furiously on the keyboard held on his left forearm, wicked laughing face", "swinging the keyboard flat to the left with both hands like a bat, body twisted", "cowardly pose: hiding his face behind the keyboard, knees shaking, sweating", "running away in panic, FACING RIGHT in this pose only, looking back over his shoulder, keyboard hugged to his chest")),
+    ("keyboard-coach", "ตัวพิเศษ", "โค้ชคีย์บอร์ด", MAN, special("A Thai armchair football coach who has never coached anyone: middle-aged, tan skin, big round belly, comb-over black hair, thick moustache, small square glasses low on his nose, a whistle round his neck, a formal black suit jacket and red tie worn over a white vest, blue checked boxer shorts, bare hairy legs, brown sandals. A white computer keyboard hangs from a strap round his neck like a snack seller's tray in every upright pose.", "pointing far to the left with one stiff arm and shouting orders, other hand on the keyboard", "smashing the keyboard down to the left with both hands, body bent forward", "thinking pose: stroking his chin with closed eyes, very proud of himself", "both hands on his head in despair, mouth wide open, as if his plan has just failed")),
+    ("news-anchor", "ตัวพิเศษ", "พิธีกรข่าวกีฬา", MAN, special("A Thai TV sports news presenter who gets far too excited: slim, tan skin, very shiny black side-parted hair like a helmet, huge gleaming white teeth, thick stage make-up, bright turquoise suit jacket, white shirt and orange bow tie on top, but only plain orange football shorts, long socks and black leather shoes below, because nobody sees his legs behind the desk. He holds a big silver microphone with a plain orange foam ball in his right hand in every upright pose.", "shouting into the microphone, leaning far forward, free arm thrown up, eyes wide with excitement", "whirling the microphone on its long black cable to the left, arm fully extended, the cable stretched out straight", "arm pulled back, a thick bundle of blank white script papers in his free hand, ready to throw", "throwing the papers to the left, arm fully extended, hand open and empty"))])
+
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"manu", "liverpool", "everton", "newcastle"}
@@ -208,6 +219,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if t["key"] not in DONE or i["id"] in KEEP]) for t in T]
         left = [t for t in left if t["items"]]
+        left.sort(key=lambda t: t["key"] != "extra")  # newest request on top; the numbers stay
         json.dump(left, f, ensure_ascii=False, indent=1)
     print({t["key"]: len(t["items"]) for t in left})
 
