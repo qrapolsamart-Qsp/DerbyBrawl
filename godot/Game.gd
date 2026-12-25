@@ -65,6 +65,7 @@ class Ent:
 	var ns := 0  # stomps taken in this knockdown
 	var ph := 1  # boss phase; 2 once it has powered up at half health
 	var ucd := 0  # boss phase 2: frames until the next big move
+	var cl := 0  # player: level of the charged punch
 	var mv := ""  # player: which kick this is ("" plain, "knee", "send", "volley")
 	var mood := 0  # the guru's hologram: frames left of cheering (>0) or of fright (<0)
 	var burn := 0  # frames left on fire (red super)
@@ -87,6 +88,8 @@ class Ent:
 	var st := ""
 	var held := false
 	var thrown := false
+	var wl := 0  # punched at the edge of the screen with this charge level: flies level until he hits it
+	var stk := 0  # frames he still sticks to the edge
 
 # ---------------------------------------------------------------- data
 const HERO := {name = "ออยนิว", pos = "แฟนบอลอกหัก เสื้อ 12", no = 12, hp = 110, spd = 3.3, dmg = 10, reach = 60,
@@ -1308,7 +1311,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 			if t.ns >= 3:  # punched the shield enough: he answers with a slide, the coach with a punch
 				setst(t, "atk" if t.look == "g3c" else "slide")
 			return true
-		if P.state == "kick" or P.state == "throw" or P.state == "idle" or P.state == "walk":
+		if P.state in ["kick", "cpunch"] or P.state == "throw" or P.state == "idle" or P.state == "walk":
 			kd = true
 			dmg *= 1.3
 			matSnd("keg", 1.0)
@@ -1354,6 +1357,9 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		return true
 	if a is Ent and a != P and a.rage > 0 and (si == 1 or si == 3 or a.k == "h"):  # ordered in by the glasses fan or the cheer leader: hits harder
 		dmg *= 1.25
+	if t == P and armoured(P) and P.hp > dmg:
+		kd = false
+		dmg *= .6
 	dmg = round(dmg * (.5 if t == P and hotT > 0 else 1.0))
 	if t != P and t.k == "B" and not t.fin and t.hp - dmg <= 0:
 		if t.ph == 1:  # never skips phase 2, however hard the blow
@@ -1463,7 +1469,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 			swell += .1 if t.hp <= 0 else .05
 		elif t == P:
 			swell += .04
-	elif t == P and hotT > 0 and P.state != "down":  # too angry to flinch
+	elif t == P and (hotT > 0 or armoured(P)) and P.state != "down":  # too angry to flinch
 		thud(.75)
 		shake = maxf(shake, 3)
 	elif t.state == "header" and a == P:  # too hard-headed to be stopped by a light punch
@@ -1799,6 +1805,134 @@ var bufT := 0
 var jump_hit := false  # true while a jump kick is landing
 
 # ---- teaching: one move at a time, each until it has been done a few times
+# ---- the charged punch: hold the punch button, let go. Three levels; from the second on nothing makes him flinch.
+const CHARGE_HOLD := 13  # frames the button must be held before he starts to gather strength
+const CHARGE_AT := [18, 46, 80]  # frames at which each level is reached
+const CHARGE_DMG := [2.2, 3.6, 5.5]
+const CHARGE_COL := ["#ffd23f", "#ff8a2a", "#ff3a1a"]
+const CHARGE_TXT := ["หมัดหนัก!!", "หมัดเดือด!!!", "หมัดล้างแค้น!!!!"]
+var heldA := 0  # frames the punch button has been down
+
+func chargeLv(p: Ent) -> int:
+	if p.state == "cpunch": return p.cl
+	if p.state != "charge": return 0
+	var n := 0
+	for a in CHARGE_AT:
+		if p.t >= a: n += 1
+	return n
+
+func canCharge(p: Ent) -> bool:
+	return heldA >= CHARGE_HOLD and p.wpn == null and p.carry == null and p.z <= 0 and p.stun <= 0 and injT <= 0
+
+func chargeStep(p: Ent, mx: int, my: int) -> void:
+	if mx != 0: p.face = mx
+	p.x += mx * p.h.spd * .3
+	p.y += my * p.h.spd * .25
+	var lv0 := chargeLv(p)
+	if p.t in CHARGE_AT:
+		fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = .35 + .3 * lv0, col = CHARGE_COL[lv0 - 1]})
+		burst(p.x, p.y, 30, 5 + 5 * lv0, ROCK_COLS, 4.0 + lv0)
+		shake = maxf(shake, 3.0 * lv0)
+		snd(330 * lv0, .16, "square", .04)
+		snd(495 * lv0, .22, "triangle", .05)
+		rumble(.2 * lv0, .15)
+		if lv0 == 3:
+			flash("#ff9a4a", 7)
+			roar(.6)
+			fx.append({k = "txt", s = "เต็มแม็กซ์!!", x = p.x, y = p.y, z = 178.0, t = 0})
+	elif p.t % 9 == 0:
+		snd(90 + minf(p.t, 90) * 3, .1, "sawtooth", .012 + .006 * lv0)
+		if lv0 > 0: burst(p.x + rnd(-30, 30), p.y, 4, lv0, ROCK_COLS, 2.0 + lv0)
+	if lv0 == 3: shake = maxf(shake, 1.6)
+	if not keys.get("a", false):
+		heldA = 0
+		if lv0 == 0:  # let go too early: an ordinary cross
+			p.combo = 1
+			p.la = 0
+			setst(p, "atk")
+			whoosh(.8)
+			return
+		p.cl = lv0
+		p.la = CHAIN_T
+		setst(p, "cpunch")
+		if autotest: move_count["charge%d" % lv0] = int(move_count.get("charge%d" % lv0, 0)) + 1
+		whoosh(1.4)
+		mark("crack", p.x, p.y, 30.0 + 26 * lv0)
+		for sd in [-1, 1]: fx.append({k = "dust", x = p.x - p.face * 20 + sd * 10, y = p.y, t = 0})
+
+# he shoots forward behind his fist and everyone in the way goes flying
+func chargePunch(p: Ent) -> void:
+	var run := 9 + 3 * p.cl
+	if p.t <= run:
+		p.x += p.face * (7.0 + 2.4 * p.cl) * (1.0 - .6 * p.t / float(run))
+		if p.t % 2 == 0:
+			trail.push_front({x = p.x, y = p.y, z = 0.0, k = tumFrame(p), f = p.face})
+			if trail.size() > 4: trail.pop_back()
+	if p.t >= 2 and p.t <= run + 3:
+		var before: Array = p.hs.keys()
+		if p.cl == 3:
+			for e in foes:
+				if is_boss(e) and not p.hs.has(e): e.pois = 99  # a full charge floors even a boss
+		strikeP(p, p.h.reach + 6 + 8 * p.cl, p.h.dmg * CHARGE_DMG[p.cl - 1], true, 30.0)
+		var got := p.hs.keys().filter(func(o): return not before.has(o) and o in foes)
+		for e in got:
+			if e.state == "down" and (p.cl == 3 or not is_boss(e)):  # a full charge sends even the boss
+				e.thrown = true
+				e.wl = p.cl
+				e.vx = p.face * (15.0 + 4.0 * p.cl)
+				e.vz = 5.0
+			burst(e.x, e.y, 70, 6 + 5 * p.cl, FIRE_COLS, 6.0 + p.cl)
+		if not got.is_empty() and before.filter(func(o): return o in foes).is_empty():  # the first one takes the full weight
+			var c: Ent = got[0]
+			hitstop = maxi(hitstop, [7, 11, 18][p.cl - 1])
+			shake = maxf(shake, [8.0, 13.0, 20.0][p.cl - 1])
+			thud(1.4)
+			thud(1.2)
+			snd(55, .4, "triangle", .09)
+			rumble(.4 + .2 * p.cl, .2 + .1 * p.cl)
+			roar(.4 + .25 * p.cl)
+			fx.append({k = "txt", s = CHARGE_TXT[p.cl - 1], x = c.x, y = c.y, z = 176.0, t = 0})
+			fx.append({k = "ring", x = c.x, y = c.y, t = 0, s = .4 + .35 * p.cl, col = CHARGE_COL[p.cl - 1]})
+			mark("crack", c.x, c.y, 40.0 + 40 * p.cl)
+			if p.cl == 3:
+				flash("#fff2c0", 9)
+				slowT = 26
+				for e in foes:  # the shock wave takes the feet from under those standing close
+					if not p.hs.has(e) and e.hp > 0 and not is_boss(e) and absf(e.x - c.x) < 130 and absf(e.y - c.y) < 50 and hit(p, e, p.h.dmg * 1.2, true, sg1(e.x - c.x) * 5):
+						p.hs[e] = true
+						if e.state == "down":
+							e.thrown = true
+							e.wl = 2
+							e.vx = sg1(e.x - p.x) * 20.0
+							e.vz = 5
+	if p.t == run + 3:
+		nSw += 1
+		if not p.hs.is_empty(): nLand += 1
+	if p.t >= run + 16:
+		setst(p, "idle")
+
+func wallSplat(e: Ent) -> void:
+	var right := e.x > cam + W / 2.0
+	e.x = cam + W - 52 if right else cam + 52
+	e.stk = 10 + 6 * e.wl
+	e.vx = 0
+	e.vz = 0
+	e.hf = 8
+	if e.hp > 0: e.hp = maxf(1, e.hp - 4 * e.wl)
+	fx.append({k = "glass", x = e.x + (46 if right else -46), y = e.y, z = e.z + 66, t = 0, n = 70, s = 60.0 + 38 * e.wl, d = -1 if right else 1, seed = randi() % 1000})
+	if not foes.any(func(o): return o != e and o.stk > 0): fx.append({k = "txt", s = "แปะ!!", x = e.x + (-60 if right else 60), y = e.y, z = e.z + 120, t = 0})
+	burst(e.x, e.y, e.z + 50, 8 + 6 * e.wl, ["#ffffff", "#dff4ff", "#9fd8ff"], 6.0 + e.wl)
+	hitstop = maxi(hitstop, 4 + 3 * e.wl)
+	shake = maxf(shake, 12.0 + 4 * e.wl)
+	thud(1.4)
+	matSnd("cooler", 1.0)
+	rumble(.8, .3)
+	roar(.7)
+	if autotest: move_count["splat"] = int(move_count.get("splat", 0)) + 1
+
+func armoured(p: Ent) -> bool:
+	return chargeLv(p) >= 2 or p.state == "cpunch"
+
 # ---- the kicks that belong to a combo: J K = knee in the stomach, J J K (or J K K) = sent flying into the others,
 # J J J K = the uppercut's victim is volleyed out of the air
 func chainKick(p: Ent) -> String:
@@ -1978,6 +2112,8 @@ func upPlayer() -> void:
 			return
 	var mx := (1 if keys.get("r", false) else 0) - (1 if keys.get("l", false) else 0)
 	var my := (1 if keys.get("d", false) else 0) - (1 if keys.get("u", false) else 0)
+	if keys.get("a", false): heldA += 1
+	else: heldA = 0
 	if p.rec > 0:
 		p.rec -= 1
 	# the super comes out of almost any move; a press that comes too early waits a little
@@ -1989,7 +2125,7 @@ func upPlayer() -> void:
 	if p.carry != null and p.state in ["idle", "walk"] and (pressed.get("j", false) or pressed.get("g", false)):
 		refuse("มือไม่ว่าง")
 	if supT > 0 and meter >= 100 and p.carry == null and cut == 0 and p.z <= 0 \
-			and p.state in ["idle", "walk", "atk", "patk", "kick", "dash", "dashatk", "parry", "stomp", "grab", "gthrow"]:
+			and p.state in ["idle", "walk", "atk", "patk", "kick", "dash", "dashatk", "parry", "stomp", "grab", "gthrow", "charge"]:
 		p.gv = null
 		p.stp = null
 		p.rec = 0
@@ -2065,6 +2201,8 @@ func upPlayer() -> void:
 				p.kt = 0
 				setst(gfoe, "held")
 				snd(300, .08, "triangle", .04)
+			elif canCharge(p):
+				setst(p, "charge")
 			elif pr.call("g") and p.pcd <= 0 and p.carry == null:
 				setst(p, "parry")
 				p.pcd = 26
@@ -2105,6 +2243,13 @@ func upPlayer() -> void:
 				p.jk = false
 				p.dj = false
 				snd(440, .1, "triangle", .03)
+		"charge":
+			if pr.call("g") and p.pcd <= 0:
+				heldA = -999
+				setst(p, "parry")
+				p.pcd = 26
+			else: chargeStep(p, mx, my)
+		"cpunch": chargePunch(p)
 		"stomp":
 			var v = p.stp
 			var ok: bool = v != null and v.state == "down" and v.z <= 0 and v.hp > 0
@@ -2670,6 +2815,29 @@ func upFoe(e: Ent) -> void:
 	if e.z > 0 and e.state in ["idle", "walk", "frozen"]:  # stopped in mid-air: drop to the ground
 		e.z = maxf(0, e.z + minf(e.vz, 0) - .6)
 		e.vz = minf(e.vz, 0) - .6 if e.z > 0 else 0.0
+	if e.stk > 0:  # flat against the edge of the screen; then it spits him out
+		e.stk -= 1
+		e.z = maxf(20, e.z - .5)
+		if e.stk == 0:
+			var away := 1 if e.x < cam + W / 2.0 else -1
+			e.vx = away * (11.0 + 2.5 * e.wl)
+			e.vz = 6.5 + 1.2 * e.wl
+			e.wl = 0
+			e.thrown = true
+			for o in foes: o.hs.erase(e)  # he can bowl over the same people again on the way back
+			if not foes.any(func(o): return o != e and o.stk > 0): fx.append({k = "txt", s = "เด้ง!!", x = e.x + away * 70, y = e.y, z = e.z + 110, t = 0})
+			snd(180, .25, "sine", .1)
+			snd(520, .2, "triangle", .06)
+			shake = maxf(shake, 8)
+		return
+	if e.wl > 0:
+		if e.state != "down": e.wl = 0
+		else:
+			e.vz = .6 if e.z > 34 else 2.0  # no gravity until the edge
+			if G % 2 == 0: fx.append({k = "dust", x = e.x, y = e.y, t = 0})
+			if (e.vx > 0 and e.x > cam + W - 34) or (e.vx < 0 and e.x < cam + 34):
+				wallSplat(e)
+				return
 	if e.thrown:
 		if e.z <= 0 and e.vz <= 0:
 			e.thrown = false
@@ -2685,6 +2853,11 @@ func upFoe(e: Ent) -> void:
 				if o != e and o.state != "down" and o.state != "dead" and o.state != "held" and absf(o.x - e.x) < 34 and absf(o.y - e.y) < 18 and not o.hs.has(e):
 					o.hs[e] = true
 					hit(P, o, 10, true, sg1(e.vx) * 5)
+					if e.wl > 0 and o.state == "down" and not is_boss(o):  # swept along to the edge with him
+						o.thrown = true
+						o.wl = e.wl
+						o.vx = e.vx * .85
+						o.vz = 5
 	if e.inv > 0: e.inv -= 1
 	if e.cd > 0: e.cd -= 1
 	if e.hf > 0: e.hf -= 1
@@ -2801,7 +2974,7 @@ func upFoe(e: Ent) -> void:
 				fx.append({k = "ring", x = e.x, y = e.y, t = 0, s = 1.6, col = PH2[si].c})
 				flash(PH2[si].c, 8)
 				bossBlast(e)
-				if adx < 170 and ady < 60 and P.z <= 0 and P.state in ["idle", "walk", "atk", "patk", "kick", "parry", "dash", "dashatk", "stomp"]:
+				if adx < 170 and ady < 60 and P.z <= 0 and P.state in ["idle", "walk", "atk", "patk", "kick", "parry", "dash", "dashatk", "stomp", "charge"]:
 					setst(P, "hurt")  # blown back, no damage
 					P.hk = "hurt"
 					P.vx = sg1(P.x - e.x) * 12
@@ -4241,7 +4414,7 @@ func step() -> void:
 # ---------------------------------------------------------------- autotest bot
 var bot_phase := 0
 func _bot() -> void:
-	for k in ["l", "r", "u", "d"]:
+	for k in ["l", "r", "u", "d", "a"]:
 		keys[k] = false
 	if shots and bot_phase % 20 == 10 and mode in ["title", "cust", "stages", "help", "loss"]:
 		_snap("menu_" + mode)
@@ -4358,6 +4531,7 @@ func _bot() -> void:
 		keys["r" if dx > 0 else "l"] = true
 	elif sign(dx) != P.face and absf(dx) > 4:
 		keys["r" if dx > 0 else "l"] = true
+	if G % 700 < [60, 95, 130][G / 700 % 3]: keys["a"] = true  # and a charged punch of each level
 	if absf(dx) < 80 and absf(dy) < 14:
 		if G % 7 == 0: pressed["a"] = true
 		if G % 61 == 0: pressed["k"] = true
@@ -4536,6 +4710,10 @@ func tumFrame(e: Ent) -> String:
 			if e.combo == 2: return "p_smash" if t < 22 else "p_ready"
 			return "p_swing" if t < 18 else "p_ready"
 		"stomp": return gfr("stomp") if t < 9 else "c_guard"
+		"charge": return "super" if int(SAVE.kit) > 0 else gfr("sup_0")
+		"cpunch":
+			if t >= 20 + 3 * e.cl: return "c_guard"
+			return "c_cross" if int(SAVE.kit) > 0 else gfr("sup_2")
 		"walk":
 			if e.carry != null:
 				return "cwalk_%d" % stepFrame()
@@ -4746,10 +4924,62 @@ func drawHero(k: String, x: float, y: float, face: float, flash: bool, sy: float
 	draw_texture(tex, at, cc(Color(1.6, 1.6, 1.6) if flash else Color(1.05, 1.05, 1.05)))
 	xr()
 
+# flames and lightning round the hero while he gathers strength, and the burning fist when he lets go
+func drawCharge(e: Ent, front: bool) -> void:
+	var n := chargeLv(e)
+	var c := Color(CHARGE_COL[maxi(0, n - 1)])
+	if e.state == "cpunch":
+		var a := clampf(1 - (e.t - 6 - 3 * n) / 10.0, 0, 1)
+		if a <= 0: return
+		var f := Vector2(e.x + e.face * 58, e.y - 80)
+		if not front:  # the tail of fire behind him
+			for i in 5 + 2 * n:
+				var y := e.y - 14 - i * 96.0 / (4 + 2 * n)
+				var l := (70 + 40 * n) * (.5 + .5 * hashf(i * 7 + G))
+				draw_colored_polygon(PackedVector2Array([Vector2(e.x + e.face * 12, y - 5), Vector2(e.x + e.face * 12, y + 5), Vector2(e.x - e.face * l, y)]), cc(Color(c.r, c.g, c.b, .5 * a)))
+			return
+		for q in [[1.0, Color(c.r, c.g, c.b, .5 * a)], [.66, Color(1, .8, .3, .75 * a)], [.34, Color(1, 1, .92, .95 * a)]]:  # a wedge of fire round the fist
+			var z: float = (20 + 11 * n) * q[0] * (1 + .12 * sin(G * 1.3))
+			var pts := PackedVector2Array()
+			for i in 7: pts.append(f + Vector2(e.face * cos(-PI / 2 + i * PI / 6) * z * 1.25, sin(-PI / 2 + i * PI / 6) * z * .9))  # round in front
+			for i in 7:  # tongues of flame behind
+				var tip := i % 2 == 0
+				pts.append(f + Vector2(-e.face * z * ((1.5 + .9 * hashf(i + G / 2)) if tip else .7), z * (.72 - i * .24)))
+			draw_colored_polygon(pts, cc(q[1]))
+		return
+	var g := minf(1, e.t / 16.0)
+	if front:
+		if n >= 2:  # lightning
+			for i in n:
+				if hashf(i * 13 + fl(G / 3.0)) < .45: continue
+				var p := Vector2(e.x + (hashf(i + fl(G / 3.0) * 3) - .5) * 90, e.y - 8)
+				for j in 5:
+					var q := p + Vector2((hashf(i * 5 + j + fl(G / 3.0) * 7) - .5) * 40, -22)
+					line(p.x, p.y, q.x, q.y, 4, Color(c.r, c.g, c.b, .6))
+					line(p.x, p.y, q.x, q.y, 1.6, Color(1, 1, .9, .95))
+					p = q
+		for i in 3:  # how far he has got
+			var x := e.x - 27 + i * 19
+			rr(x - 1.5, e.y - 141, 19, 9, 3, Color(0, 0, 0, .75))
+			var lo: float = 0.0 if i == 0 else float(CHARGE_AT[i - 1])
+			var v := clampf((e.t - lo) / (CHARGE_AT[i] - lo), 0, 1)
+			if v > 0: rr(x, e.y - 139.5, 16 * v, 6, 2, Color(CHARGE_COL[i]) if n < 3 or G % 6 < 4 else Color.WHITE)
+		return
+	for i in 2 + n: ell(e.x, e.y - 50, (30 + 12 * i) * g, (52 + 13 * i) * g, Color(c.r, c.g, c.b, .11 + .02 * n))
+	ells(e.x, e.y, (44 + 10 * n + 5 * sin(G * .4)) * g, (13 + 3 * n) * g, Color(c.r, c.g, c.b, .8), 2.5)
+	for i in 8 + 7 * n:
+		var q := fmod(G * (.03 + .006 * n) + hashf(i) , 1.0)
+		var x := e.x + (hashf(i * 3 + 1) - .5) * (74 + 16 * n) * (1 - q * .45)
+		var h := (26 + 18 * n) * (1 - q * .6) * g
+		var y := e.y + 5 - q * (70 + 26 * n)
+		var w := (7 + 2 * n) * (1 - q)
+		for z in [[1.0, Color(c.r, c.g, c.b, .55 * (1 - q))], [.5, Color(1, .92, .55, .7 * (1 - q))]]:
+			draw_colored_polygon(PackedVector2Array([Vector2(x - w * z[0], y), Vector2(x + w * z[0], y), Vector2(x + sin(G * .2 + i) * 5, y - h * z[0] - 2)]), cc(z[1]))
+
 func drawTum(e: Ent) -> void:
 	var k := tumFrame(e)
 	if e == P and not trail.is_empty():
-		if not (e.state in ["dash", "dashatk"]) or G % 2 == 0 and e.state == "dashatk" and e.t > 8:
+		if not (e.state in ["dash", "dashatk", "cpunch"]) or G % 2 == 0 and e.state == "dashatk" and e.t > 8:
 			trail.pop_back()
 		var oga := ga
 		for i in trail.size():
@@ -4772,7 +5002,12 @@ func drawTum(e: Ent) -> void:
 	if e.state == "stomp":  # hops up, then drops his weight on the foe
 		air = 14.0 * sin(minf(e.t, 9) / 9.0 * PI)
 		breath = 1.0 if e.t < 9 else minf(1.0, .88 + (e.t - 9) * .015)
-	drawHero(k, e.x + e.face * lie, e.y - e.z - air, e.face, e.hf > 0, breath)
+	var jit := 0.0
+	if e.state in ["charge", "cpunch"]:
+		drawCharge(e, false)
+		if e.state == "charge" and chargeLv(e) > 0: jit = [-1.0, 1.0][G / 2 % 2] * chargeLv(e) * .7
+	drawHero(k, e.x + e.face * lie + jit, e.y - e.z - air, e.face, e.hf > 0 or (e.state == "charge" and e.t > 18 and chargeLv(e) == 3 and G % 8 < 2), breath)
+	if e.state in ["charge", "cpunch"]: drawCharge(e, true)
 	if e.carry != null:
 		var hy := 136.0
 		if has_xfr() and (k == "lift" or k.begins_with("cwalk")):
@@ -4967,7 +5202,8 @@ func drawBoss1(e: Ent) -> void:
 	var k := boss1Frame(e)
 	ell(e.x, e.y, 30 * BOSS_DRAW * maxf(.5, 1 - e.z / 220), 9, Color(0, 0, 0, .5))
 	drawAura(e)
-	xf(Transform2D(dazeLean(e), Vector2(-e.face * BOSS_DRAW, BOSS_DRAW), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
+	var sq := splatK(e)
+	xf(Transform2D(dazeLean(e), Vector2(-e.face * BOSS_DRAW * sq, BOSS_DRAW * (2 - sq)), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
 	draw_texture(B1[k], Vector2(-META.boss1.anchor[k], -META.boss1.base[k]), cc(foeTint(e)))
 	xr()
 	if e.state == "flop":
@@ -5248,7 +5484,8 @@ func drawFS(e: Ent, key: String) -> void:
 			lean = -.12 * minf(1, e.t / 10.0)
 		elif dazed(e): lean = dazeLean(e) * e.face
 		var low := 10.0 if k == "dive" and e.state == "slide" else 0.0
-		xf(Transform2D(lean * e.face, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z + low))))
+		var sq := splatK(e)
+		xf(Transform2D(lean * e.face, Vector2(-e.face * s * sq, s * (2 - sq)), 0, Vector2(roundf(e.x), roundf(e.y - e.z + low))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(foeTint(e)))
 		xr()
 	if e.state == "shield" and not FS[key].has("shield"):
@@ -5411,6 +5648,21 @@ func drawFx(f: Dictionary) -> void:
 			for i in 8:
 				var a: float = i * .785 + f.x
 				line(f.x + cos(a) * r * .4, f.y - f.z + sin(a) * r * .4, f.x + cos(a) * r, f.y - f.z + sin(a) * r, lw, col)
+		"glass":  # the edge of the screen cracks where he hit it
+			var a := minf(1, 2.0 - 2.0 * f.t / float(f.n))
+			var o := Vector2(f.x, f.y - f.z)
+			for i in 11:
+				var q := -PI / 2 + (i + .5 + (hashf(f.seed + i) - .5) * .7) * PI / 11  # a half circle, away from the edge
+				var p := o
+				for j in 3:
+					var u: float = q + (hashf(f.seed + i * 5 + j) - .5) * .7
+					var b: Vector2 = p + Vector2(cos(u) * f.d, sin(u)) * f.s * (.28 + .16 * hashf(f.seed + i + j * 9))
+					line(p.x, p.y, b.x, b.y, 4.5 - j, Color(.05, .1, .16, .45 * a))
+					line(p.x, p.y, b.x, b.y, 2.4 - j * .6, Color(.93, .98, 1, .95 * a))
+					if j < 2 and i % 2 == 0:
+						var c: Vector2 = b + Vector2(cos(u + 1.7) * f.d, sin(u + 1.7)) * f.s * .22
+						line(b.x, b.y, c.x, c.y, 1.4, Color(.93, .98, 1, .7 * a))
+					p = b
 		"stand":  # the hologram goes
 			var q: float = f.t / float(f.n)
 			if f.br: standPose("shock", f.x, f.y - 4, f.f, 1.0, 1 - q * q, 0, q)
@@ -5539,6 +5791,9 @@ func drawMark(f: Dictionary) -> void:
 
 # where the crown of the head is in the hurt picture, from the feet (x: towards the back of a foe who faces left)
 var headAt := {}
+func splatK(e: Ent) -> float:  # squashed flat against the edge
+	return .5 + .1 * sin(e.stk * 1.1) if e.stk > 0 else 1.0
+
 func headOf(e: Ent) -> Vector2:
 	var b1 := e.k == "B" and si == 0
 	var key := "boss1" if b1 else foeKey(e)
@@ -5830,7 +6085,7 @@ func helpRows() -> Array:
 	var k := kb_name("k")
 	var j := kb_name("j")
 	return [["ก้านซ้ายหรือปุ่มทิศ" if pad else "ลูกศร หรือ WASD", "เดิน (เดินเฉียงได้)"],
-		[n.call("a"), "ต่อยคอมโบ 3 จังหวะ หมัดสุดท้ายงัดลอย / หยิบของ / ขว้างของ"],
+		[n.call("a"), "คอมโบ 3 จังหวะ · กดค้างแล้วปล่อย = หมัดชาร์จ 3 ระดับ / หยิบของ / ขว้างของ"],
 		["คอมโบเตะ", "%s %s เข่าจุก · %s %s %s เตะส่งใส่พวกมัน · %s %s %s แล้ว %s วอลเลย์กลางอากาศ!" % [a, k, a, a, k, a, a, a, k]],
 		[n.call("k"), "เตะแรงล้มศัตรู เตะโล่และกระดานให้แตก / ขว้างของ"],
 		[n.call("j"), "กระโดด (กด %s หรือ %s กลางอากาศ = เตะ · วิ่งก่อนกระโดด = เตะล้ม)" % [a, k]],
