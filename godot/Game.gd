@@ -207,6 +207,8 @@ const OWN_STAGE := {1: 0, 3: 3, 4: 4}  # kit -> its own ground, for "my own team
 const VENT_SKIP := [1, 3, 7]  # waves left out so a vent run stays short
 const TEASE := ["แพ้อีกแล้วเหรอ~", "กลับไปดูไฮไลต์ไป๊", "ปีหน้าค่อยว่ากันนะ~", "โดนไปกี่ลูกนะ?", "ร้องไห้ยัง~", "ซื้อเสื้อมาทำไมเนี่ย~", "แบบนี้ทุกปีเลย~"]
 const SORRY := ["โอ๊ย! ขอโทษคร้าบ", "ไม่แซวแล้ววว", "ล้อเล่นน่า!!", "พอแล้วๆๆ", "แม่จ๋าาา"]
+const PLAYED_BALL := "กรรมการ! เล่นที่บอลๆ!!"
+const RUN_FOULS := ["slide", "header", "dash", "butt"]  # moves where a foe runs in and hits the player
 const EXCUSE := ["หญ้ามันยาว!!", "VAR ดูยัง!!", "ลมมันแรง!!", "กรรมการลำเอียง!!", "ลูกบอลมันลื่น!!", "โปรแกรมมันถี่!!", "รองเท้ามันกัด!!"]
 # the minions' recorded lines (tools/cut_voice_lines.py), by number in the voice script: what the bubble says
 const VO := {
@@ -1403,7 +1405,9 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		t.face = -1 if kb > 0 else 1
 	if ouch != "" and t.hp > 0: quip(t, [ouch], [], 60, 2)
 	elif t == P and a is Ent and a != P and not is_boss(a) and a.hp > 0 and P.hp > 0 and not hugged:
-		if a.state == "slide" and si == 1: quip(a, ["5.3"], [], 60, 2)
+		# "I played the ball!": he runs in, floors the player and pleads with the referee, who often lets it go
+		if a.state == "slide" and si == 1 and randf() < .3: quip(a, ["5.3"], [PLAYED_BALL], 60, 2)
+		elif a.state in RUN_FOULS or (a.state == "smash" and randf() < .5): played_ball(a)
 		elif randf() < .25: quip(a, VO_HIT)
 	grunt_hit(t, kd, kb)
 	if t == P and (kd or t.hp <= 0):
@@ -1557,6 +1561,13 @@ func quip(e: Ent, ids: Array, written := [], n := 110, prio := 0) -> void:
 	if not fresh.is_empty() and sayLine(e, pick(fresh), prio): return
 	if not written.is_empty():
 		talk(e, pick(written), n)
+
+func played_ball(e: Ent) -> void:
+	talk(e, PLAYED_BALL, 90)
+	if randf() < .4:
+		whistle()
+		fx.append({k = "txt", s = pick(["ไม่ฟาวล์! เล่นต่อ!", "โดนบอลก่อน! เล่นต่อ!", "กรรมการมองไม่เห็น!"]), x = P.x, y = P.y, z = 205.0, t = 0})
+	if autotest: move_count["played_ball"] = int(move_count.get("played_ball", 0)) + 1
 
 # begging, at the moment he is beaten
 func sorry(e: Ent) -> void:
