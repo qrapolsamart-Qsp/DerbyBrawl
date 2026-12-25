@@ -428,6 +428,32 @@ team("down", "ท่าล้มของร่างแปลง อีก 3 �
 5) getting up: down on one knee, one hand on the ground, looking to the right
 6) dazed: standing hunched over with his legs apart, one hand on his knee, head hanging""") for key, th, ref, *_ in SCENES])
 
+# the three super moves of the other looks, six poses each; the fire, the beam and the light are made in the game
+FORM_SUPER = {
+    "oni": ("ไม้ตาย ดาบเพลิงฟันจอขาด", """1) standing with feet apart, left hand holding a sheathed curved sword at his hip, right hand just gripping the handle, head lowered
+2) deep low stance, body coiled, the blade drawn a hand's width out of the sheath
+3) dashing far forward to the right, body almost horizontal, sword arm still across his body
+4) one huge horizontal slash to the right, arm and blade fully extended, body twisted
+5) after the cut: on one knee, back straight, the blade held out low behind him
+6) standing calmly, sliding the sword back into the sheath, eyes closed
+The sword (the same in every pose): long curved single-edged blade, black handle with dull gold cord, plain round guard, an original design."""),
+    "bio": ("ไม้ตาย ลำแสงคลื่นทะเลจากอก", """1) standing with feet apart, both arms crossed over his chest, head lowered
+2) arms pulled wide open to both sides, chest pushed forward, the chest plate starting to open like a shell
+3) the chest plate fully open in two halves, a large round teal gem visible in the middle, fists clenched at his sides, knees bent
+4) firing: leaning forward against the recoil, chest thrust to the right, arms thrown back, feet dug in, head raised
+5) pushed backwards by the force, sliding on his feet, chest plate still open
+6) standing with one fist raised to his chest, the chest plate closed again"""),
+    "gold": ("ไม้ตาย ทุ่มลูกบอลแสงยักษ์", """1) standing with feet wide apart, both hands cupped together at his hip as if holding a small ball
+2) both hands rising in front of his chest, palms facing each other with an empty space between them, roaring
+3) both arms stretched straight up over his head, palms up, carrying something huge and heavy that is NOT drawn, knees bent
+4) jumping high, body arched backwards like a bow, both arms far back behind his head
+5) throwing it down to the right with both arms, body bent forward, mane flying
+6) landed on both feet, one arm stretched out to the right, chest out, proud""")}
+team("super", "ไม้ตายของร่างแปลง อีก 3 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบแผ่น 1 นั้น (ภาพที่ให้ไว้คือชุดธรรมดา)", "#d8432f", [
+    (key, "ไม้ตาย", f"{th} แผ่น 9 {FORM_SUPER[key][0]}", ref, _REF + "draw 6 more poses of his special move, always wearing the full transformed look, " +
+     _PLAIN + "\n" + FORM_SUPER[key][1] + "\nDo not draw any flames, beams, balls of light or energy: they are added in the game.")
+    for key, th, ref, *_ in SCENES])
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"manu", "liverpool", "everton", "newcastle"}
@@ -456,7 +482,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["form", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["oni", "bio", "gold"].index(i["id"].split("-")[1]) if t["key"] == "form" else 0)
