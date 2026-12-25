@@ -889,7 +889,8 @@ func musicTick() -> void:
 const KM := {KEY_LEFT: "l", KEY_A: "l", KEY_RIGHT: "r", KEY_D: "r", KEY_UP: "u", KEY_W: "u", KEY_DOWN: "d", KEY_S: "d",
 	KEY_J: "a", KEY_K: "k", KEY_SPACE: "j", KEY_L: "s", KEY_I: "g", KEY_U: "g", KEY_ENTER: "e", KEY_KP_ENTER: "e", KEY_P: "p", KEY_ESCAPE: "p",
 	KEY_Z: "a", KEY_X: "k", KEY_C: "j", KEY_V: "g", KEY_B: "s"}  # the second row suits the arrow keys
-const JB := {JOY_BUTTON_A: "a", JOY_BUTTON_B: "k", JOY_BUTTON_X: "g", JOY_BUTTON_Y: "s", JOY_BUTTON_RIGHT_SHOULDER: "j",
+# the right trigger (R2) is an axis: see _input. Y and L1 are spares for the special and the parry
+const JB := {JOY_BUTTON_X: "a", JOY_BUTTON_B: "k", JOY_BUTTON_A: "j", JOY_BUTTON_RIGHT_SHOULDER: "g", JOY_BUTTON_Y: "s",
 	JOY_BUTTON_LEFT_SHOULDER: "g", JOY_BUTTON_START: "p", JOY_BUTTON_DPAD_LEFT: "l", JOY_BUTTON_DPAD_RIGHT: "r",
 	JOY_BUTTON_DPAD_UP: "u", JOY_BUTTON_DPAD_DOWN: "d"}
 
@@ -943,6 +944,8 @@ func _input(ev: InputEvent) -> void:
 			_axis("l", "r", ev.axis_value)
 		elif ev.axis == JOY_AXIS_LEFT_Y:
 			_axis("u", "d", ev.axis_value)
+		elif ev.axis == JOY_AXIS_TRIGGER_RIGHT:
+			_axis("", "s", ev.axis_value)
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		if Time.get_ticks_msec() - focusMs < 250 and paused:
 			return  # the click that brought the window back is not a choice
@@ -956,6 +959,7 @@ func _input(ev: InputEvent) -> void:
 # the stick only lets go of what it pressed itself, so its jitter never stops the keyboard or the D-pad
 func _axis(neg: String, pos: String, v: float) -> void:
 	for q in [[neg, -v], [pos, v]]:
+		if q[0] == "": continue  # a trigger only goes one way
 		if q[1] > .45 and not stick.get(q[0], false):
 			stick[q[0]] = true
 			kdn(q[0])
@@ -2087,7 +2091,7 @@ func drawTip() -> void:
 # the name of a button on whatever is being played with
 func kb_name(k: String) -> String:
 	if padDev >= 0:
-		return {a = "A", k = "B", g = "X", s = "Y", j = "RB"}[k]
+		return {a = "X", k = "B", g = "R1", s = "R2", j = "A"}[k]
 	if altKeys:
 		return {a = "Z", k = "X", g = "V", s = "B", j = "C"}[k]
 	return {a = "J", k = "K", g = "I", s = "L", j = "Space"}[k]
@@ -4360,7 +4364,7 @@ func step() -> void:
 				if pressed.get("l") or pressed.get("r"):
 					ventI = 1 - ventI
 					snd(440, .03, "triangle", .03)
-				if pressed.get("g" if padDev >= 0 else "k") and ready: saveReceipt()
+				if pressed.get("s" if padDev >= 0 else "k") and ready: saveReceipt()
 				if ok and mt > 60:
 					if ventI == 0:
 						vent = false
@@ -6079,7 +6083,7 @@ func drawPin(i: int, near := true) -> void:
 func helpRows() -> Array:
 	var pad := padDev >= 0
 	var n := func(k: String) -> String:
-		if pad: return kb_name(k) + (" หรือ LB" if k == "g" else "")
+		if pad: return kb_name(k) + {g = " หรือ L1", s = " หรือ Y"}.get(k, "")
 		return {a = "J หรือ Z", k = "K หรือ X", j = "Space หรือ C", g = "I หรือ V", s = "L หรือ B"}[k]
 	var a := kb_name("a")
 	var k := kb_name("k")
@@ -6097,7 +6101,7 @@ func helpRows() -> Array:
 		["ของในฉาก", "ถังขยะ กรวย เก้าอี้ หยิบขว้างได้ ตู้น้ำ ลัง ป้าย ตีพังได้ มีของกินเพิ่มพลัง"],
 		["บอสโวยวาย", "ตอนบอสกางแขนบ่น เข้าไปซัดได้เต็มๆ"],
 		["Start" if pad else "P หรือ Esc", "หยุดเกม" + ("" if pad else " · F11 เต็มจอ")],
-		["คีย์บอร์ด" if pad else "จอยเกม", "J ต่อย · K เตะ · Space กระโดด · I ปัด · L ไม้ตาย" if pad else "A ต่อย · B เตะ · RB กระโดด · X ปัด · Y ไม้ตาย · Start หยุดเกม"]]
+		["คีย์บอร์ด" if pad else "จอยเกม", "J ต่อย · K เตะ · Space กระโดด · I ปัด · L ไม้ตาย" if pad else "X ต่อย · B เตะ · A กระโดด · R1 ปัด · R2 ไม้ตาย · Start หยุดเกม"]]
 
 func drawHelp() -> void:
 	stext("วิธีเล่น", 70, 54, 44, "#ffd23f", "left")
@@ -6146,7 +6150,7 @@ func drawVentClear() -> void:
 		var on := i == ventI
 		rr(q.position.x, q.position.y, q.size.x, q.size.y, 12, Color(1, 210 / 255.0, 63 / 255.0, .95) if on else Color(0, 0, 0, .7))
 		text(["พอแล้ว สบายใจ", "ยังไม่หาย! ขออีกด่าน"][i], q.get_center().x, q.get_center().y, 21, "#1b1b1b" if on else "#ffffff")
-	text("บันทึกรูปไว้ในโฟลเดอร์รูปภาพแล้ว" if savedT > 0 else "← → เลือก · %s ตกลง · %s บันทึกเป็นรูปส่งเพื่อน" % [okN(), kb_name("g" if padDev >= 0 else "k")], W / 2.0, 522, 14, "#7fffa0" if savedT > 0 else "#bcd6c8", "center", 500)
+	text("บันทึกรูปไว้ในโฟลเดอร์รูปภาพแล้ว" if savedT > 0 else "← → เลือก · %s ตกลง · %s บันทึกเป็นรูปส่งเพื่อน" % [okN(), "Y" if padDev >= 0 else kb_name("k")], W / 2.0, 522, 14, "#7fffa0" if savedT > 0 else "#bcd6c8", "center", 500)
 
 func ventFoe() -> String:
 	return TEAMS[si].t
