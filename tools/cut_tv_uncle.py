@@ -14,7 +14,7 @@ UNCLE = 116 / 417  # game pixels per sheet pixel
 # name: (cell, middle of the pose on the sheet or None, lift)
 POSES = {"stance": (0, 300, 0), "walk1": (1, 870, 0), "walk2": (2, 1443, 0), "atk": (3, 2063, 0), "hurt": (4, 292, 0), "dive": (5, None, 18),
          "getup": (6, 1450, 0), "lie": (7, None, 0), "raise": (8, 297, 0), "slam": (9, 906, 0), "call": (10, 1495, 0), "shock": (11, 2031, 0)}
-TV = .183
+TV = .137
 SETS = ["on", "static", "off", "crack", "broken", "boom"]
 TALK = ["calm", "talk", "point", "laugh", "cheer", "shock", "shame", "beg"]
 BUST = .53  # presenter to television, sheet pixels

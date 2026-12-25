@@ -260,6 +260,7 @@ const STAND_N := 4  # claims per visit
 const STAND_S := .72  # drawn size: smaller than its owner
 const STAND_CHEER := ["เฮ!! สะใจ!!", "เฮ!! ตรงตามโมเดล!", "เฮ!! เห็นมั้ย สถิติไม่โกหก!", "เฮ!! โดนเต็ม xG!"]
 const STAND_PANIC := ["เฮ้ย!! นอกโมเดล!", "เฮ้ย!! ไม่มีในข้อมูล!", "เฮ้ย!! ค่าผิดปกติ!", "เฮ้ย!! กราฟตก!"]
+const TV_UP := 62.0  # how high the television floats
 const TV_NM := "ลุงรีโมต"
 const TV_LINES := [["ปีนี้แชมป์แน่นอนครับพี่น้อง!!", "แชมป์ 100%"], ["แพ้ห้านัดเอง ยังลุ้นแชมป์ได้สบาย!", "ยังทัน!"], ["ที่แปดของตาราง คือการพักเหนื่อยครับ!", "ที่ 8"],
 	["นัดนี้เราแพ้... แต่ชนะใจกรรมการ!", "ใจล้วนๆ"], ["ฤดูกาลหน้าของเราชัวร์! พูดมาสิบปีแล้ว!", "ปีหน้า!"], ["ครองบอลแดนตัวเอง 80% ใครจะสู้เรา!", "80%"],
@@ -1779,7 +1780,8 @@ func played_ball(e: Ent) -> void:
 func stand_on(e: Ent) -> bool:
 	return e.k == "t" and e.ucd > 0
 
-# the uncle's television drops out of the sky, then hops after him; harmless like the hologram
+# the uncle's television drops out of the sky and floats at his shoulder; harmless like the hologram.
+# e.tvz is how far it is above the height it floats at
 func tvFall(e: Ent) -> void:
 	if e.tvz <= 0 and e.tvv == 0: return
 	e.tvv -= 1.5
@@ -1789,21 +1791,18 @@ func tvFall(e: Ent) -> void:
 	var hard := e.tvv < -12
 	e.tvv = 6.0 if hard else 0.0
 	if hard:
-		thud(1.25)
+		thud(1.0)
 		matSnd("bin", .5)
-		shake = maxf(shake, 8)
-		mark("crack", e.tvx, e.y - 6, 60.0)
-		for sd in [-1, 1]: fx.append({k = "dust", x = e.tvx + sd * 40, y = e.y, t = 0})
+		shake = maxf(shake, 4)
+		for sd in [-1, 1]: fx.append({k = "dust", x = e.tvx + sd * 24, y = e.y, t = 0})
 
 func tvFollow(e: Ent) -> void:
-	var to := clampf(e.x + (95 if e.tvx > e.x else -95), cam + 64, cam + W - 64)
-	if e.tvz <= 0 and e.tvv == 0 and (absf(to - e.tvx) > 60 or e.mood > 0):
-		e.tvv = 6.5
-		snd(140, .06, "square", .02)
+	var to := clampf(e.x + (74 if e.tvx > e.x else -74), cam + 64, cam + W - 64)
+	if e.mood >= 0: e.tvx = lerpf(e.tvx, to, .06)
+	if e.tvz <= 0 and e.tvv == 0 and e.mood > 0: e.tvv = 5.5  # jumps for joy
 	if e.tvz > 0 or e.tvv > 0:
 		e.tvv -= .8
 		e.tvz += e.tvv
-		if e.mood >= 0: e.tvx = move_toward(e.tvx, to, 5)
 		if e.tvz <= 0:
 			e.tvz = 0
 			e.tvv = 0
@@ -1823,7 +1822,7 @@ func upStand(e: Ent) -> void:
 	if e.mood != 0:
 		e.mood -= signi(e.mood)
 		if e.mood > 0 and e.mood % 12 == 0:
-			burst(standX(e) + rnd(-34, 34), e.y, 130 + rnd(0, 30), 4, ["#7ff6ff", "#ffffff", "#ffd23f"], 2.6)
+			burst(standX(e) + rnd(-34, 34), e.y, 140 + rnd(0, 30), 4, ["#7ff6ff", "#ffffff", "#ffd23f"], 2.6)
 	elif not e.state in ["down", "stats"]:
 		var beat := (STAND_BEAT * STAND_N - e.ucd) % STAND_BEAT
 		if beat == (50 if e.look == "gtv" and e.ucd > STAND_BEAT * (STAND_N - 1) else 8):  # the set has to land first
@@ -1871,7 +1870,7 @@ func stand_gone(e: Ent, broken := true) -> void:
 func tvGone(e: Ent, broken: bool) -> void:
 	e.ucd = 0
 	e.mood = 0
-	fx.append({k = "tv", x = e.tvx, y = e.y, z = e.tvz, t = 0, n = 120 if broken else 40, br = broken, bang = false})
+	fx.append({k = "tv", x = e.tvx, y = e.y, z = e.tvz + TV_UP, t = 0, n = 120 if broken else 40, br = broken, bang = false})
 	if not broken: snd(500, .2, "triangle", .04)
 	if autotest: move_count["stand_gone"] = int(move_count.get("stand_gone", 0)) + 1
 
@@ -1886,11 +1885,10 @@ func tvBang(f: Dictionary) -> void:
 	matSnd("cooler", .9)
 	snd(60, .5, "triangle", .1)
 	rumble(.8, .35)
-	mark("crack", f.x, f.y, 110.0)
-	burst(f.x, f.y, 60, 26, FIRE_COLS, 9.0)
-	burst(f.x, f.y, 60, 18, ["#dff4ff", "#9fd8ff", "#d8322c", "#3a3a3e"], 10.0)
+	burst(f.x, f.y, f.z + 40, 26, FIRE_COLS, 9.0)
+	burst(f.x, f.y, f.z + 40, 18, ["#dff4ff", "#9fd8ff", "#d8322c", "#3a3a3e"], 10.0)
 	fx.append({k = "ring", x = f.x, y = f.y, t = 0, s = 1.1, col = "#ffb03a"})
-	fx.append({k = "txt", s = "ตู้ม!!", x = f.x, y = f.y, z = 130.0, t = 0})
+	fx.append({k = "txt", s = "ตู้ม!!", x = f.x, y = f.y, z = f.z + 100, t = 0})
 	if autotest: move_count["tv_bang"] = int(move_count.get("tv_bang", 0)) + 1
 
 # a claim and its figure; about half of them are about how the player is really doing
@@ -5817,9 +5815,9 @@ func drawTv(e: Ent) -> void:
 	if k != "static" and k != "off" and e.hp < e.mx_hp * .55:
 		k += "_crack"
 		if e.hp < e.mx_hp * .3 and hashf(fl(G / 5.0)) < .3: k = "static"
-	ell(x, y, 54 * maxf(.4, 1 - e.tvz / 500), 11, Color(0, 0, 0, .5))
-	if k != "off": ell(x, y + 7, 58, 12, Color(.4, .75, 1, .13 + .03 * sin(G * .5)))
-	tvPose(k, x, y, e.tvz)
+	ell(x, y, 34 * maxf(.4, 1 - e.tvz / 500), 8, Color(0, 0, 0, .42))
+	if k != "off": ell(x, y, 42, 10, Color(.4, .75, 1, .16 + .03 * sin(G * .5)))  # the light of the screen
+	tvPose(k, x, y, TV_UP + e.tvz + sin(G * .07) * 4)
 
 func drawFS(e: Ent, key: String) -> void:
 	var M: Dictionary = META.foes[key]
@@ -6027,16 +6025,16 @@ func drawFx(f: Dictionary) -> void:
 		"tv":  # the television: switched off and gone, or shaken to bits
 			if not f.br: tvPose("off", f.x, f.y - 5, f.z, 1 - maxf(0, f.t - 20) / 20.0)
 			elif not f.bang:
-				tvPose("static" if f.t < 10 else "broken", f.x + [-3, 3][G / 2 % 2], f.y - 5, 0)
+				tvPose("static" if f.t < 10 else "broken", f.x + [-3, 3][G / 2 % 2], f.y - 5, f.z)
 				for i in 4:
 					var q := fmod(f.t * .04 + i * .25, 1.0)
-					circ(f.x + sin(i * 3 + f.t * .1) * 18, f.y - 90 - q * 60, 7 + 12 * q, Color(.2, .2, .22, .5 * (1 - q)))
+					circ(f.x + sin(i * 3 + f.t * .1) * 18, f.y - f.z - 66 - q * 50, 5 + 10 * q, Color(.2, .2, .22, .5 * (1 - q)))
 			else:
 				var q: float = (f.t - 34) / float(f.n - 34)
-				if q < .35: tvPose("boom", f.x, f.y - 5, 40 * q, 1 - q / .35, 1 + q * 1.6)
+				if q < .35: tvPose("boom", f.x, f.y - 5, f.z + 40 * q, 1 - q / .35, 1 + q * 1.6)
 				for i in 6:
 					var h := hashf(i + f.x)
-					circ(f.x + (h - .5) * 110 * (.4 + q), f.y - 40 - 100 * q * (.5 + h), 14 + 22 * q, Color(.16, .15, .16, .55 * (1 - q)))
+					circ(f.x + (h - .5) * 110 * (.4 + q), f.y - f.z - 20 - 80 * q * (.5 + h), 11 + 18 * q, Color(.16, .15, .16, .55 * (1 - q)))
 		"stand":  # the hologram goes
 			var q: float = f.t / float(f.n)
 			if f.br: standPose("shock", f.x, f.y - 4, f.f, 1.0, 1 - q * q, 0, q)
@@ -6537,7 +6535,7 @@ func drawBubble(e: Ent) -> void:
 	var w := FB.get_string_size(e.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 24
 	var bx := e.x + e.uy if stand_on(e) else e.x  # the spirit does the talking
 	var x := clampf(bx, cam + w / 2 + 8, cam + W - w / 2 - 8)
-	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] and not stand_on(e) else (204.0 if e.k == "h" else ((150.0 if e.look == "gtv" else 198.0) if stand_on(e) else 172.0))))
+	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] and not stand_on(e) else (204.0 if e.k == "h" else ((TV_UP + 122.0 if e.look == "gtv" else 198.0) if stand_on(e) else 172.0))))
 	var bg := Color(1, 1, 1, .95)
 	rr(x - w / 2, y - 17, w, 34, 12, bg)
 	draw_colored_polygon(PackedVector2Array([Vector2(bx - 7, y + 16), Vector2(bx + 7, y + 16), Vector2(bx, y + 28)]), cc(bg))
