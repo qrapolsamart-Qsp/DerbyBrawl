@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vyx0hhxa7cls"
-path="res://.godot/imported/morph_e.png-e002e2181d228b5b760ffd3bb091729e.ctex"
+uid="uid://dl7aoyssiye7p"
+path="res://.godot/imported/lie.png-caf0b8d36a9d1810f57fb194eece6380.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/kits/4/form/morph_e.png"
-dest_files=["res://.godot/imported/morph_e.png-e002e2181d228b5b760ffd3bb091729e.ctex"]
+source_file="res://assets/foes/gkc/lie.png"
+dest_files=["res://.godot/imported/lie.png-caf0b8d36a9d1810f57fb194eece6380.ctex"]
 
 [params]
 

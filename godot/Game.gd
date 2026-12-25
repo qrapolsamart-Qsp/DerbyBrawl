@@ -150,30 +150,41 @@ const FOES := {
 	s = {name = "แบ็กสายเสียบ", hp = 40, spd = 2.2, dmg = 9, reach = 50, sc = .95, dash = 1},
 	j = {name = "จ่าเม้ง ซัมเมอร์ฮิล", hp = 66, spd = 1.7, dmg = 8, reach = 56, sc = 1.0, butt = 1},
 	d = {name = "โล่น้องรัก", hp = 60, spd = 2.1, dmg = 8, reach = 52, sc = 1.0, shield = 1},
-	h = {name = "คิงหัวโต", hp = 100, spd = 1.25, dmg = 12, reach = 62, sc = 1.15, header = 1},
+	h = {name = "คิงหัวโต", hp = 130, spd = 1.25, dmg = 12, reach = 62, sc = 1.15, header = 1},
 	t = {name = "เซียนสถิติ", hp = 66, spd = 1.4, dmg = 7, reach = 60, sc = 1.0},  # argues with numbers, and has a spirit (Newcastle)
-	b = {name = "เซ็นเตอร์ฮาล์ฟยักษ์", hp = 98, spd = 1.2, dmg = 12, reach = 62, sc = 1.22},
-	M = {name = "", hp = 170, spd = 2.3, dmg = 10, reach = 66, sc = 1.25, dash = 1, boss = 1, mini = 1},
-	B = {name = "", hp = 300, spd = 1.8, dmg = 12, reach = 76, sc = 1.35, dash = 1, boss = 1}}
+	c = {name = "โค้ชคีย์บอร์ด", hp = 58, spd = 1.35, dmg = 8, reach = 58, sc = 1.0},  # shouts orders from his armchair, tears his hair when one falls
+	k = {name = "เกรียนคีย์บอร์ด", hp = 38, spd = 2.0, dmg = 6, reach = 62, sc = .97},  # brave from a distance, a coward up close
+	b = {name = "เซ็นเตอร์ฮาล์ฟยักษ์", hp = 125, spd = 1.2, dmg = 12, reach = 62, sc = 1.22},
+	M = {name = "", hp = 210, spd = 2.3, dmg = 10, reach = 66, sc = 1.25, dash = 1, boss = 1, mini = 1},
+	B = {name = "", hp = 360, spd = 1.8, dmg = 12, reach = 76, sc = 1.35, dash = 1, boss = 1}}
 
 # grunts of stages 2 and 3 with a job of their own (recoloured by tools/make_foe_variants.py)
 const LOOK_NM := {g2b = "แบ็กสายสไลด์", g2c = "ต้นเสียงอัฒจันทร์", g3b = "นายทวารหมัดเหล็ก", g3c = "โค้ชกระดานแผน",
 	g5 = "ลุงคนงานเหมือง", g5b = "หนุ่มไม่กลัวหนาว", g7 = "คนงานอมยิ้ม", g7b = "เด็กส่งลูกอม"}
 
+const CROWD := 5  # most foes on their feet at once: the rest of a wave comes in as places open up
+const COACH_ORDER := ["บุกสิวะ!!", "เพรสซิ่งสูงๆ!!", "เปลี่ยนแผน! รุมมัน!!", "ผมคุมในเกมได้แชมป์มาแล้ว!!"]
+const COACH_SMASH := ["แผนนี้ผมคิดเอง!!", "เชื่อผม!!", "ผมบอกแล้ว!!"]
+const COACH_DESPAIR := ["ผมบอกแล้วให้เปลี่ยนตัว!!", "ไม่ใช่แผนผมนะ!!", "ปลดโค้ช!! เอ๊ะ ผมนี่หว่า", "โอ๊ย! หัวจะปวด!!"]
+const TROLL_TYPE := ["พิมพ์แป๊บ...", "ฝากไว้ใต้โพสต์นะ~", "อ่านคอมเมนต์ยังพี่~", "แน่จริงทักแชตมา!!", "แคปไว้แล้วนะ~"]
+const TROLL_SHOTS := ["555", "กาก", "แพ้อีก", "อ่อน", "+1"]
+const TROLL_COWER := ["เดี๋ยวพี่! ผมแค่พิมพ์เล่น!!", "ตัวจริงใหญ่จัง...", "ลบโพสต์แล้วครับ!!"]
+const TROLL_FLEE := ["บล็อก! บล็อกเลย!!", "ออกจากระบบ!!", "เน็ตหลุดๆๆ!!"]
+
 const STAGES := [
 	{name = "โรงละครแห่งฝันร้าย", hint = "สนามแมนยู", city = "แมนเชสเตอร์", boss = "บรูโน่ แฟนแน่นเดซ", ember = 1,
-		waves = [[0, 560, "gg"], [0, 1300, "gdg"], [0, 2050, "dt"], [0, 2800, "sjg"], [1, 560, "gsg"], [1, 1300, "hg"], [1, 2050, "stg"], [1, 2800, "gjd"], [2, 560, "dhg"], [2, 1120, "Bg"]]},
+		waves = [[0, 560, "ggk"], [0, 1300, "gdgs"], [0, 2050, "dtg"], [0, 2800, "sjggs"], [1, 560, "gsgsg"], [1, 1300, "hgsg"], [1, 2050, "stgg"], [1, 2800, "gjdgc"], [2, 560, "dhgsg"], [2, 1120, "Bgsg"]]},
 	{name = "ถิ่นเดอะค็อป", hint = "สนามลิเวอร์พูล", city = "ลิเวอร์พูล", boss = "เวอร์จิ้น แวนดิ้น", mini = "โม ซาลาด",
-		waves = [[0, 560, "gsg"], [0, 1300, "gg"], [0, 2050, "sgs"], [0, 2800, "ggb"], [1, 560, "gs"], [1, 1300, "Mg"], [1, 2050, "gsg"], [1, 2800, "ggs"], [2, 560, "gsg"], [2, 1120, "Bgs"]]},
+		waves = [[0, 560, "gsgk"], [0, 1300, "ggsg"], [0, 2050, "sgsg"], [0, 2800, "ggbsc"], [1, 560, "gskg"], [1, 1300, "Mgs"], [1, 2050, "gsgcg"], [1, 2800, "ggsg"], [2, 560, "gsgks"], [2, 1120, "Bgsg"]]},
 	{name = "ป้อมปืนใหญ่ลอนดอนเหนือ", hint = "สนามอาร์เซน่อล", city = "ลอนดอนเหนือ", boss = "มิเกล อาเต๊ะท่า", mini = "ดีแคลน ไรซ์เบอร์รี่",
-		waves = [[0, 560, "ssg"], [0, 1300, "gs"], [0, 2050, "ggs"], [0, 2800, "bg"], [1, 560, "gg"], [1, 1300, "sgs"], [1, 2050, "Mgg"], [1, 2800, "ssg"], [2, 560, "sgb"], [2, 1120, "Bss"]]},
+		waves = [[0, 560, "ssgg"], [0, 1300, "gskg"], [0, 2050, "ggsgc"], [0, 2800, "bgsg"], [1, 560, "ggsk"], [1, 1300, "sgsg"], [1, 2050, "Mggs"], [1, 2800, "ssgcg"], [2, 560, "sgbsk"], [2, 1120, "Bssg"]]},
 	{name = "บ้านสิงห์ลอนดอนตะวันตก", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "น้องหนาว",
-		waves = [[0, 560, "ggb"], [0, 1300, "gs"], [0, 2050, "sgsg"], [0, 2800, "gg"], [1, 560, "sgsg"], [1, 1300, "gb"], [1, 2050, "ggs"], [1, 2800, "sgb"], [2, 560, "gsgs"], [2, 1120, "Bbg"]]},
+		waves = [[0, 560, "ggbs"], [0, 1300, "gskg"], [0, 2050, "sgsgc"], [0, 2800, "ggsg"], [1, 560, "sgsgs"], [1, 1300, "gbgs"], [1, 2050, "ggsk"], [1, 2800, "sgbgc"], [2, 560, "gsgsgk"], [2, 1120, "Bbgs"]]},
 	{name = "เมืองถ่านหินสะพานยักษ์", hint = "สนามนิวคาสเซิล", city = "นิวคาสเซิล", boss = "แดน ตัวเบิ้ม",
-		waves = [[0, 560, "gsg"], [0, 1300, "ssg"], [0, 2050, "gts"], [0, 2800, "sgsg"], [1, 560, "gsb"], [1, 1300, "sgs"], [1, 2050, "gtsg"], [1, 2800, "bgs"], [2, 560, "sgsg"], [2, 1120, "Bsg"]]},
+		waves = [[0, 560, "gsgk"], [0, 1300, "ssgg"], [0, 2050, "gtsg"], [0, 2800, "sgsgc"], [1, 560, "gsbg"], [1, 1300, "sgskg"], [1, 2050, "gtsgs"], [1, 2800, "bgsgc"], [2, 560, "sgsgsk"], [2, 1120, "Bsgs"]]},
 	{},
 	{name = "โรงงานลูกอมริมท่าเรือ", hint = "สนามเอฟเวอร์ตัน", city = "ลิเวอร์พูล", boss = "เจมส์ ทาร์โคตรโหด",
-		waves = [[0, 560, "gsg"], [0, 1300, "sgs"], [0, 2050, "ggs"], [0, 2800, "bsg"], [1, 560, "sgs"], [1, 1300, "ggsg"], [1, 2050, "sbs"], [1, 2800, "gsgs"], [2, 560, "gbs"], [2, 1120, "Bgs"]]}]
+		waves = [[0, 560, "gsgk"], [0, 1300, "sgsg"], [0, 2050, "ggsgc"], [0, 2800, "bsgg"], [1, 560, "sgskg"], [1, 1300, "ggsgs"], [1, 2050, "sbsgc"], [1, 2800, "gsgsgk"], [2, 560, "gbsg"], [2, 1120, "Bgsg"]]}]
 
 # Which teams make up each chapter, in playing order. A team keeps its number (its place in STAGES and TEAMS)
 # whatever chapter it is in, so moving one is only a change here. Numbers without a STAGES entry
@@ -567,7 +578,7 @@ func _ready() -> void:
 	cut_spr.region_enabled = true
 	cut_spr.visible = false
 	add_child(cut_spr)
-	morph = preload("res://Morph.gd").new()
+	morph = Morph.new()
 	add_child(morph)
 	morph.setup(self)
 	# the map has twice the game's resolution: its own node, drawn behind everything, for smooth filtering
@@ -755,9 +766,9 @@ func startForm() -> void:
 	spWarn = false
 	cutForm = true
 	cutin = CUTIN_T
-	morphT = 0
+	morphT = Morph.AGAIN if formSeen else 0
 	stillN = 0
-	if formHas("morph_0"): cutin = MORPH_T
+	if formHas("step_5"): cutin = Morph.END - (Morph.AGAIN if formSeen else 0)
 	if P.wpn != null and formHas("c_guard") and not formHas("p_ready"): dropWpn(false)  # nobody has drawn him with the pipe
 	roar(1.0)
 	snd(110, .7, "sawtooth", .06)
@@ -786,47 +797,49 @@ func formBlast() -> void:
 		if e.hp > 0 and not is_boss(e) and e.state != "down" and absf(e.x - P.x) < 170 and absf(e.y - P.y) < 70:
 			hit(P, e, 6, true, sg1(e.x - P.x) * 9)
 
-# the clock of the full transformation scene, in frames (see Morph.gd); shorter after the first time in a stage
-const MORPH_T := 366
-const MORPH_POSE := 44.0  # from his eyes to the pose
-const MORPH_BUCKLE := 110.0  # the dash into the belt
-const MORPH_A := 128.0  # the armour: three cuts, each landing MORPH_HIT frames in
-const MORPH_CUT := 36.0
-const MORPH_HIT := 19.0
-const MORPH_DARK := 236.0  # silence
-const MORPH_B := 266.0  # the burst
+# the sounds of the full transformation scene; Morph.gd has its pictures and its clock
+const Morph := preload("res://Morph.gd")
 
 func morphStep() -> void:
 	var was := morphT
-	morphT = MORPH_T - cutin
+	morphT = Morph.END - cutin
 	var at := func(t: float) -> bool: return was < t and morphT >= t
 	if at.call(3.0): snd(70, .7, "triangle", .08)
-	if at.call(26.0): snd(1760, .3, "triangle", .05)
-	if at.call(MORPH_POSE):
-		whoosh(1.2)
-		thud(.7)
+	if at.call(10.0): snd(1760, .3, "triangle", .05)
+	for i in 4:
+		if at.call(Morph.POSE[i]): whoosh(1.0 + .15 * i)
+	if at.call(Morph.POSE[1] + 8): snd(1480, .35, "triangle", .06)
+	if at.call(Morph.POSE[2] + 5): matSnd("pipe", .4)
+	if at.call(Morph.LOCK + 5):
+		matSnd("pipe", .9)
+		thud(1.2)
+		rumble(.8, .2)
+	if at.call(Morph.LOCK + 16): snd(990, .5, "triangle", .06)
+	if at.call(Morph.SWEEP): whoosh(1.4)
+	if at.call(Morph.SHOUT):
+		whoosh(1.7)
+		thud(1.0)
 	for i in 5:
-		if at.call(MORPH_POSE + 10 + i * 10): snd(330 + 110 * i, .18, "triangle", .05)
-	for i in 2:
-		if at.call(MORPH_POSE + 25 + i * 14): thud(.6)
-	if at.call(MORPH_BUCKLE): whoosh(1.6)
-	if at.call(MORPH_A):
-		snd(120, .6, "sawtooth", .05)
-		rumble(.4, .5)
-	for i in 3:
-		if at.call(MORPH_A + i * MORPH_CUT + 1): whoosh(1.0)
-		if at.call(MORPH_A + i * MORPH_CUT + MORPH_HIT):
+		if at.call(Morph.SHOUT + 6 + i * 7): snd(330 + 110 * i, .18, "triangle", .05)
+	for i in 4:
+		if at.call(Morph.STEPS[i] + 2): whoosh(1.0)
+		if at.call(Morph.STEPS[i] + 17):
 			matSnd("pipe", .6)
-			thud(1.1)
-			rumble(.7, .15)
-	if at.call(MORPH_DARK + 9): snd(990, .4, "triangle", .07)
-	if at.call(MORPH_B):
+			thud(1.0)
+			rumble(.6, .15)
+	if at.call(Morph.MASK): whoosh(1.2)
+	if at.call(Morph.SNAP):
+		matSnd("pipe", 1.0)
+		thud(1.3)
+		rumble(.9, .2)
+	if at.call(Morph.DARK + 9): snd(990, .4, "triangle", .07)
+	if at.call(Morph.BANG):
 		thud(1.5)
 		roar(1.0)
 		rumble(1.0, .5)
 		snd(60, .7, "triangle", .1)
 		snd(880, .5, "triangle", .06)
-	if at.call(MORPH_B + 22): thud(.9)
+	if at.call(Morph.BANG + 24): thud(.9)
 
 # back to his own shirt
 func endForm() -> void:
@@ -1439,6 +1452,8 @@ func mkFoe(k: String, x: float, y: float) -> Ent:
 		e.look = "gtv" if si == 0 else "gst"
 		if e.look == "gtv": e.nm = TV_NM
 		e.cd = 25
+	elif k == "c" or k == "k":
+		e.look = "gkc" if k == "c" else "gkt"
 	elif si == 1 or si == 2:
 		if k == "s":
 			e.look = "g2b" if si == 1 else "g3b"
@@ -2013,14 +2028,14 @@ func heatLeft() -> int:
 func calcGrade() -> void:
 	var pts := 0
 	var secs := stage_frames / 60.0
-	pts += 2 if secs < 220 else (1 if secs < 300 else 0)
-	pts += 2 if st_taken < 70 else (1 if st_taken < 170 else 0)
+	pts += 2 if secs < 290 else (1 if secs < 390 else 0)
+	pts += 2 if st_taken < 90 else (1 if st_taken < 220 else 0)
 	pts += 2 if st_combo >= 10 else (1 if st_combo >= 6 else 0)
 	grade = "S" if pts >= 5 else ("A" if pts >= 3 else ("B" if pts >= 1 else "C"))
 	# speed and combos can't hide a beating (a full health bar is 110)
-	if st_taken > 550: grade = "C"
-	elif st_taken > 330 and grade != "C": grade = "B"
-	elif st_taken >= 110 and grade == "S": grade = "A"
+	if st_taken > 720: grade = "C"
+	elif st_taken > 430 and grade != "C": grade = "B"
+	elif st_taken >= 140 and grade == "S": grade = "A"
 	grade_bonus = {"S": 5000, "A": 3000, "B": 1000, "C": 0}[grade]
 	score += grade_bonus
 	if autotest:
@@ -2028,6 +2043,10 @@ func calcGrade() -> void:
 
 func die(e: Ent) -> void:
 	score += 3000 if is_boss(e) else 300
+	for o in foes:  # the armchair coach takes it badly
+		if o != e and o.look == "gkc" and o.hp > 0 and o.z == 0 and o.state in ["idle", "walk"] and not is_boss(e) and randf() < .6:
+			setst(o, "despair")
+			talk(o, pick(COACH_DESPAIR), 80)
 	if is_boss(e) or randf() < .1:
 		items.append({x = clampf(e.x, room_x0() + 40, room_x0() + room_w() - 40), y = clampf(e.y, TOP + 6, BOT), t = 0, k = pick(ITEM_KINDS)})
 	if is_boss(e):
@@ -3483,6 +3502,44 @@ func upFoe(e: Ent) -> void:
 			if e.t >= 54:
 				setst(e, "idle")
 				e.cd = rnd(90, 150)
+		"despair":  # one of his team fell: hands on his head, wide open
+			if e.t >= 70:
+				setst(e, "idle")
+				e.cd = rnd(40, 90)
+		"type":  # the troll types away, and the comment flies out of the keyboard
+			e.face = 1 if pdx > 0 else -1
+			if e.t < 50 and e.t % 6 == 0: snd(rnd(1500, 2100), .025, "square", .025)
+			if e.t == 50:
+				whoosh(1.2)
+				balls.append(mkball(e, e.x + e.face * 40, e.y, 48, e.face * 4.6, e.dmg * .8, false, false))
+				balls[-1].say = pick(TROLL_SHOTS)
+			if e.t >= 84:
+				setst(e, "idle")
+				e.cd = rnd(110, 180)
+		"bat":  # both hands on the keyboard, like a bat
+			if e.t < 16: e.face = 1 if pdx > 0 else -1
+			if e.t == 19: whoosh(1.2)
+			if e.t >= 21 and e.t <= 25:
+				strike(e, [P], 90, e.dmg * 1.5, true, 22.0)
+			if e.t >= 52:
+				setst(e, "idle")
+				e.cd = rnd(90, 150)
+		"cower":  # hides behind the keyboard, then runs for it
+			e.face = 1 if pdx > 0 else -1
+			if e.t >= 44:
+				if absf(pdx) < 170:
+					setst(e, "flee")
+					talk(e, pick(TROLL_FLEE), 60)
+				else:
+					setst(e, "idle")
+		"flee":
+			if e.t == 1: e.face = (-1 if pdx > 0 else 1)
+			e.x += e.face * 3.3
+			if e.x < cam + 40 or e.x > cam + W - 40 or e.t >= 75:
+				e.x = clampf(e.x, cam + 40, cam + W - 40)
+				setst(e, "idle")
+				e.face = -e.face
+				e.cd = 20
 		"order":  # glasses fan: glint, then point and order the others in (they get faster and hit harder)
 			if e.t == 24:
 				var n := 0
@@ -3866,7 +3923,7 @@ func stepStage() -> void:
 		queue(waves[wi][2])
 	for q in spawnQ:
 		q.d -= 1
-	while spawnQ.size() > 0 and spawnQ[0].d <= 0:
+	while spawnQ.size() > 0 and spawnQ[0].d <= 0 and foes.filter(func(o): return o.hp > 0).size() < CROWD:
 		var q: Dictionary = spawnQ.pop_front()
 		var e := mkFoe(q.k, q.x, q.y)
 		foes.append(e)
@@ -4665,11 +4722,11 @@ func step() -> void:
 				clearPressed()
 				return
 			if cutin > 0:  # the world waits while the super move cut-in shows
-				if cutForm and pressed.get("f", false) and morphT > 12: cutin = mini(cutin, 1)
+				if cutForm and pressed.get("f", false) and cutin < Morph.END - 12: cutin = mini(cutin, 1)
 				var quick := formSeen if cutForm else supSeen
-				if cutForm and formHas("morph_0"): quick = quick and cutin % 3 != 0  # the full scene keeps its weight
+				if cutForm and formHas("step_5"): quick = quick and cutin % 3 == 0  # it already starts later; only a little faster
 				cutin = maxi(0, cutin - (2 if quick else 1))
-				if cutForm and formHas("morph_0"): morphStep()
+				if cutForm and formHas("step_5"): morphStep()
 				if cutin == 0:
 					if cutForm: formBlast()
 					else: supSeen = true
@@ -5724,6 +5781,28 @@ func _fan_special(e: Ent, adx: float, ady: float) -> bool:
 				setst(e, "slide")
 				quip(e, ["5.2"], ["ส่งด่วนครับ!!"], 60, 2)
 				return true
+		"gkc":
+			if adx > 40 and adx < 100 and ady < 16 and busy() < 2 and randf() < .04:
+				setst(e, "smash")
+				talk(e, pick(COACH_SMASH), 60)
+				return true
+			if foes.filter(func(o): return o != e and o.hp > 0 and not is_boss(o)).size() >= 1 and randf() < .02:
+				setst(e, "order")
+				talk(e, pick(COACH_ORDER), 80)
+				return true
+		"gkt":
+			if adx < 95 and ady < 30 and e.gcd <= 0 and randf() < .06:
+				setst(e, "cower")
+				e.gcd = 420
+				talk(e, pick(TROLL_COWER), 70)
+				return true
+			if adx > 50 and adx < 92 and ady < 16 and busy() < 2 and randf() < .04:
+				setst(e, "bat")
+				return true
+			if adx > 170 and adx < 440 and ady < 40 and randf() < .04 and not foes.any(func(o): return o.state == "type"):
+				setst(e, "type")
+				talk(e, pick(TROLL_TYPE), 70)
+				return true
 		"g4d", "g2c":
 			if foes.filter(func(o): return o != e and o.hp > 0 and not is_boss(o)).size() >= 1 and randf() < .012:
 				setst(e, "order")
@@ -5796,7 +5875,7 @@ func foeKey(e: Ent) -> String:
 		if FS.has("m%d" % n): return "m%d" % n
 		return "g%d" % n if FS.has("g%d" % n) else ""
 	if e.k == "d": return "gdl"
-	if e.k == "t": return e.look
+	if "tck".contains(e.k): return e.look
 	if e.k == "h": return "gha"
 	if e.k == "j":
 		return "gj" if FS.has("gj") else ("g1" if FS.has("g1") else "")
@@ -5834,7 +5913,9 @@ func foeFrame(e: Ent, key: String) -> String:
 				if key == "m3": return "run" if t < 8 else "side"
 				return "side" if t < 8 else "run"
 			return ("wind" if FS[key].has("wind") else "stance") if t < 8 else ("leap" if key == "b5" else "atk")
-		"smash": return "prep" if t < 29 else ("smash" if t < 48 else "stance")
+		"smash":
+			if key == "gkc": return "point" if t < 29 else ("smash" if t < 48 else "stance")
+			return "prep" if t < 29 else ("smash" if t < 48 else "stance")
 		"stats": return "call"
 		"toss": return "prep" if t < 27 else ("atk" if t < 42 else "stance")
 		"quake": return "stance" if t < 6 else ("lift" if t < 27 else ("stomp" if t < 56 else "stance"))
@@ -5858,7 +5939,11 @@ func foeFrame(e: Ent, key: String) -> String:
 			return "rise" if FS[key].has("rise") else ("stance" if t < 10 else "getup")
 		"order":
 			if not FS[key].has("point"): return "stance"
+			if key == "gkc": return "preen" if t < 22 else "point"
 			return "glint" if t < 22 else "point"
+		"despair", "cower", "flee": return e.state
+		"type": return "type" if t < 72 else "stance"
+		"bat": return "stance" if t < 20 else ("swing" if t < 40 else "stance")
 		"shoot": return "atk" if (t >= 32 and t < 46) else "stance"
 		"trio": return ("walk6_%d" % (fl(G / 4.0) % 6) if t < 50 else ("atk" if t >= 78 and t < 98 else "stance"))
 		"dizzy": return "hurt"
@@ -6100,6 +6185,13 @@ func drawBall(b: Dictionary) -> void:
 			circ(0, 0, 8 + o, col)
 		circ(-2.5, -2.5, 2.5, "#ffffff")
 		xr()
+		return
+	if b.has("say"):  # the troll's comment
+		var hw: float = 10.0 + str(b.say).length() * 5.0
+		draw_rect(Rect2(c.x - hw - 2, c.y - 13, hw * 2 + 4, 26), cc(Color("#20141c")))
+		draw_rect(Rect2(c.x - hw, c.y - 11, hw * 2, 22), cc(Color("#ffffff")))
+		draw_colored_polygon(PackedVector2Array([Vector2(c.x - signf(b.vx) * (hw - 9), c.y + 10), Vector2(c.x - signf(b.vx) * (hw - 1), c.y + 10), Vector2(c.x - signf(b.vx) * (hw + 5), c.y + 19)]), cc(Color("#ffffff")))
+		text(b.say, c.x, c.y - 1, 15, "#d8232f")
 		return
 	var back := -signf(b.vx)
 	if b.has("fire"):  # the flame strip laid on its side is the tail
@@ -6676,6 +6768,8 @@ func drawVentClear() -> void:
 func ventFoe() -> String:
 	return TEAMS[si].t
 
+var bubbles: Array = []  # this frame's speech bubbles: middle x, y, width
+
 func drawBubble(e: Ent) -> void:
 	if e.say == "" or e.sayT <= 0: return
 	var w := FB.get_string_size(e.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 24
@@ -6683,6 +6777,9 @@ func drawBubble(e: Ent) -> void:
 	var x := clampf(bx, cam + w / 2 + 8, cam + W - w / 2 - 8)
 	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] and not stand_on(e) else (204.0 if e.k == "h" else ((maxf(e.tvh, TV_UP) + 122.0 if e.look == "gtv" else 198.0) if stand_on(e) else 172.0))))
 	if e.look == "gtv": y = maxf(y, 128)
+	for q in bubbles:  # two talking at once: the later one goes above
+		if absf(q.x - x) < (q.z + w) / 2 + 4 and absf(q.y - y) < 37 and q.y - 38 > 100: y = q.y - 38
+	bubbles.append(Vector3(x, y, w))
 	var bg := Color(1, 1, 1, .95)
 	rr(x - w / 2, y - 17, w, 34, 12, bg)
 	draw_colored_polygon(PackedVector2Array([Vector2(bx - 7, y + 16), Vector2(bx + 7, y + 16), Vector2(bx, y + 28)]), cc(bg))
@@ -6732,8 +6829,8 @@ func drawGrade() -> void:
 
 # Super move cut-in: a dark band slides over the screen with the hero's art and the move name.
 func drawCutin() -> void:
-	if cutForm and formHas("morph_0"):
-		morph.show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
+	if cutForm and formHas("step_5"):
+		morph.show_at(morphT, clampf(minf((morphT - (Morph.AGAIN if formSeen else 0)) / 6.0, cutin / 10.0), 0, 1), formOf())
 		return
 	var t := CUTIN_T - cutin
 	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)
@@ -6860,6 +6957,7 @@ func _draw() -> void:
 		drawBall(b)
 	for f in fx:
 		drawFx(f)
+	bubbles.clear()
 	for e in foes:
 		drawBubble(e)
 	if P != null: drawBubble(P)

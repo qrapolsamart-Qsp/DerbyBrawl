@@ -1,9 +1,9 @@
 """Cut the masked-rider transformation sheets into frames for the magpie kit.
 
 usage: python3 -I tools/cut_form_rider.py
-Reads  art/form/rider_{a,b,t}.jpg and the kit's own walk6 frames (rider_c, the walk sheet, is not used)
+Reads  art/form/rider_{a,b,t,belt,steps,close}.jpg and the kit's own walk6 frames (rider_c, the walk sheet, is not used)
 Writes godot/assets/kits/4/form/<frame>.png + meta.json ({frame: [anchor x, base y]})
-and    godot/assets/kits/4/form/morph_*.png, the large pictures of the transformation scene.
+and    godot/assets/kits/4/form/{morph_2,belt_*,step_*,close_*}.png, the large pictures of the transformation scene.
 """
 import json
 import os
@@ -17,7 +17,7 @@ OUT = "godot/assets/kits/4/form"
 SHEETS = {
     "a": (3, .183, [("c_guard", 386), ("c_jab", 1206), ("c_cross", 2060), ("c_upper", 438), ("knee", 1250), ("kick_ext", 2040)]),
     "b": (3, .183, [("super", 386), ("release", 1206), ("block", 2042), ("jump", 428), ("jumpkick", 1230), ("hurt", 2098)]),
-    "t": (4, .2, [("morph_0", 325), ("morph_1", 1038), ("pose", 1706), ("beckon", 2372), ("run_0", 385), ("slide", 1010),
+    "t": (4, .2, [("_a", 325), ("_b", 1038), ("pose", 1706), ("beckon", 2372), ("run_0", 385), ("slide", 1010),
                   ("flykick", 1690), ("win", 2412)])}
 
 
@@ -25,7 +25,7 @@ PAD = 60
 STEP_FR = (0, 1, 4, 5, 2)  # as in Game.gd
 
 
-def cells(path, cols, n):
+def cells(path, cols, n, pocket=251, least=260):
     """The n figures of a sheet, in reading order, as RGBA pictures on the whole sheet's canvas."""
     im = Image.open(path).convert("RGB")
     a = np.array(im).astype(int)
@@ -43,9 +43,9 @@ def cells(path, cols, n):
     for i in big:
         m = lab == i
         # pockets of background closed in by arms and legs: the paper is whiter than any feather
-        holes, h = nd.label(m & (a.min(2) > 251))
+        holes, h = nd.label(m & (a.min(2) > pocket))
         size = nd.sum(m, holes, range(1, h + 1))
-        for j in np.where(size > 260)[0]:
+        for j in np.where(size > least)[0]:
             m &= ~nd.binary_dilation(holes == j + 1, iterations=2)
         rgba = np.dstack([a.astype(np.uint8), (m * 255).astype(np.uint8)])
         out.append((Image.fromarray(rgba), boxes[i]))
@@ -116,9 +116,81 @@ def suit_legs(im):
     return Image.fromarray(q.astype(np.uint8)), hem
 
 
-def big(im, belt, name, meta):
-    """A picture for the transformation scene: full size, soft clean edge. The last one also gets three pictures of
-    light: _e the body as energy, _h its halo (PAD wider on each side), _v the lit visor."""
+def green(rgb, cx, cy, rx, ry):
+    """The stone of the belt sheet, on a buckle that was drawn plain."""
+    y, x = np.mgrid[:rgb.shape[0], :rgb.shape[1]]
+    y, x = y // 4 * 4 + 2, x // 4 * 4 + 2  # in steps, like the drawing
+    d = np.hypot((x - cx) / rx, (y - cy) / ry)
+    shine = np.clip(1 - np.hypot((x - cx + rx * .35) / rx, (y - cy + ry * .4) / ry) * 1.5, 0, 1)[..., None]
+    dark = np.array([12, 84, 52]) * (1 - shine) + np.array([150, 246, 190]) * shine
+    m = d < 1
+    rgb[m] = np.round(dark / 24)[m] * 24
+    rgb[(d >= 1) & (d < 1.22)] = (44, 50, 62)
+
+
+def scene(meta):
+    """The belt poses (belt_0-5), the six stages of the change (step_0-5) and the two close-ups. The stages were drawn
+    in one pose: they are laid exactly on each other, so one can turn into the next."""
+    for sheet, name, belt in (("belt", "belt", 393), ("steps", "step", 393)):
+        ref = None
+        for i, (im, box) in enumerate(cells(f"art/form/rider_{sheet}.jpg", 3, 6, 248, 50)):
+            y, x = box
+            pic_ = im.crop((x.start, y.start, x.stop, y.stop))
+            m = np.array(im)[..., 3] > 0
+            if ref is None:
+                ref, bx = m, belt * im.width / 2352
+                dx = dy = 0
+            else:  # the shift that lays his feet (and, for the stages, all of him) best on the first picture
+                low = y.stop - 260 if sheet == "belt" else y.start
+                r0 = box0[0].stop - (y.stop - low)
+                gx, gy = (i % 3) * im.width // 3, 0
+                best = None
+                A = np.pad(ref[r0 - 20:box0[0].stop + 20, :im.width // 3 + 40].astype(np.int8), 0)[::2, ::2]
+                for ddx in range(-60, 61, 2):
+                    x0 = gx + ddx
+                    for ddy in range(-16, 17, 2):
+                        y0 = low - 20 + ddy
+                        B = m[max(0, y0):y0 + A.shape[0] * 2, max(0, x0):x0 + A.shape[1] * 2][::2, ::2]
+                        if x0 < 0 or B.shape[1] < A.shape[1] or B.shape[0] < A.shape[0]:
+                            B = np.pad(B, ((0, A.shape[0] - B.shape[0]), (A.shape[1] - B.shape[1], 0) if x0 < 0 else (0, A.shape[1] - B.shape[1])))
+                        k = int((A & B).sum()) * 2 - int(B.sum())
+                        if best is None or k > best[0]:
+                            best = (k, x0, y0 - (r0 - 20))
+                dx, dy = best[1], best[2]
+            if i == 0:
+                box0 = box
+            b = bx + dx - x.start  # the same point of the body in every picture
+            gem = None
+            if sheet == "steps":
+                q = np.array(pic_).astype(int)
+                gx, gy = round(b + 1), box0[0].stop + dy - y.start - 330
+                if i == 0:
+                    buckle = q[gy - 24:gy + 24, gx - 44:gx + 44, :3]
+                else:  # the buckle wanders a little from picture to picture
+                    _, gx, gy = min((np.abs(q[v - 24:v + 24, u - 44:u + 44, :3] - buckle).sum(), u, v)
+                                    for u in range(gx - 30, gx + 31) for v in range(gy - 16, gy + 17))
+                gem = (gx, gy, 17, 11)
+            big(pic_, b, f"{name}_{i}", meta, gem)
+            meta[f"{name}_{i}"] = [round(b), round(box0[0].stop + dy - y.start)]
+            print(name, i, meta[f"{name}_{i}"], (dx, dy))
+    im = Image.open("art/form/rider_close.jpg").convert("RGB")
+    k = im.width / 2352
+    for n, y0, y1 in (("close_0", 2, 764), ("close_1", 804, 1566)):
+        p = im.crop((0, round(y0 * k), im.width, round(y1 * k)))
+        p = p.resize((1440, round(p.height * 1440 / p.width)), Image.LANCZOS)
+        a = np.array(p).astype(int)
+        lab, _ = nd.label(a.max(2) < 24)
+        rim = set(np.unique(np.concatenate([lab[:, 0], lab[:, -1], lab[0], lab[-1]]))) - {0}
+        sizes = {i: (lab == i).sum() for i in rim}
+        bg = np.isin(lab, [i for i in rim if sizes[i] > 3000])
+        al = np.clip(1 - nd.gaussian_filter(nd.binary_dilation(bg, iterations=1).astype(float), 1.2), 0, 1)
+        Image.fromarray(np.dstack([a, al * 255]).astype(np.uint8)).save(f"{OUT}/{n}.png")
+        meta[n] = [720, p.height // 2]
+
+
+def big(im, belt, name, meta, gem=None):
+    """A picture for the transformation scene: full size, soft clean edge. The last one also gets two pictures of
+    light: _h its halo (PAD wider on each side) and _v the lit visor. gem: where the buckle's green stone goes."""
     q = np.array(im).astype(float)
     m = q[..., 3] > 0
     m = nd.binary_opening(nd.binary_erosion(m, iterations=2), iterations=1)
@@ -131,17 +203,12 @@ def big(im, belt, name, meta):
     def out(n, c, al):
         Image.fromarray(np.dstack([np.clip(c, 0, 255), np.clip(al, 0, 1) * 255]).astype(np.uint8)).save(f"{OUT}/{n}.png")
 
+    if gem:
+        green(rgb, *gem)
     out(name, rgb, a)
     meta[name] = [round(belt), im.height]
     if name != "morph_2":
         return
-    lum = rgb.mean(2) / 255
-    edge = np.clip(np.hypot(nd.sobel(nd.gaussian_filter(lum, 1.5), 0), nd.sobel(nd.gaussian_filter(lum, 1.5), 1)) * .9, 0, 1)
-    rim = np.clip(1 - nd.distance_transform_edt(m) / 16, 0, 1) ** 1.6
-    e = np.clip(.2 + .3 * lum + .5 * edge + .7 * rim, 0, 1)[..., None]
-    c = np.array([16, 120, 78]) * (1 - e) + np.array([225, 255, 240]) * e  # green light, white where it is strongest
-    out("morph_e", c, a)
-    meta["morph_e"] = meta[name]
     big_ = np.pad(m.astype(float), PAD)
     out("morph_h", np.full((*big_.shape, 3), 255), nd.gaussian_filter(big_, 9) * .55 + nd.gaussian_filter(big_, 26) * .7)
     meta["morph_h"] = [round(belt) + PAD, im.height + PAD]
@@ -174,9 +241,9 @@ def main():
         return rows[0], rows[-1]
 
     for n, (im, belt, s) in pics.items():
-        if n.startswith("morph_") or n == "pose":
-            big(im, belt, n if n != "pose" else "morph_2", meta)
-        if not n.startswith("morph_"):
+        if n == "pose":
+            big(im, belt, "morph_2", meta, (309, 364, 15, 10))
+        if n[0] != "_":
             save(n, im, belt, s)
     # The walk sheet keeps the same foot on the ground in every picture, which looks like limping. So the steps
     # come from his ordinary walk, dressed in the suit, under the upper body of the guard (or raised fists, to carry).
@@ -197,6 +264,7 @@ def main():
             im.paste(up, (left - ub, 0), up)
             im.save(f"{OUT}/{kind}_{i}.png")
             meta[f"{kind}_{i}"] = [left, im.height]
+    scene(meta)
     json.dump(meta, open(f"{OUT}/meta.json", "w"))
     print(len(meta), "frames")
 

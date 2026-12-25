@@ -351,13 +351,82 @@ Normal clothes: """ + _KID + ". The cream scarf stays the same in all 6 pictures
 TOP PANEL: cinematic close-up of the waist of the young man before he transforms, black and white striped shirt and black shorts, his hand slamming a large oval silver buckle with a green gem onto the front of a thick silver segmented belt, the metal clasps just snapping shut.
 BOTTOM PANEL: cinematic close-up of the head and shoulders of the same character facing right, the black bird helmet with a white feather crest is closing over his face in separate metal plates, one fierce eye still visible through the gap, the green eye lens on the other side already in place, cream scarf round his neck.""")])
 
+# the same three scene sheets for the other looks: (key, thai, reference, shirt line, item, poses 2 to 5, stages 2 to 6, close-ups)
+SCENES = [
+    ("oni", "เกราะอสูรเพลิง", "hero-1.jpg", "his normal football shirt, shorts, socks and shoes exactly as in picture 1, red headband with two tails, "
+     "cream scarf flying behind him",
+     "a thick black braided rope belt with a large crimson lacquered demon-face plate at the front, two short horns, an original design, a small amber gem in its forehead",
+     ["holding the crimson demon-face plate straight out in front of him in one hand, the two loose ends of the black rope hanging down",
+      "pulling the black rope tight with both hands at chest height, the demon plate in the middle",
+      "pressing the demon plate against the front of his waist with one hand, the rope swinging round behind him",
+      "the rope belt is now tied round his waist, one arm swept across his chest, the other fist pulled back at his hip"],
+     ["the black shin guards and armoured boots have appeared", "the plated crimson skirt over the thighs has appeared, his shirt, arms and head are still normal",
+      "the crimson chest plate with the horned demon face and the wide shoulder guards have appeared, bare arms, his own head",
+      "the crimson gauntlets have appeared, the black helmet just closing round the back of his head",
+      "complete: the open-faced black helmet with two short bull horns, exactly like picture 2"],
+     "his hand slamming the crimson demon-face plate with an amber gem onto the front of the thick black rope belt, the knot pulling tight",
+     "the open-faced black horned helmet is closing round his head in separate metal plates, his furious eyes and thick eyebrows in full view"),
+    ("bio", "เกราะชีวะสมุทร", "hero-2.jpg", "his normal football shirt, shorts, socks and shoes exactly as in picture 1, red headband with two tails, "
+     "cream scarf flying behind him",
+     "a smooth sky-blue seashell plate, as big as his palm, with an oval teal gem in the middle and four short navy tendrils, an original design",
+     ["holding the blue shell plate straight out in front of him in one hand, its navy tendrils hanging down",
+      "lifting the shell plate in front of his chest with both hands, the tendrils stretching out to both sides",
+      "pressing the shell plate against the front of his waist with one hand, the tendrils growing round his waist",
+      "the tendrils are now closed round his waist like a belt with the shell in front, one arm swept across his chest, the other fist pulled back at his hip"],
+     ["sky-blue shell boots with small fins have grown over his feet and shins", "navy muscle fibres and blue shell plates now cover both legs up to the waist, his shirt, arms and head are still normal",
+      "the blue shell chest and shoulder plates have grown, bare arms, his own head",
+      "blue shell arms with swept-back forearm fins have grown, his own face, the shell helmet just growing round the back of his head",
+      "complete: the manta-ray shell helmet with narrow teal eyes, exactly like picture 2"],
+     "his hand pressing the sky-blue shell plate with a teal gem onto his waist, navy tendrils just closing round him like a belt",
+     "the manta-ray shell helmet is growing over his face in separate smooth plates, one fierce eye still visible through the gap, the narrow teal eye on the other side already in place"),
+    ("gold", "ราชสีห์ผมทอง", "hero-3.jpg", "his normal football shirt, shorts, socks and shoes exactly as in picture 1, red headband with two tails, "
+     "cream scarf flying behind him, short dark hair",
+     "a wide gold belt with a big round buckle shaped like a lion's face, an original design, a small amber gem in its forehead",
+     ["holding the golden lion buckle straight out in front of him in one hand, the two loose ends of the belt hanging down",
+      "pulling the gold belt open wide with both hands at chest height, stretched tight between his fists",
+      "pressing the lion buckle against the front of his waist with one hand, the strap swinging round behind him",
+      "the gold belt is now locked round his waist, one arm swept across his chest, the other fist pulled back at his hip"],
+     ["gold football boots have appeared", "his thighs and arms are a little bigger, the royal-blue shirt has torn sleeves",
+      "the golden lion-paw gauntlets have appeared, his hair is still short and dark",
+      "his hair is turning gold from the roots and has grown down to his ears, his eyebrows are golden",
+      "complete: the big thick golden lion's mane swept backwards to his shoulders, amber eyes, small fangs, exactly like picture 2"],
+     "his hand slamming the round golden lion buckle with an amber gem onto the front of the wide gold belt, the clasps just snapping shut",
+     "his short dark hair is turning into a thick golden lion's mane swept backwards, half dark and half gold, one eye already amber, golden eyebrows, small fangs, roaring")]
+_TWO = "Picture 1 shows the young man in his normal clothes. Picture 2 shows the same man transformed. "
+
+
+def scene(n, normal, item, poses, steps, waist, head):
+    if n == "e":
+        return (_TWO + "Draw 6 more poses of the young man from picture 1 BEFORE he transforms, " + _PLAIN +
+                " Feet planted wide apart at the same spot in every pose:\n1) reaching behind his back with his right hand, glaring forward\n" +
+                "".join(f"{i}) {t}\n" for i, t in enumerate(poses, 2)) +
+                "6) wearing it round his waist, one arm thrown up diagonally to the right with a flat hand, the other hand slapping it, shouting\n"
+                f"The item (the same in every pose): {item}.\nOutfit (keep exactly): {normal}. No item in pose 1.")
+    if n == "f":
+        return (_TWO + "Draw 6 stages of his transformation, " + _PLAIN +
+                "\nVERY IMPORTANT: all 6 pictures show EXACTLY the same pose, the same outline, the same size and the same position inside the cell, "
+                "like frames of an animation. Only the clothes change. Pose: feet wide apart, one arm thrown up diagonally to the right with a flat "
+                f"hand, the other fist at the waist.\n1) the young man in his normal clothes, wearing round his waist {item}\n" +
+                "".join(f"{i}) {t}\n" for i, t in enumerate(steps, 2)) +
+                f"Every stage keeps what the earlier stages added.\nNormal clothes: {normal}. The cream scarf stays the same in all 6 pictures.")
+    return (_TWO + "Draw one picture split into two wide panels, one above the other, the same size, separated by a thick pure white line. Detailed "
+            "pixel art, strong rim light from the right, plain pure black background in both panels, no text, no logos, no glow effects.\n"
+            f"TOP PANEL: cinematic close-up of the waist of the young man in his normal clothes from picture 1, {waist}.\n"
+            f"BOTTOM PANEL: cinematic close-up of his head and shoulders, facing right, {head}, cream scarf round his neck.")
+
+
+team("scene", "ฉากแปลงร่าง อีก 3 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 แล้ว gen พร้อมกันได้ทั้ง 3 แผ่น", "#1f9d63", [
+    (f"{key}-{n}", "ฉากแปลงร่าง", f"{th} {what}", ref, scene(n, *rest)) for key, th, ref, *rest in SCENES
+    for n, what in (("e", "แผ่น 5 สวมของแปลงร่าง 6 ท่า"), ("f", "แผ่น 6 ค่อยๆ กลายร่าง 6 ขั้น"), ("g", "แผ่น 7 ภาพซูม"))])
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"manu", "liverpool", "everton", "newcastle"}
 KEEP = {"newcastle-1-quay"}
 DONE_IDS = {"form-rider-a", "form-rider-b", "form-rider-c", "form-rider-d", "extra-tv-uncle", "extra-tv-stand", "extra-tv-set", "extra-stats-guru", "extra-stats-stand",
             "sunderland-1-alley", "sunderland-2-shrine", "sunderland-3-pitch", "villa-1-garden", "villa-2-hall", "villa-3-pitch",
-            "spurs-1-farm", "spurs-2-coop", "spurs-3-ring", "city-1-harbour", "city-2-cabin", "city-3-deck"}  # finished one by one
+            "spurs-1-farm", "spurs-2-coop", "spurs-3-ring", "city-1-harbour", "city-2-cabin", "city-3-deck",
+            "belt-a", "belt-b", "belt-c", "extra-keyboard-troll", "extra-keyboard-coach"}  # finished one by one
 
 
 def main(out):
@@ -378,7 +447,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["belt", "form", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["form", "scene", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["oni", "bio", "gold"].index(i["id"].split("-")[1]) if t["key"] == "form" else 0)

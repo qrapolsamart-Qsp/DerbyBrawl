@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d16wmpi0vuglu"
-path="res://.godot/imported/morph_0.png-adc31cd617c3281d54b7ac56d672aae2.ctex"
+uid="uid://caxwfkiibolbj"
+path="res://.godot/imported/smash.png-051b0f68fe12d9f19eccc0400a3bdd4f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/kits/4/form/morph_0.png"
-dest_files=["res://.godot/imported/morph_0.png-adc31cd617c3281d54b7ac56d672aae2.ctex"]
+source_file="res://assets/foes/gkc/smash.png"
+dest_files=["res://.godot/imported/smash.png-051b0f68fe12d9f19eccc0400a3bdd4f.ctex"]
 
 [params]
 
