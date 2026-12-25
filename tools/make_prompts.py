@@ -255,6 +255,65 @@ team("extra", "ตัวพิเศษโผล่ได้ทุกด่า�
     ("tv-set", "ตัวพิเศษ", "ตัวเครื่องทีวี", MAN, TV_SET)])
 
 
+# ---------------------------------------------------------------- the hero's transformed looks: one per kit, three sheets each
+FORM_POSES = {
+    "a": ("fighting", "1) fighting stance, fists up  2) straight left punch, arm fully extended to the right  3) heavy right cross, body "
+          "twisted, arm fully extended to the right\nRow 2: 4) rising uppercut, fist high above the head  5) one knee driven up high in front "
+          "6) powerful side kick, leg fully extended to the right at chest height"),
+    "b": ("special", "1) gathering power: feet wide apart, both fists clenched at the hips, head slightly down, screaming  2) both palms "
+          "thrust forward to the right as if firing an energy blast  3) blocking, both forearms crossed in front of the face\nRow 2: 4) jumping "
+          "straight up, knees bent, both feet off the ground  5) flying kick in mid-air, leg fully extended to the right  6) hit in the body, "
+          "bent backwards to the left, still on his feet"),
+    "c": ("walk", "one complete walking cycle in 6 steps, fists up in a fighting guard, upper body almost still: 1) left foot far in front, heel "
+          "touching  2) left foot flat, right leg passing  3) right knee swinging forward\nRow 2: 4) right foot far in front, heel touching  "
+          "5) right foot flat, left leg passing  6) left knee swinging forward. Poses 1 and 4 must clearly have opposite legs in front")}
+
+
+def form(look, keep, n):
+    kind, poses = FORM_POSES[n]
+    two = "" if n == "a" else (" Picture 2 is the finished first sheet of the transformed look: copy its armour, colours, size and proportions "
+                               "EXACTLY.")
+    return ("Pixel-art sprite sheet for a 2D side-scrolling beat 'em up (16-bit arcade style). " +
+            ("The attached picture shows" if n == "a" else "Picture 1 shows") + " the hero in his normal clothes: keep exactly the same pixel-art "
+            "style, line thickness, stocky proportions and body size, but draw him TRANSFORMED as described below." + two +
+            " Pure white background, no text, no numbers, no logos, no club badge, no brand marks, no shadows on the ground, and NO glow, flames, "
+            "lightning or aura (effects are added in the game).\n\n"
+            "Transformed look: an ORIGINAL design. It must not copy or resemble any existing character, armour or costume from anime, manga, film, "
+            f"television or games. {look}\n{keep}\n\n"
+            "Layout: 3 columns x 2 rows, 6 poses, full body, exactly the same size and scale in every cell, well separated with plenty of white "
+            f"space, nothing touching the neighbouring pose, character FACING RIGHT in all poses:\nRow 1: {poses}.")
+
+
+FACE = "Keep from the attached picture: his face, angry thick eyebrows, "
+FORMS = [
+    ("oni", "เกราะอสูรเพลิง (ปีศาจแดง)", "hero-1.jpg",
+     "Football-demon samurai armour: layered crimson lacquered plates with thick black cords and dull gold edges, wide square shoulder guards made "
+     "of overlapping strips, chest plate shaped like a snarling horned demon face, plated skirt over the thighs, black shin guards with football "
+     "studs under the armoured boots, crimson gauntlets. Open-faced black helmet with two short thick bull horns and a small gold football on the "
+     "brow.", FACE + "the red headband tails and the cream scarf flying behind him."),
+    ("bio", "เกราะชีวะสมุทร (เรือใบฟ้า)", "hero-2.jpg",
+     "Living deep-sea armour that has grown over his body: smooth sky-blue shell plates like a crab and a manta ray, with dark navy muscle fibres "
+     "visible between the plates, small glowing-teal oval gems on the forehead, chest and backs of the hands (flat colour, no glow), swept-back fins "
+     "on the forearms and calves, webbed armoured boots. The head is fully covered by a rounded shell helmet shaped like a manta ray with one short "
+     "dorsal fin, two narrow teal eyes and gill slits on the cheeks.", "Keep from the attached picture: the red headband tails and the cream scarf "
+     "flying behind him, and his broad stocky body."),
+    ("gold", "ราชสีห์ผมทอง (สิงห์บลู)", "hero-3.jpg",
+     "Golden lion warrior: his short hair has grown into a big thick golden lion's mane that is swept backwards and down to his shoulders in chunky "
+     "curved locks (a real lion's mane, NOT tall upright spikes), golden eyebrows, amber eyes, small lion fangs. Royal-blue football shirt with torn "
+     "sleeves, golden lion-paw gauntlets with short blunt claws, a gold belt with a plain round buckle, royal-blue shorts, white socks, gold football "
+     "boots. Muscles slightly bigger.", FACE + "the red headband and the cream scarf flying behind him."),
+    ("rider", "ไรเดอร์สาลิกา (สาลิกาดง)", "hero-4.jpg",
+     "Masked magpie motorcycle hero: tight black leather racing suit with wide white vertical stripes on the chest, white padded shoulder and knee "
+     "guards shaped like folded wing feathers, long black gloves, black boots with white football studs, a chunky silver belt with a plain round "
+     "football-shaped buckle. The head is fully covered by a glossy black helmet shaped like a magpie's head: one big single emerald-green visor "
+     "right across the face (NOT two round insect eyes, NO antennae), a short silver beak over the mouth and three white feathers swept back on top.",
+     "Keep from the attached picture: the cream scarf, now longer, flying behind him, and his broad stocky body.")]
+PART = {"a": "แผ่น 1 ท่าต่อสู้ (ทำแผ่นนี้ก่อน)", "b": "แผ่น 2 ท่าพิเศษ แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 ที่ได้มา",
+        "c": "แผ่น 3 ท่าเดิน แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 ที่ได้มา"}
+team("form", "ร่างแปลงของพระเอก", "แปลงร่างด้วยปุ่ม Y ตามชุดที่ใส่", "#c98a00", [
+    (f"{key}-{n}", "ร่างแปลง", f"{th} {PART[n]}", ref, form(look, keep, n)) for key, th, ref, look, keep in FORMS for n in "abc"])
+
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"manu", "liverpool", "everton", "newcastle"}
@@ -282,7 +341,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["form", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: "-tv-" not in i["id"])

@@ -106,6 +106,14 @@ const SUPERS := {
 	3: {nm = "สิงห์น้ำแข็ง!!", c1 = "#bfe9ff", c2 = "#4aa8ff", kind = "ice"},
 	4: {nm = "สาลิกาฟาด!!", c1 = "#ffd23f", c2 = "#ff8a2a", kind = "gold"},
 	5: {nm = "สายฟ้าดำทอง!!", c1 = "#fff27a", c2 = "#ffd23f", kind = "bolt"}}
+# what the hero turns into on the transform button while he has SP: one look and one power for each kit
+const SP_DRAIN := .14  # SP used per frame while transformed: a full bar lasts 12 seconds
+const SP_MIN := 30.0  # SP needed to transform
+const FORMS := {
+	1: {nm = "เกราะอสูรเพลิง!!", tag = "ร่างเกราะอสูร", c1 = "#ff5a2a", c2 = "#ffc23a", pw = "burn", pt = "หมัดติดไฟ เผาทุกคนที่โดน"},
+	2: {nm = "เกราะชีวะสมุทร!!", tag = "ร่างเกราะชีวะ", c1 = "#38e0d0", c2 = "#b8fff2", pw = "heal", pt = "เกราะหนาพิเศษ ฟื้นเลือดเอง"},
+	3: {nm = "ราชสีห์ผมทอง!!", tag = "ร่างผมทอง", c1 = "#ffd23f", c2 = "#fff6b0", pw = "speed", pt = "เร็วขึ้น หมัดมีคลื่นพลัง"},
+	4: {nm = "ไรเดอร์สาลิกา!!", tag = "ร่างไรเดอร์", c1 = "#4dff9a", c2 = "#ffffff", pw = "kick", pt = "ลูกเตะส่งศัตรูติดขอบจอ"}}
 const CUTIN_ART := {  # one portrait per kit, side edges faded
 	1: preload("res://assets/cutin_k1.png"), 2: preload("res://assets/cutin_k2.png"),
 	3: preload("res://assets/cutin_k3.png"), 4: preload("res://assets/cutin_k4.png"),
@@ -264,8 +272,12 @@ var ventI := 0
 var savedT := 0  # frames left of the "picture saved" note
 var injT := 0
 var injN := 0
-var hotT := 0  # hot-headed mode: frames left
-var hotCd := 0
+var hotT := 0  # transformed: frames left, worked out from the SP that remain
+var sp := 0.0  # 0-100, filled by landing hits, drained by the transformed look
+var spWarn := false
+var cutForm := false  # the cut-in on screen is the transformation, not the super move
+var formSeen := false
+var hotCd := 0  # frames before the button works again
 var slowT := 0
 var dimT := 0  # the street goes dark behind a super or a boss's big move
 var flashT := 0  # one short flash of flashC over the picture
@@ -670,7 +682,108 @@ func gfr(k: String) -> String:
 		gfr_ok[key] = ResourceLoader.exists("res://assets/kits/%d/%s.png" % [ki, k])
 	return k if gfr_ok[key] else GFR[k]
 
+# ---- the transformed look: assets/kits/<kit>/form holds whatever frames have been drawn for it
+# a sheet does not have to cover every pose: the missing ones borrow the nearest drawn frame
+const FORM_FB := {br2 = "c_guard", gwk_1 = "walk6_0", gwk_pass = "walk6_2", gwk_2 = "walk6_3", run_0 = "walk6_0", run_1 = "walk6_3",
+	knee = "g_knee", g_knee = "knee", g_hold = "release", g_throw = "release", throw = "release", othrow = "release", caught = "hurt",
+	hurt_hi = "hurt", hurt_back = "hurt", land = "c_guard", stomp = "knee", sup_0 = "super", sup_1 = "super", sup_2 = "release",
+	win = "super", win_0 = "super", win_1 = "super", win_2 = "super"}
+var FORMAB := {}  # kit -> {frame: [anchor, base]}
+var FORMTEX := {}
+
+func formOf() -> Dictionary:
+	return FORMS.get(int(SAVE.kit), FORMS[3])
+
+func hasPower(pw: String) -> bool:
+	return hotT > 0 and formOf().pw == pw
+
+# the drawn frame of the transformed look for pose k, or "" while there is none
+func formFrame(k: String) -> String:
+	if hotT <= 0 or mode != "play": return ""
+	var ki: int = int(SAVE.kit)
+	if not FORMAB.has(ki):
+		var f := "res://assets/kits/%d/form/meta.json" % ki
+		FORMAB[ki] = JSON.parse_string(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else {}
+	if FORMAB[ki].has(k): return k
+	var b: String = FORM_FB.get(k, "")
+	return b if FORMAB[ki].has(b) else ""
+
+# landing blows fills the bar; much less while it is being used up, so the form always ends
+func addSp(v: float) -> void:
+	var was := sp
+	sp = minf(100, sp + v * (.3 if hotT > 0 else 1.0))
+	if hotT <= 0 and ((was < SP_MIN and sp >= SP_MIN) or (was < 100 and sp >= 100)):
+		fx.append({k = "txt", s = "SP %s กด %s แปลงร่าง!" % ["เต็ม!" if sp >= 100 else "พร้อม!", kb_name("f")], x = P.x, y = P.y, z = 175.0, t = 0})
+		snd(660, .15, "triangle", .06)
+
+# the transform button: on, and off again to save what is left of the bar
+func formButton(p: Ent) -> void:
+	if hotCd > 0 or p.state in ["sp", "caught", "down", "charge", "cpunch", "grab", "gthrow"] or p.z > 0 or cut > 0 or injT > 0: return
+	if hotT > 0: endForm()
+	elif sp < SP_MIN: refuse("SP ยังไม่พอ")
+	else: startForm()
+
+func startForm() -> void:
+	hotT = ceili(sp / SP_DRAIN)
+	hotCd = 40
+	spWarn = false
+	cutForm = true
+	cutin = CUTIN_T
+	roar(1.0)
+	snd(110, .7, "sawtooth", .06)
+	snd(330, .6, "triangle", .06)
+	if autotest: move_count["hot"] = int(move_count.get("hot", 0)) + 1
+
+# the change itself: a blast of power that floors whoever stands near
+func formBlast() -> void:
+	cutForm = false
+	formSeen = true
+	var F := formOf()
+	flash(F.c2, 12)
+	shake = maxf(shake, 16)
+	hitstop = maxi(hitstop, 6)
+	for i in 3: fx.append({k = "ring", x = P.x, y = P.y, t = 0, s = .6 + .6 * i, col = F.c1})
+	burst(P.x, P.y, 60, 30, [F.c1, F.c2, "#ffffff"], 9.0)
+	mark("crack", P.x, P.y, 120.0)
+	fx.append({k = "txt", s = F.pt, x = P.x, y = P.y, z = 185.0, t = 0})
+	thud(1.4)
+	snd(60, .5, "triangle", .1)
+	snd(880, .35, "triangle", .06)
+	rumble(.9, .4)
+	P.inv = maxi(P.inv, 20)
+	for e in foes.duplicate():
+		if e.hp > 0 and not is_boss(e) and e.state != "down" and absf(e.x - P.x) < 170 and absf(e.y - P.y) < 70:
+			hit(P, e, 6, true, sg1(e.x - P.x) * 9)
+
+# back to his own shirt
+func endForm() -> void:
+	var F := formOf()
+	hotT = 0
+	hotCd = 40
+	burst(P.x, P.y, 60, 16, [F.c1, F.c2], 5.0)
+	fx.append({k = "ring", x = P.x, y = P.y, t = 0, s = .6, col = F.c1})
+	fx.append({k = "txt", s = "คืนร่าง" if sp > 0 else "SP หมด!", x = P.x, y = P.y, z = 160.0, t = 0})
+	snd(300, .3, "triangle", .05)
+	if autotest: move_count["unform"] = int(move_count.get("unform", 0)) + 1
+
+# once per frame while transformed
+func formStep() -> void:
+	if P.state != "sp": sp = maxf(0, sp - SP_DRAIN)  # the super move is on the house
+	if hasPower("heal") and G % 24 == 0 and P.hp > 0: P.hp = minf(P.mx_hp, P.hp + 1)
+	if sp <= 0 or P.hp <= 0:
+		endForm()
+		return
+	hotT = ceili(sp / SP_DRAIN)
+	if hotT < 120 and not spWarn:
+		spWarn = true
+		snd(500, .12, "square", .04)
+
 func kit_tex(k: String) -> Texture2D:
+	var ff := formFrame(k)
+	if ff != "":
+		var fk := "%d:%s" % [int(SAVE.kit), ff]
+		if not FORMTEX.has(fk): FORMTEX[fk] = load("res://assets/kits/%d/form/%s.png" % [int(SAVE.kit), ff])
+		return FORMTEX[fk]
 	var ki: int = int(SAVE.kit)
 	if GFR.has(k):
 		var key := "%d:%s" % [maxi(0, ki), k]
@@ -702,6 +815,10 @@ func kit_tex(k: String) -> Texture2D:
 
 # anchor/base of frame k for the current kit (each drawn kit has its own frame sizes)
 func kit_ab(k: String) -> Vector2:
+	var ff := formFrame(k)
+	if ff != "":
+		var fm: Array = FORMAB[int(SAVE.kit)][ff]
+		return Vector2(fm[0], fm[1])
 	var ki: int = int(SAVE.kit)
 	if GFR.has(k):
 		if not GAB.has(maxi(0, ki)):
@@ -888,9 +1005,9 @@ func musicTick() -> void:
 # ---------------------------------------------------------------- input
 const KM := {KEY_LEFT: "l", KEY_A: "l", KEY_RIGHT: "r", KEY_D: "r", KEY_UP: "u", KEY_W: "u", KEY_DOWN: "d", KEY_S: "d",
 	KEY_J: "a", KEY_K: "k", KEY_SPACE: "j", KEY_L: "s", KEY_I: "g", KEY_U: "g", KEY_ENTER: "e", KEY_KP_ENTER: "e", KEY_P: "p", KEY_ESCAPE: "p",
-	KEY_Z: "a", KEY_X: "k", KEY_C: "j", KEY_V: "g", KEY_B: "s"}  # the second row suits the arrow keys
-# the right trigger (R2) is an axis: see _input. Y and L1 are spares for the special and the parry
-const JB := {JOY_BUTTON_X: "a", JOY_BUTTON_B: "k", JOY_BUTTON_A: "j", JOY_BUTTON_RIGHT_SHOULDER: "g", JOY_BUTTON_Y: "s",
+	KEY_Z: "a", KEY_X: "k", KEY_C: "j", KEY_V: "g", KEY_B: "s", KEY_O: "f", KEY_N: "f"}  # the second row suits the arrow keys
+# the right trigger (R2) is an axis: see _input. L1 is a spare for the parry
+const JB := {JOY_BUTTON_X: "a", JOY_BUTTON_B: "k", JOY_BUTTON_A: "j", JOY_BUTTON_RIGHT_SHOULDER: "g", JOY_BUTTON_Y: "f",
 	JOY_BUTTON_LEFT_SHOULDER: "g", JOY_BUTTON_START: "p", JOY_BUTTON_DPAD_LEFT: "l", JOY_BUTTON_DPAD_RIGHT: "r",
 	JOY_BUTTON_DPAD_UP: "u", JOY_BUTTON_DPAD_DOWN: "d"}
 
@@ -923,8 +1040,8 @@ func _input(ev: InputEvent) -> void:
 			return
 		if KM.has(code):
 			padDev = -1
-			if code in [KEY_Z, KEY_X, KEY_C, KEY_V, KEY_B]: altKeys = true
-			elif code in [KEY_J, KEY_K, KEY_L, KEY_I, KEY_U, KEY_SPACE]: altKeys = false
+			if code in [KEY_Z, KEY_X, KEY_C, KEY_V, KEY_B, KEY_N]: altKeys = true
+			elif code in [KEY_J, KEY_K, KEY_L, KEY_I, KEY_U, KEY_O, KEY_SPACE]: altKeys = false
 			kdn(KM[code])
 			if code == KEY_ESCAPE: pressed["b"] = true
 	elif ev is InputEventJoypadButton:
@@ -1100,6 +1217,7 @@ func startGame(v := false) -> void:
 	vent = v
 	score = 0
 	meter = 100 if vent else 0
+	sp = 100.0 if vent else 0.0
 	var h := HERO.duplicate()
 	h.name = SAVE.name if SAVE.name != "" else "ออยนิว"
 	var K: Dictionary = KITS[int(SAVE.kit)]
@@ -1175,6 +1293,7 @@ func startStage(i: int) -> void:
 	injT = 0
 	hotT = 0
 	hotCd = 0
+	cutForm = false
 	slowT = 0
 	dimT = 0
 	flashT = 0
@@ -1328,6 +1447,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		if not is_boss(t) and P.state != "grab":  # hot-headed: any punch sends minions flying into each other
 			kd = true
 			kb = sg1(kb) * 7
+			if hasPower("burn"): setBurn(t, 150)
 			t.thrown = true
 	if t == P and P.state == "parry":
 		var perfect := P.t <= 10
@@ -1364,7 +1484,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 	if t == P and armoured(P) and P.hp > dmg:
 		kd = false
 		dmg *= .6
-	dmg = round(dmg * (.5 if t == P and hotT > 0 else 1.0))
+	dmg = round(dmg * ((.3 if hasPower("heal") else .5) if t == P and hotT > 0 else 1.0))
 	if t != P and t.k == "B" and not t.fin and t.hp - dmg <= 0:
 		if t.ph == 1:  # never skips phase 2, however hard the blow
 			dmg = maxf(0, t.hp - 10)
@@ -1391,6 +1511,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 	fx.append({k = "hit", x = t.x - sign(kb) * 12, y = t.y, z = t.z + 62 * t.sc, t = 0})
 	if a == P:
 		meter = minf(100, meter + (1 if P.state == "sp" else 6))  # a super must not refill itself
+		addSp(1.0 if P.state == "sp" else 3.0 + minf(2, comboN * .2))
 		score += int(dmg * 10)
 		lastFoe = t
 		lastT = 160
@@ -1398,13 +1519,6 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		comboG = G
 		st_combo = maxi(st_combo, comboN)
 		nHit += 1
-		if comboN >= 10 and hotT <= 0 and hotCd <= 0 and P.state != "sp":
-			hotT = 360
-			hotCd = 1100
-			fx.append({k = "ring", x = P.x, y = P.y, t = 0, s = 1.2, col = "#ff3a1a"})
-			roar(1.0)
-			shake = maxf(shake, 8)
-			if autotest: move_count["hot"] = int(move_count.get("hot", 0)) + 1
 		var teased := t.say != ""
 		if voE == t: voStop()  # shut him up
 		if teased and not is_boss(t):
@@ -2084,17 +2198,17 @@ func drawTip() -> void:
 		return
 	ga = 1.0 if tipOk <= 0 else minf(1, tipOk / 15.0)
 	if tipOk <= 0: ga = minf(1, tipT / 10.0)
-	rr(W / 2.0 - 215, 92, 430, 38, 12, Color(.07, .38, .2, .9) if tipOk > 0 else Color(0, 0, 0, .72))
-	text("เยี่ยม! ทำได้แล้ว" if tipOk > 0 else tipText(tipK), W / 2.0, 112, 19, "#ffffff" if tipOk > 0 else "#ffd23f")
+	rr(W / 2.0 - 215, 110, 430, 38, 12, Color(.07, .38, .2, .9) if tipOk > 0 else Color(0, 0, 0, .72))
+	text("เยี่ยม! ทำได้แล้ว" if tipOk > 0 else tipText(tipK), W / 2.0, 130, 19, "#ffffff" if tipOk > 0 else "#ffd23f")
 	ga = 1
 
 # the name of a button on whatever is being played with
 func kb_name(k: String) -> String:
 	if padDev >= 0:
-		return {a = "X", k = "B", g = "R1", s = "R2", j = "A"}[k]
+		return {a = "X", k = "B", g = "R1", s = "R2", j = "A", f = "Y"}[k]
 	if altKeys:
-		return {a = "Z", k = "X", g = "V", s = "B", j = "C"}[k]
-	return {a = "J", k = "K", g = "I", s = "L", j = "Space"}[k]
+		return {a = "Z", k = "X", g = "V", s = "B", j = "C", f = "N"}[k]
+	return {a = "J", k = "K", g = "I", s = "L", j = "Space", f = "O"}[k]
 
 func upPlayer() -> void:
 	var p := P
@@ -2118,6 +2232,13 @@ func upPlayer() -> void:
 	var my := (1 if keys.get("d", false) else 0) - (1 if keys.get("u", false) else 0)
 	if keys.get("a", false): heldA += 1
 	else: heldA = 0
+	if hasPower("kick") and p.state in ["kick", "jump", "dashatk"]:
+		for e in p.hs:
+			if e is Ent and e in foes and e.state == "down" and e.t < 3 and e.wl == 0 and e.stk == 0 and not is_boss(e):
+				e.thrown = true
+				e.wl = 1
+				e.vx = p.face * 20.0
+				e.vz = 5
 	if p.rec > 0:
 		p.rec -= 1
 	# the super comes out of almost any move; a press that comes too early waits a little
@@ -2126,6 +2247,9 @@ func upPlayer() -> void:
 		if p.carry != null: refuse("มือไม่ว่าง")
 		elif meter >= 100: supT = 40
 		elif p.state != "sp": refuse("เกจยังไม่เต็ม")
+	if pressed.get("f", false):
+		formButton(p)
+		if cutForm: return
 	if p.carry != null and p.state in ["idle", "walk"] and (pressed.get("j", false) or pressed.get("g", false)):
 		refuse("มือไม่ว่าง")
 	if supT > 0 and meter >= 100 and p.carry == null and cut == 0 and p.z <= 0 \
@@ -2170,7 +2294,7 @@ func upPlayer() -> void:
 		"idle", "walk":
 			if mx != 0:
 				p.face = mx
-			var spd: float = h.spd * (.42 if gooT > 0 else 1.0)
+			var spd: float = h.spd * (.42 if gooT > 0 else 1.0) * (1.35 if hasPower("speed") else 1.0)
 			p.x += mx * spd
 			p.y += my * spd * .7
 			p.state = "walk" if (mx != 0 or my != 0) else "idle"
@@ -2286,7 +2410,8 @@ func upPlayer() -> void:
 			if p.t < 7: stepIn(p)
 			if p.t >= 5 and p.t <= 9:
 				var had := p.hs.size()
-				strikeP(p, h.reach + (8 if fin else 0), h.dmg * (1.6 if fin else 1.0), fin)
+				if hasPower("speed") and p.t == 5: fx.append({k = "wave", x = p.x + p.face * 40, y = p.y, t = 0, n = 13, f = p.face, col = formOf().c1})
+				strikeP(p, h.reach + (8 if fin else 0) + (70 if hasPower("speed") else 0), h.dmg * (1.6 if fin else 1.0), fin)
 				if had == 0 and p.hs.size() > 0: tipDone("a")
 				if fin and had < p.hs.size(): launch(p)
 			if p.t == 9:
@@ -2459,6 +2584,7 @@ func startSuper(p: Ent) -> void:
 	p.inv = spLen() + 8
 	dimT = spLen()
 	cutin = CUTIN_T
+	cutForm = false
 	roar(.7)
 	snd(180, .5, "sawtooth", .05)
 
@@ -4152,6 +4278,7 @@ func revLeft() -> int:
 func restartStage() -> void:
 	P.hp = P.mx_hp
 	meter = 100 if vent else 0
+	sp = 100.0 if vent else 0.0
 	P.carry = null
 	score = score0
 	startStage(si)
@@ -4308,8 +4435,10 @@ func step() -> void:
 				clearPressed()
 				return
 			if cutin > 0:  # the world waits while the super move cut-in shows
-				cutin = maxi(0, cutin - (2 if supSeen else 1))
-				if cutin == 0: supSeen = true
+				cutin = maxi(0, cutin - (2 if (formSeen if cutForm else supSeen) else 1))
+				if cutin == 0:
+					if cutForm: formBlast()
+					else: supSeen = true
 				clearPressed()
 				return
 			stage_frames += 1
@@ -4338,7 +4467,8 @@ func step() -> void:
 			if lastT > 0: lastT -= 1
 			if phase_t > 0: phase_t -= 1
 			if goalT > 0: goalT -= 1
-			if hotT > 0: hotT -= 1
+			if hotT > 0:
+				formStep()
 			if hotCd > 0: hotCd -= 1
 			if sayCd > 0: sayCd -= 1
 		_:
@@ -4364,7 +4494,7 @@ func step() -> void:
 				if pressed.get("l") or pressed.get("r"):
 					ventI = 1 - ventI
 					snd(440, .03, "triangle", .03)
-				if pressed.get("s" if padDev >= 0 else "k") and ready: saveReceipt()
+				if pressed.get("f" if padDev >= 0 else "k") and ready: saveReceipt()
 				if ok and mt > 60:
 					if ventI == 0:
 						vent = false
@@ -4535,6 +4665,7 @@ func _bot() -> void:
 		keys["r" if dx > 0 else "l"] = true
 	elif sign(dx) != P.face and absf(dx) > 4:
 		keys["r" if dx > 0 else "l"] = true
+	if (hotT <= 0 and sp >= 60) or (hotT > 0 and G % 400 == 0): pressed["f"] = true
 	if G % 700 < [60, 95, 130][G / 700 % 3]: keys["a"] = true  # and a charged punch of each level
 	if absf(dx) < 80 and absf(dy) < 14:
 		if G % 7 == 0: pressed["a"] = true
@@ -4980,6 +5111,55 @@ func drawCharge(e: Ent, front: bool) -> void:
 		for z in [[1.0, Color(c.r, c.g, c.b, .55 * (1 - q))], [.5, Color(1, .92, .55, .7 * (1 - q))]]:
 			draw_colored_polygon(PackedVector2Array([Vector2(x - w * z[0], y), Vector2(x + w * z[0], y), Vector2(x + sin(G * .2 + i) * 5, y - h * z[0] - 2)]), cc(z[1]))
 
+# the aura of the transformed hero, a different one for each form
+func drawForm(e: Ent, front: bool) -> void:
+	var F := formOf()
+	var c := Color(F.c1)
+	var c2 := Color(F.c2)
+	var a := minf(1, hotT / 40.0)
+	if hotT < 90 and G % 10 < 4: a *= .4  # about to run out
+	var y0 := e.y - e.z
+	if not front:
+		for i in 3: ell(e.x, y0 - 60, 34 + i * 10, 62 + i * 8, Color(c.r, c.g, c.b, .1 * a))
+		if e.z <= 0: ells(e.x, e.y, 46 + 4 * sin(G * .3), 13, Color(c.r, c.g, c.b, .8 * a), 2.5)
+	match F.pw:
+		"burn", "speed":  # flames; the golden ones shoot straight up, sharp and fast
+			var gold: bool = F.pw == "speed"
+			for i in (9 if front else 26):
+				var q := fmod(G * (.055 if gold else .035) + hashf(i + (50 if front else 0)), 1.0)
+				var side := (hashf(i * 3 + 1) - .5) * 2
+				if front and absf(side) < .55: side = sg1(side) * .8  # never over his face
+				var x := e.x + side * 46 * (1 - q * (.25 if gold else .5))
+				var y := y0 + 4 - q * (120 if gold else 95)
+				var w := (10.0 if gold else 13.0) * (1 - q)
+				var h := (78 if gold else 46) * (1 - q * .6)
+				for z in [[1.0, Color(c.r, c.g, c.b, .62 * a * (1 - q))], [.5, Color(c2.r, c2.g, c2.b, .8 * a * (1 - q))]]:
+					draw_colored_polygon(PackedVector2Array([Vector2(x - w * z[0], y), Vector2(x + w * z[0], y), Vector2(x + (0.0 if gold else sin(G * .2 + i) * 7), y - h * z[0] - 2)]), cc(z[1]))
+		"heal":  # bubbles of sea light, and veins of energy crawling over the armour
+			for i in 14:
+				if (i % 3 == 0) != front: continue
+				var q := fmod(G * .018 + hashf(i), 1.0)
+				var x := e.x + sin(G * .06 + i * 2.1) * (34 + 14 * hashf(i + 9))
+				var r := 2.5 + 4 * hashf(i + 4)
+				ells(x, y0 - q * 130, r, r, Color(c2.r, c2.g, c2.b, .9 * a * (1 - q)), 1.6)
+			if front:
+				for i in 3:
+					if hashf(i * 7 + fl(G / 4.0)) < .5: continue
+					var p := Vector2(e.x + (hashf(i + fl(G / 4.0)) - .5) * 40, y0 - 100 * hashf(i * 3 + fl(G / 4.0)))
+					for j in 4:
+						var n := p + Vector2((hashf(j + i * 5 + fl(G / 4.0) * 3) - .5) * 34, (hashf(j * 2 + i + fl(G / 4.0) * 5) - .3) * 22)
+						line(p.x, p.y, n.x, n.y, 1.6, Color(c2.r, c2.g, c2.b, .9 * a))
+						p = n
+		"kick":  # a whirlwind turning round him, half of it behind
+			for i in 5:
+				var pts := PackedVector2Array()
+				var ph := G * .22 + i * 1.3
+				for j in 9:
+					var an := ph + j * .2
+					if (sin(an) > 0) != front: continue
+					pts.append(Vector2(e.x + cos(an) * (30 + i * 6), y0 - 12 - i * 24 + sin(an) * 8))
+				if pts.size() > 1: draw_polyline(pts, cc(Color(c.r, c.g, c.b, .85 * a) if i % 2 == 0 else Color(1, 1, 1, .7 * a)), 3.0)
+
 func drawTum(e: Ent) -> void:
 	var k := tumFrame(e)
 	if e == P and not trail.is_empty():
@@ -4993,9 +5173,7 @@ func drawTum(e: Ent) -> void:
 		ga = oga
 	ell(e.x, e.y, 30 * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	if e.z <= 0: ells(e.x, e.y, 32, 9, Color(1, .82, .25, .75), 2)  # foot ring: finds the hero in a crowd
-	if hotT > 0:
-		for i in 3:
-			ell(e.x, e.y - e.z - 62, 30 + i * 8, 56 + i * 3, Color(1, .25, .08, (.14 + .05 * sin(G * .3 + i)) * minf(1, hotT / 40.0)))
+	if hotT > 0: drawForm(e, false)
 	if e.state == "sp":
 		var sc := Color(superOf().c1)
 		ell(e.x, e.y - 58, 46, 58, Color(sc.r, sc.g, sc.b, .2 + .08 * sin(G * .3)))
@@ -5012,6 +5190,7 @@ func drawTum(e: Ent) -> void:
 		if e.state == "charge" and chargeLv(e) > 0: jit = [-1.0, 1.0][G / 2 % 2] * chargeLv(e) * .7
 	drawHero(k, e.x + e.face * lie + jit, e.y - e.z - air, e.face, e.hf > 0 or (e.state == "charge" and e.t > 18 and chargeLv(e) == 3 and G % 8 < 2), breath)
 	if e.state in ["charge", "cpunch"]: drawCharge(e, true)
+	if hotT > 0: drawForm(e, true)
 	if e.carry != null:
 		var hy := 136.0
 		if has_xfr() and (k == "lift" or k.begins_with("cwalk")):
@@ -5667,6 +5846,13 @@ func drawFx(f: Dictionary) -> void:
 						var c: Vector2 = b + Vector2(cos(u + 1.7) * f.d, sin(u + 1.7)) * f.s * .22
 						line(b.x, b.y, c.x, c.y, 1.4, Color(.93, .98, 1, .7 * a))
 					p = b
+		"wave":  # the golden form's fist throws a crescent of light
+			var q: float = f.t / float(f.n)
+			for z in [[1.0, Color(f.col)], [.55, Color(1, 1, .85)]]:
+				var pts := PackedVector2Array()
+				for i in 9: pts.append(Vector2(f.x + f.f * (q * 70 + cos(-1.3 + i * .325) * 24), f.y - 82 + sin(-1.3 + i * .325) * 34 * z[0]))
+				for i in 9: pts.append(Vector2(f.x + f.f * (q * 70 + cos(1.3 - i * .325) * 24 - 13 * z[0] * cos((1.3 - i * .325) * 1.2)), f.y - 82 + sin(1.3 - i * .325) * 34 * z[0]))
+				draw_colored_polygon(pts, cc(Color(z[1].r, z[1].g, z[1].b, .85 * (1 - q))))
 		"stand":  # the hologram goes
 			var q: float = f.t / float(f.n)
 			if f.br: standPose("shock", f.x, f.y - 4, f.f, 1.0, 1 - q * q, 0, q)
@@ -5871,7 +6057,7 @@ func drawStatus(e: Ent) -> void:
 func drawHUD() -> void:
 	var h := P.h
 	var S: Dictionary = STAGES[si]
-	rr(12, 12, 330, 74, 14, Color(0, 0, 0, .6))
+	rr(12, 12, 330, 92, 14, Color(0, 0, 0, .6))
 	circ(48, 49, 27.5, Color(1, 1, 1, .7))
 	circ(48, 49, 26, h.shirt)
 	text(h.no, 48, 50, 26, h.num)
@@ -5882,10 +6068,16 @@ func drawHUD() -> void:
 	var full := meter >= 100
 	bar(86, 64, 244, 9, meter / 100.0, "#ffffff" if (full and blink(8)) else "#ffd23f")
 	text("เกจเชียร์", 334, 77, 11, "#bcd6c8", "right", 500)
+	var F := formOf()  # SP: the notch marks how much it takes to transform
+	var can := hotT <= 0 and sp >= SP_MIN
+	bar(86, 85, 200, 9, sp / 100.0, ("#ffffff" if hotT > 0 and hotT < 120 and blink(6) else F.c1) if hotT > 0 or can else "#6f8a94")
+	rect(86 + 2 * SP_MIN - 1, 84, 2, 11, Color(1, 1, 1, .85))
+	text("SP", 74, 90, 13, F.c1 if hotT > 0 or can else "#bcd6c8")
+	text("คืนร่าง %s" % kb_name("f") if hotT > 0 else ("แปลง %s" % kb_name("f") if can else ""), 334, 92, 11, F.c1, "right")
 	if full:
-		rr(12, 90, 200, 30, 10, Color(1, 210 / 255.0, 63 / 255.0, .95))
-		text("กด %s ปล่อยไม้ตาย!" % kb_name("s"), 112, 105, 18, "#1b1b1b")
-	var fy := 36 if full else 0
+		rr(12, 108, 200, 30, 10, Color(1, 210 / 255.0, 63 / 255.0, .95))
+		text("กด %s ปล่อยไม้ตาย!" % kb_name("s"), 112, 123, 18, "#1b1b1b")
+	var fy := 54 if full else 18
 	rr(W - 232, 12, 220, 42, 12, Color(0, 0, 0, .6))
 	text("แต้ม " + fmt(score), W - 122, 33, 20, "#ffd23f")
 	text("ด่าน %d · %s" % [stage_no(si), S.name], W / 2.0, 24, 15, "#ffffff")
@@ -6083,8 +6275,8 @@ func drawPin(i: int, near := true) -> void:
 func helpRows() -> Array:
 	var pad := padDev >= 0
 	var n := func(k: String) -> String:
-		if pad: return kb_name(k) + {g = " หรือ L1", s = " หรือ Y"}.get(k, "")
-		return {a = "J หรือ Z", k = "K หรือ X", j = "Space หรือ C", g = "I หรือ V", s = "L หรือ B"}[k]
+		if pad: return kb_name(k) + (" หรือ L1" if k == "g" else "")
+		return {a = "J หรือ Z", k = "K หรือ X", j = "Space หรือ C", g = "I หรือ V", s = "L หรือ B", f = "O หรือ N"}[k]
 	var a := kb_name("a")
 	var k := kb_name("k")
 	var j := kb_name("j")
@@ -6095,21 +6287,22 @@ func helpRows() -> Array:
 		[n.call("j"), "กระโดด (กด %s หรือ %s กลางอากาศ = เตะ · วิ่งก่อนกระโดด = เตะล้ม)" % [a, k]],
 		[n.call("g"), "ปัด กดตอนศัตรูจะโดนพอดี = ไม่เจ็บ ศัตรูเสียหลัก"],
 		[n.call("s"), "ไม้ตาย เมื่อเกจเชียร์เต็ม"],
+		[n.call("f"), "แปลงร่างตามชุดที่ใส่ เมื่อมี SP · กดอีกครั้งคืนร่าง เก็บ SP ที่เหลือไว้ใช้ต่อ"],
 		["แตะ ← ← หรือ → →", "วิ่งพุ่ง (กด %s ระหว่างวิ่ง = พุ่งตี)" % a],
 		["เดินดันศัตรู", "จับตัว: %s ตีเข่า 3 ที แล้วทุ่ม · %s หรือ %s ทุ่มเลย" % [a, k, j]],
 		["%s หรือ %s ใส่คนล้ม" % [a, k], "กระทืบซ้ำ! ได้ 3 ทีต่อการล้มหนึ่งครั้ง (บอสได้ทีเดียว)"],
 		["ของในฉาก", "ถังขยะ กรวย เก้าอี้ หยิบขว้างได้ ตู้น้ำ ลัง ป้าย ตีพังได้ มีของกินเพิ่มพลัง"],
 		["บอสโวยวาย", "ตอนบอสกางแขนบ่น เข้าไปซัดได้เต็มๆ"],
 		["Start" if pad else "P หรือ Esc", "หยุดเกม" + ("" if pad else " · F11 เต็มจอ")],
-		["คีย์บอร์ด" if pad else "จอยเกม", "J ต่อย · K เตะ · Space กระโดด · I ปัด · L ไม้ตาย" if pad else "X ต่อย · B เตะ · A กระโดด · R1 ปัด · R2 ไม้ตาย · Start หยุดเกม"]]
+		["คีย์บอร์ด" if pad else "จอยเกม", "J ต่อย · K เตะ · Space กระโดด · I ปัด · L ไม้ตาย · O แปลงร่าง" if pad else "X ต่อย · B เตะ · A กระโดด · R1 ปัด · R2 ไม้ตาย · Y แปลงร่าง · Start หยุดเกม"]]
 
 func drawHelp() -> void:
 	stext("วิธีเล่น", 70, 54, 44, "#ffd23f", "left")
 	var L := helpRows()
 	for i in L.size():
-		rr(70, 84 + i * 30, 820, 27, 10, Color(0, 0, 0, .55))
-		text(L[i][0], 90, 98 + i * 30, 16, "#ffd23f", "left")
-		text(L[i][1], 280, 98 + i * 30, 15, "#ffffff", "left", 500)
+		rr(70, 80 + i * 28, 820, 26, 10, Color(0, 0, 0, .55))
+		text(L[i][0], 90, 93 + i * 28, 16, "#ffd23f", "left")
+		text(L[i][1], 280, 93 + i * 28, 15, "#ffffff", "left", 500)
 	text("กด %s หรือคลิกเพื่อกลับ" % backN(), W / 2.0, 522, 15, "#bcd6c8", "center", 500)
 
 func _vent_btn(i: int) -> Rect2:
@@ -6213,7 +6406,7 @@ func drawCutin() -> void:
 	var t := CUTIN_T - cutin
 	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)
 	var slide := maxf(0, 1 - t / 9.0)
-	var SP := superOf()
+	var SP := formOf() if cutForm else superOf()
 	var y0 := 150.0
 	var bh := 240.0
 	var oga := ga
@@ -6226,7 +6419,8 @@ func drawCutin() -> void:
 	rect(0, y0, W, 6, SP.c1)
 	rect(0, y0 + bh - 6, W, 6, SP.c1)
 	stext(SP.nm, 70 - slide * 400 + 150, y0 + 90, 60, SP.c1, "left")
-	stext(String(SAVE.name), 70 - slide * 400 + 150, y0 + 160, 34, "#ffffff", "left")
+	stext(("แปลงร่าง! " if cutForm else "") + String(SAVE.name), 70 - slide * 400 + 150, y0 + 160, 34, "#ffffff", "left")
+	if cutForm: text(SP.pt, 70 - slide * 400 + 150, y0 + 204, 20, SP.c2, "left")
 	ga = oga
 	var ki: int = maxi(0, int(SAVE.kit))
 	if CUTIN_ART.has(ki):
@@ -6371,13 +6565,14 @@ func _draw() -> void:
 	if mode == "play" and cut <= 0 and not paused: drawTip()
 	if hotT > 0 and mode == "play":
 		var hg: float = minf(1, hotT / 40.0)
-		for i in 4:  # red-hot edges
+		var F := formOf()
+		for i in 4:  # the edges glow in the colour of the form
 			ga = .16 * hg * (1 - i / 4.0)
-			rect(0, 0, 16 * (i + 1), H, "#ff2a10")
-			rect(W - 16 * (i + 1), 0, 16 * (i + 1), H, "#ff2a10")
+			rect(0, 0, 16 * (i + 1), H, F.c1)
+			rect(W - 16 * (i + 1), 0, 16 * (i + 1), H, F.c1)
 		ga = 1
-		stext("หัวร้อน!!", W - 130, 188, roundf(30 + 3 * sin(G * .3)), "#ff4a2a")
-		bar(W - 200, 208, 140, 7, hotT / 360.0, "#ff4a2a")
+		stext(F.tag, W - 130, 188, roundf(27 + 2 * sin(G * .3)), F.c1)
+		bar(W - 200, 208, 140, 7, sp / 100.0, F.c1)
 	if goalT > 0 and mode == "play":
 		ga = clampf(minf((130 - goalT) / 8.0, goalT / 25.0), 0, 1)
 		stext("โกลลลลล! %d-%d" % [goalF, lossN], W / 2.0, 150, roundf(58 + maxf(0, goalT - 116) * 3), "#ffd23f")
