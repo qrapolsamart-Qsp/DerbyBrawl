@@ -4,6 +4,7 @@ config_version=5
 [application]
 
 config/name="DerbyBrawl"
+config/version="0.65"
 config/description="ดาร์บี้บรอว์ล บทที่ 1 (Godot port)"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -17,10 +18,16 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=true
 
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
 textures/canvas_textures/default_texture_filter=0
 environment/defaults/default_clear_color=Color(0.04, 0.06, 0.05, 1)

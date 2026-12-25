@@ -405,8 +405,10 @@ var muted := false
 var voices := {}  # the streams that are someone's voice (their own volume slider)
 var setOpen := false  # the sound and gamepad settings, over the title or the pause menu
 var setI := 0
-const SET_L := ["เพลง", "เสียงต่อสู้", "เสียงร้อง", "จอยสั่น", "เสียงทั้งหมด", "เต็มจอ", "ลดภาพสั่นและแสงวาบ", "กลับ"]
+const SET_L := ["เพลง", "เสียงต่อสู้", "เสียงร้อง", "จอยหรือมือถือสั่น", "เสียงทั้งหมด", "เต็มจอ", "ลดภาพสั่นและแสงวาบ", "กลับ"]
 const SET_V := ["v_music", "v_fight", "v_voice"]
+const TOUCH_N := {a = "ต่อย", k = "เตะ", g = "ปัด", s = "ไม้ตาย", j = "โดด", f = "แปลงร่าง"}  # the buttons on the glass (Touch.gd)
+var touch := false  # playing on a touch screen
 var padDev := -1  # the gamepad in use; -1 while playing on the keyboard
 var rumT := 0  # when the current rumble ends (msec) and how strong it is
 var rumP := 0.0
@@ -549,6 +551,11 @@ func _ready() -> void:
 	var ua := OS.get_cmdline_user_args()
 	autotest = ua.has("--autotest")
 	shots = ua.has("--shots")
+	touch = OS.has_feature("mobile") or ua.has("--touch")
+	get_tree().quit_on_go_back = false
+	var tp: CanvasLayer = load("res://Touch.gd").new()
+	tp.g = self
+	add_child(tp)
 	if shots:
 		shot_dir = ProjectSettings.globalize_path("user://shots")
 		DirAccess.make_dir_recursive_absolute(shot_dir)
@@ -1079,13 +1086,16 @@ func matSnd(ty: String, v := 1.0) -> void:
 
 # gamepad rumble; a weak one never cuts a strong one short
 func rumble(p: float, sec: float) -> void:
-	if padDev < 0 or not SAVE.rumble or autotest:
+	if (padDev < 0 and not touch) or not SAVE.rumble or autotest:
 		return
 	var now := Time.get_ticks_msec()
 	if now < rumT and p < rumP:
 		return
 	rumT = now + int(sec * 1000)
 	rumP = p
+	if padDev < 0:
+		if p >= .3: Input.vibrate_handheld(int(clampf(sec, .03, .25) * 1000), minf(1, p))
+		return
 	Input.start_joy_vibration(padDev, minf(1, p * .8), p, sec)
 
 func heavy(v := 1.0) -> void:
@@ -1247,6 +1257,7 @@ func _input(ev: InputEvent) -> void:
 			if code == KEY_ESCAPE: pressed["b"] = true
 	elif ev is InputEventJoypadButton:
 		padDev = ev.device
+		touch = false
 		if JB.has(ev.button_index):
 			if ev.pressed:
 				kdn(JB[ev.button_index])
@@ -1257,7 +1268,9 @@ func _input(ev: InputEvent) -> void:
 			else:
 				kup(JB[ev.button_index])
 	elif ev is InputEventJoypadMotion:
-		if absf(ev.axis_value) > .45: padDev = ev.device
+		if absf(ev.axis_value) > .45:
+			padDev = ev.device
+			touch = false
 		if ev.axis == JOY_AXIS_LEFT_X:
 			_axis("l", "r", ev.axis_value)
 		elif ev.axis == JOY_AXIS_LEFT_Y:
@@ -1265,9 +1278,10 @@ func _input(ev: InputEvent) -> void:
 		elif ev.axis == JOY_AXIS_TRIGGER_RIGHT:
 			_axis("", "s", ev.axis_value)
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		if touch and mode == "play" and not paused: return  # Touch.gd has this finger
 		if Time.get_ticks_msec() - focusMs < 250 and paused:
 			return  # the click that brought the window back is not a choice
-		var m := get_local_mouse_position()
+		var m: Vector2 = make_input_local(ev).position  # not the mouse cursor: a phone has none
 		if le.visible and Rect2(le.position, le.size).has_point(m):
 			return
 		if le.has_focus():
@@ -1296,6 +1310,9 @@ func _notification(what: int) -> void:
 		autoPause()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		focusMs = Time.get_ticks_msec()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:  # Android's back gesture
+		if mode == "title" and not setOpen and not helpOpen: get_tree().quit()
+		else: pressed["p" if mode in ["play", "stages", "loss", "help", "cust"] else "b"] = true
 
 func padChanged(dev: int, on: bool) -> void:
 	if not on and dev == padDev:
@@ -1311,10 +1328,15 @@ func autoPause() -> void:
 		pauseArm = -1
 
 func applyFull() -> void:
+	if OS.has_feature("mobile"): return  # always full screen there
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if SAVE.full else DisplayServer.WINDOW_MODE_WINDOWED)
 
 func okN() -> String:
 	return "A" if padDev >= 0 else "Enter"
+
+# "press Enter or click to ...", or just "tap to ..."
+func tapTo(s: String, k: String) -> String:
+	return "แตะจอเพื่อ" + s if touch else "กด %s หรือคลิกเพื่อ%s" % [k, s]
 
 func backN() -> String:
 	return "B" if padDev >= 0 else "Esc"
@@ -2491,6 +2513,7 @@ func drawTip() -> void:
 
 # the name of a button on whatever is being played with
 func kb_name(k: String) -> String:
+	if touch: return TOUCH_N[k]
 	if padDev >= 0:
 		return {a = "X", k = "B", g = "R1", s = "R2", j = "A", f = "Y"}[k]
 	if altKeys:
@@ -4868,7 +4891,7 @@ func drawSettings() -> void:
 				var c := Color(.1, .1, .1, .9 if k < v else .22) if on else Color(1, .82, .25, 1.0 if k < v else .2)
 				rr(q.position.x + 236 + k * 24, q.position.y + 11, 18, 22, 4, c)
 			text(str(v), q.end.x - 18, q.position.y + 23, 18, "#1b1b1b" if on else "#ffffff", "right")
-	text("↑ ↓ เลือก · ← → ปรับ · %s ตกลง · %s กลับ · คลิกที่แถบก็ได้" % [okN(), backN()], W / 2.0, 508, 15, "#bcd6c8", "center", 500)
+	text(("แตะที่แถบเพื่อปรับ" if touch else "↑ ↓ เลือก · ← → ปรับ · %s ตกลง · %s กลับ · คลิกที่แถบก็ได้" % [okN(), backN()]), W / 2.0, 508, 15, "#bcd6c8", "center", 500)
 
 func openCust() -> void:
 	mode = "cust"
@@ -5039,7 +5062,7 @@ func drawLoss() -> void:
 			text(str(i + 1), c.x, c.y - 14, 64, ink)
 			text(["เจ็บนิดๆ", "เจ็บ", "เจ็บมาก", "ยับ", "ไม่อยากพูดถึง"][i], c.x, c.y + 46, 15, "#3a2c00" if on else "#bcd6c8", "center", 500)
 	drawBtn(_back_rect(), "กลับ")
-	text("ลูกศรเลือก · %s ตกลง · %s กลับ · คลิกก็ได้" % [okN(), backN()], W / 2.0, 462, 15, "#bcd6c8", "center", 500)
+	text(("แตะเลือกได้เลย" if touch else "ลูกศรเลือก · %s ตกลง · %s กลับ · คลิกก็ได้" % [okN(), backN()]), W / 2.0, 462, 15, "#bcd6c8", "center", 500)
 
 func stepHelp() -> void:
 	if pressed.get("e") or pressed.get("a") or pressed.get("p") or pressed.get("k"):
@@ -7229,7 +7252,7 @@ func drawHUD() -> void:
 	bar(86, 85, 200, 9, sp / 100.0, ("#ffffff" if hotT > 0 and hotT < 120 and blink(6) else F.c1) if hotT > 0 or can else "#6f8a94")
 	rect(86 + 2 * SP_MIN - 1, 84, 2, 11, Color(1, 1, 1, .85))
 	text("SP", 74, 90, 13, F.c1 if hotT > 0 or can else "#bcd6c8")
-	text("คืนร่าง %s" % kb_name("f") if hotT > 0 else ("แปลง %s" % kb_name("f") if can else ""), 334, 92, 11, F.c1, "right")
+	if not touch: text("คืนร่าง %s" % kb_name("f") if hotT > 0 else ("แปลง %s" % kb_name("f") if can else ""), 334, 92, 11, F.c1, "right")
 	if full:
 		rr(12, 108, 200, 30, 10, Color(1, 210 / 255.0, 63 / 255.0, .95))
 		text("กด %s ปล่อยไม้ตาย!" % kb_name("s"), 112, 123, 18, "#1b1b1b")
@@ -7285,7 +7308,7 @@ func drawMenu() -> void:
 			for v in SAVE.cleared:
 				if v: nc += 1
 			text("แต้มสูงสุด %s · ผ่านแล้ว %d/%d ด่าน" % [fmt(SAVE.best), nc, ready_list().size()], 74, 495, 15, "#bcd6c8", "left", 500)
-		text("↑ ↓ เลือก · %s ตกลง · คลิกที่เมนูก็ได้" % okN(), 74, 518, 14, "#bcd6c8", "left", 500)
+		text(("แตะเลือกได้เลย" if touch else "↑ ↓ เลือก · %s ตกลง · คลิกที่เมนูก็ได้" % okN()), 74, 518, 14, "#bcd6c8", "left", 500)
 		drawTitleArt()
 	elif mode == "loss":
 		drawLoss()
@@ -7294,8 +7317,8 @@ func drawMenu() -> void:
 		var K: Dictionary = KITS[int(SAVE.kit)]
 		stext(SAVE.name if SAVE.name != "" else "ออยนิว", 70, 150, 40, "#ffffff", "left")
 		text("เสื้อ: " + K.n, 72, 196, 22, "#e7f1ea", "left", 600)
-		text("คลิกช่องด้านล่างเพื่อพิมพ์ชื่อ (ไม่เกิน 12 ตัว)", 72, 250, 16, "#bcd6c8", "left", 500)
-		text("← → เปลี่ยนเสื้อ · คลิกสีเสื้อ · %s เสร็จแล้ว" % okN(), 72, 280, 16, "#bcd6c8", "left", 500)
+		text(("แตะช่องด้านล่างเพื่อพิมพ์ชื่อ (ไม่เกิน 12 ตัว)" if touch else "คลิกช่องด้านล่างเพื่อพิมพ์ชื่อ (ไม่เกิน 12 ตัว)"), 72, 250, 16, "#bcd6c8", "left", 500)
+		text(("แตะสีเสื้อเพื่อเปลี่ยน" if touch else "← → เปลี่ยนเสื้อ · คลิกสีเสื้อ · %s เสร็จแล้ว" % okN()), 72, 280, 16, "#bcd6c8", "left", 500)
 		for j in KIT_ON.size():
 			var i: int = KIT_ON[j]
 			var r := _swatch_rect(j)
@@ -7370,12 +7393,12 @@ func drawMap() -> void:
 	if SAVE.cleared[ss] == 1: text("✓ ผ่านแล้ว", mx, y + 311, 16, "#7fffa0")
 	var g := _go_rect_map()
 	rr(g.position.x, g.position.y, g.size.x, g.size.y, 12, Color(1, 210 / 255.0, 63 / 255.0, .92 + .08 * sin(G * .1)))
-	text("บุกเลย! (%s)" % okN(), g.get_center().x, g.get_center().y, 20, "#1b1b1b")
+	text(("บุกเลย!" if touch else "บุกเลย! (%s)" % okN()), g.get_center().x, g.get_center().y, 20, "#1b1b1b")
 	drawMapFoot()
 
 func drawMapFoot() -> void:
 	drawBtn(_back_rect_map(), "กลับ")
-	text("ลูกศรเลือก · %s เริ่ม · %s กลับ · คลิกหมุดก็ได้" % [okN(), backN()], MAP_CARD.get_center().x, 524, 13, "#e7f1ea", "center", 500)
+	text(("แตะหมุดเพื่อเลือกทีม" if touch else "ลูกศรเลือก · %s เริ่ม · %s กลับ · คลิกหมุดก็ได้" % [okN(), backN()]), MAP_CARD.get_center().x, 524, 13, "#e7f1ea", "center", 500)
 
 # the card of a ground that is not in the game yet
 func drawSoon() -> void:
@@ -7431,12 +7454,13 @@ func drawPin(i: int, near := true) -> void:
 func helpRows() -> Array:
 	var pad := padDev >= 0
 	var n := func(k: String) -> String:
+		if touch: return "ปุ่ม" + kb_name(k)
 		if pad: return kb_name(k) + (" หรือ L1" if k == "g" else "")
 		return {a = "J หรือ Z", k = "K หรือ X", j = "Space หรือ C", g = "I หรือ V", s = "L หรือ B", f = "O หรือ N"}[k]
 	var a := kb_name("a")
 	var k := kb_name("k")
 	var j := kb_name("j")
-	return [["ก้านซ้ายหรือปุ่มทิศ" if pad else "ลูกศร หรือ WASD", "เดิน (เดินเฉียงได้)"],
+	return [["ลากนิ้วฝั่งซ้าย" if touch else "ก้านซ้ายหรือปุ่มทิศ" if pad else "ลูกศร หรือ WASD", "เดิน (เดินเฉียงได้)"],
 		[n.call("a"), "คอมโบ 3 จังหวะ · กดค้างจนเต็มแล้วปล่อย = หมัดล้างแค้น (โดนตีก่อนจะมึน) / หยิบของ / ขว้างของ"],
 		["คอมโบเตะ", "%s %s เข่าจุก · %s %s %s เตะส่งใส่พวกมัน · %s %s %s แล้ว %s วอลเลย์กลางอากาศ!" % [a, k, a, a, k, a, a, a, k]],
 		[n.call("k"), "เตะแรงล้มศัตรู เตะโล่และกระดานให้แตก / ขว้างของ"],
@@ -7449,7 +7473,7 @@ func helpRows() -> Array:
 		["%s หรือ %s ใส่คนล้ม" % [a, k], "กระทืบซ้ำ! ได้ 3 ทีต่อการล้มหนึ่งครั้ง (บอสได้ทีเดียว)"],
 		["ของในฉาก", "ถังขยะ กรวย เก้าอี้ หยิบขว้างได้ ตู้น้ำ ลัง ป้าย ตีพังได้ มีของกินเพิ่มพลัง"],
 		["บอสโวยวาย", "ตอนบอสกางแขนบ่น เข้าไปซัดได้เต็มๆ"],
-		["Start" if pad else "P หรือ Esc", "หยุดเกม" + ("" if pad else " · F11 เต็มจอ")],
+		["ปุ่ม II ด้านบน" if touch else "Start" if pad else "P หรือ Esc", "หยุดเกม" + ("" if pad or touch else " · F11 เต็มจอ")],
 		["คีย์บอร์ด" if pad else "จอยเกม", "J ต่อย · K เตะ · Space กระโดด · I ปัด · L ไม้ตาย · O แปลงร่าง" if pad else "X ต่อย · B เตะ · A กระโดด · R1 ปัด · R2 ไม้ตาย · Y แปลงร่าง · Start หยุดเกม"]]
 
 func drawHelp() -> void:
@@ -7459,7 +7483,7 @@ func drawHelp() -> void:
 		rr(70, 80 + i * 28, 820, 26, 10, Color(0, 0, 0, .55))
 		text(L[i][0], 90, 93 + i * 28, 16, "#ffd23f", "left")
 		text(L[i][1], 280, 93 + i * 28, 15, "#ffffff", "left", 500)
-	text("กด %s หรือคลิกเพื่อกลับ" % backN(), W / 2.0, 522, 15, "#bcd6c8", "center", 500)
+	text(tapTo("กลับ", backN()), W / 2.0, 522, 15, "#bcd6c8", "center", 500)
 
 func _vent_btn(i: int) -> Rect2:
 	return Rect2(W / 2.0 - 290 + i * 300, 456, 280, 48)
@@ -7499,7 +7523,7 @@ func drawVentClear() -> void:
 		var on := i == ventI
 		rr(q.position.x, q.position.y, q.size.x, q.size.y, 12, Color(1, 210 / 255.0, 63 / 255.0, .95) if on else Color(0, 0, 0, .7))
 		text(["พอแล้ว สบายใจ", "ยังไม่หาย! ขออีกด่าน"][i], q.get_center().x, q.get_center().y, 21, "#1b1b1b" if on else "#ffffff")
-	text("บันทึกรูปไว้ในโฟลเดอร์รูปภาพแล้ว" if savedT > 0 else "← → เลือก · %s ตกลง · %s บันทึกเป็นรูปส่งเพื่อน" % [okN(), "Y" if padDev >= 0 else kb_name("k")], W / 2.0, 522, 14, "#7fffa0" if savedT > 0 else "#bcd6c8", "center", 500)
+	text("บันทึกรูปไว้ในโฟลเดอร์รูปภาพแล้ว" if savedT > 0 else ("แตะตรงนี้เพื่อบันทึกเป็นรูปส่งเพื่อน" if touch else "← → เลือก · %s ตกลง · %s บันทึกเป็นรูปส่งเพื่อน" % [okN(), "Y" if padDev >= 0 else kb_name("k")]), W / 2.0, 522, 14, "#7fffa0" if savedT > 0 else "#bcd6c8", "center", 500)
 
 func ventFoe() -> String:
 	return TEAMS[si].t
@@ -7791,15 +7815,15 @@ func _draw() -> void:
 	if mode == "clear" and vent:
 		drawVentClear()
 	elif mode == "clear":
-		ov("ชนะที่" + S.city + "!", "แต้ม " + fmt(score) + " · ฟื้นพลัง +40", "กด %s หรือคลิกเพื่อไปด่านต่อไป" % okN(), "#ffd23f")
+		ov("ชนะที่" + S.city + "!", "แต้ม " + fmt(score) + " · ฟื้นพลัง +40", tapTo("ไปด่านต่อไป", okN()), "#ffd23f")
 		drawSprite(gfr("win_%d" % P.wv), W / 2.0, 524, 1, 1.2)
 		drawGrade()
 		drawReceipt(170, 296)
 	if mode == "over":
 		if revLeft() > 0:
-			ov("ยังไม่จบ!", "พักหายใจ แล้วลุกมาเอาคืน" + ("" if vent else " · ฟื้นได้อีก %d ครั้ง" % revLeft()), "กด %s หรือคลิกเพื่อลุกสู้ต่อตรงนี้" % okN(), "#ff5468")
+			ov("ยังไม่จบ!", "พักหายใจ แล้วลุกมาเอาคืน" + ("" if vent else " · ฟื้นได้อีก %d ครั้ง" % revLeft()), tapTo("ลุกสู้ต่อตรงนี้", okN()), "#ff5468")
 		else:
-			ov("หมดแรงแล้ว!", "ฟื้นครบ %d ครั้งแล้ว ตั้งหลักใหม่ แล้วกลับไปเอาคืน" % REVIVES, "กด %s หรือคลิกเพื่อเริ่มด่านนี้ใหม่" % okN(), "#ff5468")
+			ov("หมดแรงแล้ว!", "ฟื้นครบ %d ครั้งแล้ว ตั้งหลักใหม่ แล้วกลับไปเอาคืน" % REVIVES, tapTo("เริ่มด่านนี้ใหม่", okN()), "#ff5468")
 	if mode == "chapter":
 		rect(0, 0, W, H, Color(0, 0, 0, .7))
 		stext("จบบทที่ %d!" % (chapter_of(si) + 1), W / 2.0, H / 2.0 - 110, 64, "#ffd23f")
@@ -7810,15 +7834,15 @@ func _draw() -> void:
 		var nx := next_chapter(si)
 		text("บทต่อไป: " + STAGES[nx].name + " (%s)" % TEAMS[nx].t if nx >= 0 else "ด่านต่อไปเร็วๆ นี้!", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)
 		if mt > resGate() and blink(30):
-			text(("กด %s หรือคลิกเพื่อไปบทต่อไป" if nx >= 0 else "กด %s หรือคลิกเพื่อกลับเมนู") % okN(), W / 2.0, H / 2.0 + 192, 18, "#ffd23f")
+			text(tapTo("ไปบทต่อไป" if nx >= 0 else "กลับเมนู", okN()), W / 2.0, H / 2.0 + 192, 18, "#ffd23f")
 	if paused:
 		rect(0, 0, W, H, Color(0, 0, 0, .6))
 		stext("หยุดเกม", W / 2.0, H / 2.0 - 116, 50, "#ffffff")
 		for i in PAUSE_L.size():
 			menuItem(PAUSE_L[i], W / 2.0 - 160, H / 2.0 - 70 + i * 54, 320, i == pauseI, "กดอีกครั้งเพื่อยืนยัน" if i == pauseArm else "")
-		text("↑ ↓ เลือก · %s ตกลง · %s เล่นต่อ" % [okN(), backN()], W / 2.0, H / 2.0 + 220, 14, "#bcd6c8", "center", 500)
+		text(("แตะเลือกได้เลย" if touch else "↑ ↓ เลือก · %s ตกลง · %s เล่นต่อ" % [okN(), backN()]), W / 2.0, H / 2.0 + 220, 14, "#bcd6c8", "center", 500)
 	if helpOpen:
 		rect(0, 0, W, H, Color(.01, .05, .04, .93))
 		drawHelp()
-	if (mode == "clear" and not vent) or mode == "over": drawBtn(_quit_rect(), "กดอีกครั้ง = ออก" if resArm else "เมนูหลัก (%s)" % backN())
+	if (mode == "clear" and not vent) or mode == "over": drawBtn(_quit_rect(), "กดอีกครั้ง = ออก" if resArm else ("เมนูหลัก" if touch else "เมนูหลัก (%s)" % backN()))
 	if setOpen: drawSettings()
