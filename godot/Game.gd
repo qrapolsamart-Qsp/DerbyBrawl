@@ -378,7 +378,9 @@ var ZT := []  # ZT[stage][room] = room background (one painting, no joins)
 # moving to the next room is a cut to black and back.
 const ROOM_IMG := [["stage1_bg", "stage1_tunnel", "stage1_goal"], ["stage2_bg1", "stage2_bg2", "stage2_bg3"],
 	["stage3_bg1", "stage3_bg2", "stage3_bg3"], ["stage4_bg1", "stage4_bg2", "stage4_bg3"],
-	["stage5_bg1", "stage5_bg2", "stage5_bg3"], [], ["stage7_bg1", "stage7_bg2", "stage7_bg3"]]
+	["stage5_bg1", "stage5_bg2", "stage5_bg3"], ["stage6_bg1", "stage6_bg2", "stage6_bg3"],
+	["stage7_bg1", "stage7_bg2", "stage7_bg3"], ["stage8_bg1", "stage8_bg2", "stage8_bg3"],
+	["stage9_bg1", "stage9_bg2", "stage9_bg3"], ["stage10_bg1", "stage10_bg2", "stage10_bg3"]]  # painted ones may still be locked (see STAGES)
 const RW := 1672.0  # room width in world px (= picture width)
 const ROOM_N := [2, 2, 1]  # each room is this many pictures wide (every other one mirrored, so they join up)
 const CUT_T := 44  # frames of the black cut between rooms
@@ -5541,8 +5543,11 @@ func drawSoon() -> void:
 	var mx := c.get_center().x
 	var tm: Dictionary = TEAMS[ss]
 	rr(x, y, c.size.x, c.size.y, 16, Color(.03, .05, .07, .94))
-	rr(x + 10, y + 10, c.size.x - 20, 164, 8, Color(tm.col).darkened(.45))
-	stext("?", mx, y + 92, 110, Color(1, 1, 1, .85))
+	# its three rooms in turn: the place is painted, the people are not here yet
+	var room: Texture2D = ZT[ss][int(mapT / 150) % 3]
+	draw_texture_rect_region(room, Rect2(x + 10, y + 10, c.size.x - 20, 164), Rect2(566, 0, 540, 540.0 * 164 / (c.size.x - 20)))
+	rect(x + 10, y + 10, c.size.x - 20, 164, Color(0, 0, 0, .3))
+	stext("?", mx, y + 100, 84, Color(1, 1, 1, .85))
 	rrs(x, y, c.size.x, c.size.y, 16, Color(tm.col).lightened(.25), 3)
 	text("ด่าน %d · สนาม%s" % [stage_no(ss), tm.t], mx, y + 198, 15, "#bcd6c8", "center", 600)
 	text(tm.name, mx, y + 226, 23, "#ffffff")
