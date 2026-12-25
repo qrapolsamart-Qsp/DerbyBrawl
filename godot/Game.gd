@@ -128,7 +128,7 @@ const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
 # per-look size tweaks: the stocky stage-4 fans read bigger than the slim boss, so shrink them and grow him
 const HERO_DRAW := 1.0
-const KEY_DRAW := {g4b = .95, g4c = .95, g4d = .95, g2 = 1.1, g2b = 1.1, g2c = 1.1, g3 = 1.04, g3b = 1.04, g3c = 1.04, b4 = 1.14, b5 = 1.06, b7 = 1.04}
+const KEY_DRAW := {g4b = .95, g4c = .95, g4d = .95, g2 = 1.1, g2b = 1.1, g2c = 1.1, g3 = 1.04, g3b = 1.04, g3c = 1.04, b4 = 1.14, b5 = 1.06, b7 = 1.04, b6 = 1.06}
 const KITS := [
 	{n = "ลายเดิม (เหลือง 12)", sh = ""},
 	{n = "ปีศาจแดง", sh = "#d8202a", so = "#151515", nu = "#151515"},
@@ -160,7 +160,7 @@ const FOES := {
 
 # grunts of stages 2 and 3 with a job of their own (recoloured by tools/make_foe_variants.py)
 const LOOK_NM := {g2b = "แบ็กสายสไลด์", g2c = "ต้นเสียงอัฒจันทร์", g3b = "นายทวารหมัดเหล็ก", g3c = "โค้ชกระดานแผน",
-	g5 = "ลุงคนงานเหมือง", g5b = "หนุ่มไม่กลัวหนาว", g7 = "คนงานอมยิ้ม", g7b = "เด็กส่งลูกอม"}
+	g5 = "ลุงคนงานเหมือง", g5b = "หนุ่มไม่กลัวหนาว", g6 = "บอดี้การ์ดคอหาย", g6b = "พ่อบ้านหน้านิ่ง", g7 = "คนงานอมยิ้ม", g7b = "เด็กส่งลูกอม"}
 
 const CROWD := 5  # most foes on their feet at once: the rest of a wave comes in as places open up
 const COACH_ORDER := ["บุกสิวะ!!", "เพรสซิ่งสูงๆ!!", "เปลี่ยนแผน! รุมมัน!!", "ผมคุมในเกมได้แชมป์มาแล้ว!!"]
@@ -182,7 +182,8 @@ const STAGES := [
 		waves = [[0, 560, "ggbs"], [0, 1300, "gskg"], [0, 2050, "sgsgc"], [0, 2800, "ggsg"], [1, 560, "sgsgs"], [1, 1300, "gbgs"], [1, 2050, "ggsk"], [1, 2800, "sgbgc"], [2, 560, "gsgsgk"], [2, 1120, "Bbgs"]]},
 	{name = "เมืองถ่านหินสะพานยักษ์", hint = "สนามนิวคาสเซิล", city = "นิวคาสเซิล", boss = "แดน ตัวเบิ้ม",
 		waves = [[0, 560, "gsgk"], [0, 1300, "ssgg"], [0, 2050, "gtsg"], [0, 2800, "sgsgc"], [1, 560, "gsbg"], [1, 1300, "sgskg"], [1, 2050, "gtsgs"], [1, 2800, "bgsgc"], [2, 560, "sgsgsk"], [2, 1120, "Bsgs"]]},
-	{},
+	{name = "คฤหาสน์วายร้าย", hint = "สนามวิลล่า", city = "เบอร์มิงแฮม", boss = "จอห์น แม็กก้น",
+		waves = [[0, 560, "gsgk"], [0, 1300, "sgsg"], [0, 2050, "ggsgc"], [0, 2800, "sbsg"], [1, 560, "gsgsk"], [1, 1300, "sgsgs"], [1, 2050, "bgsc"], [1, 2800, "gsgsgk"], [2, 560, "sgbs"], [2, 1120, "Bsgs"]]},
 	{name = "โรงงานลูกอมริมท่าเรือ", hint = "สนามเอฟเวอร์ตัน", city = "ลิเวอร์พูล", boss = "เจมส์ ทาร์โคตรโหด",
 		waves = [[0, 560, "gsgk"], [0, 1300, "sgsg"], [0, 2050, "ggsgc"], [0, 2800, "bsgg"], [1, 560, "sgskg"], [1, 1300, "ggsgs"], [1, 2050, "sbsgc"], [1, 2800, "gsgsgk"], [2, 560, "gbsg"], [2, 1120, "Bgsg"]]}]
 
@@ -208,7 +209,7 @@ const TEAMS := [
 const MAP_CARD := Rect2(640, 70, 290, 390)
 
 const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "มาเลย!!", "ง่ายไป!!"], m2 = ["ชู่ว~", "เงียบไปเลย!!", "ซ้ายเข้าใน!!"],
-	b5 = ["ใครอยู่ข้างล่างอ่ะ~", "ตัวแค่นี้เองเหรอ!!", "มองไม่เห็นเลย~"], b7 = ["ฮ่าๆๆ หวานหมู!!", "มากินลูกอมมา!!", "ติดหนึบแน่!!"],
+	b5 = ["ใครอยู่ข้างล่างอ่ะ~", "ตัวแค่นี้เองเหรอ!!", "มองไม่เห็นเลย~"], b6 = ["ชมก้นได้ ฟรี!!", "ซ้อมมาทั้งชีวิต!!", "หลบก้นพ้นเหรอ!!"], b7 = ["ฮ่าๆๆ หวานหมู!!", "มากินลูกอมมา!!", "ติดหนึบแน่!!"],
 	m3 = ["ใจเย็นๆ!!", "คุมเกมไว้!!", "ฟรีคิกมาแน่!!"], b3 = ["เชื่อในกระบวนการ!!", "ไฟต์!!", "ใครทำทีมผมพัง!!"], b4 = ["หนาวจัง~", "ใจเย็นๆ", "ชิลๆ"]}
 
 const OBJ := {
@@ -239,7 +240,7 @@ const VENT_SKIP := [1, 3, 7]  # waves left out so a vent run stays short
 const TEASE := ["แพ้อีกแล้วเหรอ~", "กลับไปดูไฮไลต์ไป๊", "ปีหน้าค่อยว่ากันนะ~", "โดนไปกี่ลูกนะ?", "ร้องไห้ยัง~", "ซื้อเสื้อมาทำไมเนี่ย~", "แบบนี้ทุกปีเลย~"]
 const SORRY := ["โอ๊ย! ขอโทษคร้าบ", "ไม่แซวแล้ววว", "ล้อเล่นน่า!!", "พอแล้วๆๆ", "แม่จ๋าาา"]
 const PLAYED_BALL := "กรรมการ! เล่นที่บอลๆ!!"
-const RUN_FOULS := ["slide", "header", "dash", "butt"]  # moves where a foe runs in and hits the player
+const RUN_FOULS := ["slide", "header", "dash", "butt", "hip"]  # moves where a foe runs in and hits the player
 const EXCUSE := ["หญ้ามันยาว!!", "VAR ดูยัง!!", "ลมมันแรง!!", "กรรมการลำเอียง!!", "ลูกบอลมันลื่น!!", "โปรแกรมมันถี่!!", "รองเท้ามันกัด!!"]
 # the minions' recorded lines (tools/cut_voice_lines.py), by number in the voice script: what the bubble says
 const VO := {
@@ -507,7 +508,7 @@ var move_count := {}  # autotest: how often each new move was used per stage
 func setst(e: Ent, s: String) -> void:
 	if autotest and e == P and s in ["dash", "dashatk", "grab", "gthrow", "sp", "patk", "throw", "stomp"]:
 		move_count[s] = int(move_count.get(s, 0)) + 1
-	if autotest and e != P and s in ["butt", "hug", "slide", "order", "enrage", "ult", "slam", "shield", "header", "preen", "scorpion", "shoot", "smash", "toss", "quake", "leap", "fling", "swing", "stats"]:
+	if autotest and e != P and s in ["butt", "hug", "slide", "order", "enrage", "ult", "slam", "shield", "header", "preen", "scorpion", "shoot", "smash", "toss", "quake", "leap", "fling", "swing", "stats", "hip", "tray", "bow"]:
 		move_count["f_" + s] = int(move_count.get("f_" + s, 0)) + 1
 	if autotest and e == P and s == "idle" and P.state == "caught":
 		move_count["escaped"] = int(move_count.get("escaped", 0)) + 1
@@ -620,7 +621,7 @@ func _ready() -> void:
 	musicP = AudioStreamPlayer.new()
 	musicP.volume_db = -80
 	add_child(musicP)
-	for m in ["stage1", "stage2", "stage3", "stage4", "stage5", "stage7", "boss"]:
+	for m in ["stage1", "stage2", "stage3", "stage4", "stage5", "stage6", "stage7", "boss"]:
 		var ms: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % m)
 		ms.loop = true
 		MUSIC[m] = ms
@@ -3116,6 +3117,9 @@ func _boss_special(e: Ent, adx: float, ady: float) -> bool:
 	if si == 4:
 		setst(e, "leap" if (adx > 110 and ady < 40 and randf() < .6) else "quake")
 		return true
+	if si == 5:
+		setst(e, "slam" if (adx > 60 and adx < 260 and randf() < .45) else "hip")
+		return true
 	if si == 6:
 		setst(e, "swing" if (adx < 130 and ady < 30 and randf() < .6) else "fling")
 		return true
@@ -3123,10 +3127,10 @@ func _boss_special(e: Ent, adx: float, ady: float) -> bool:
 
 # phase 2: colour of the aura and what the boss shouts
 const BCUT_T := 46
-const ULT_NM := ["ฟรีคิกเพลิงแค้น!!", "กำแพงถล่มปฐพี!!", "ระดมยิงปืนใหญ่!!", "หนาวสะท้านโลก!!", "แผ่นดินเหล็กไหว!!", "", "พายุทอฟฟี่เดือด!!"]
+const ULT_NM := ["ฟรีคิกเพลิงแค้น!!", "กำแพงถล่มปฐพี!!", "ระดมยิงปืนใหญ่!!", "หนาวสะท้านโลก!!", "แผ่นดินเหล็กไหว!!", "ก้นเด้งล้างบาง!!", "พายุทอฟฟี่เดือด!!"]
 const PH2 := [{c = "#ff3a2a", s = "กรรมการ!! พอกันที!!"}, {c = "#ffb03a", s = "กำแพงนี้ไม่มีวันล้ม!!"},
 	{c = "#ff4a6a", s = "ขั้นสุดท้ายของกระบวนการ!!"}, {c = "#7fd4ff", s = "ทีนี้หนาวจริงแล้วนะ!!"},
-	{c = "#ff8a3a", s = "เหยียบให้จมดินเลย!!"}, {}, {c = "#ffc23f", s = "เคี้ยวให้แหลกเลย!!"}]
+	{c = "#ff8a3a", s = "เหยียบให้จมดินเลย!!"}, {c = "#ff5a9a", s = "ก้นนี้ประกันไว้ร้อยล้าน!!"}, {c = "#ffc23f", s = "เคี้ยวให้แหลกเลย!!"}]
 var phase_t := 0  # frames left of the phase 2 banner
 var phase_nm := ""
 
@@ -3175,6 +3179,29 @@ func _boss_ult(e: Ent) -> void:
 					stompQuake(e, true)
 					haz.append({x = P.x, y = P.y, t = 0, src = e, done = false})
 			done = e.t >= 150
+		5:  # bounces from one edge of the screen to the other, backside first, a new lane each time
+			if e.t == 1:
+				e.chain = 5
+				e.face = 1 if P.x > e.x else -1
+			if e.t >= 26:
+				if e.t % 40 == 26: whoosh(1.3)
+				e.x += e.face * 13.0
+				e.y += clampf(P.y - e.y, -1.1, 1.1)
+				e.z = 10 + 8 * absf(sin(e.t * .2))
+				if e.t % 3 == 0: fx.append({k = "dust", x = e.x - e.face * 30, y = e.y, t = 0})
+				strike(e, [P], 58, e.dmg * 1.2, true, 24.0)
+				if (e.x > cam + W - 60 and e.face > 0) or (e.x < cam + 60 and e.face < 0):
+					e.x = clampf(e.x, cam + 60, cam + W - 60)
+					fx.append({k = "txt", s = "ดึ๋ง!!", x = e.x - e.face * 50, y = e.y, z = 130.0, t = 0})
+					shake = maxf(shake, 9)
+					thud(1.1)
+					matSnd("tyre", 1.0)
+					e.face = -e.face
+					e.hs.clear()
+					e.chain -= 1
+					if e.chain <= 0:
+						e.z = 0
+						done = true
 		6:  # seven lumps of boiling toffee; the puddles stay, so the way out gets narrower
 			for i in 7:
 				if e.t == 14 + i * 13:
@@ -3195,9 +3222,10 @@ func bossBlast(e: Ent) -> void:
 			1: burst(x, e.y, 4, 10, ROCK_COLS, 10.0)
 			2: anim("bolt", x, e.y + 4, 26, .9, -i * 4, Color(1, .5, .5))
 			4: anim("fire", x, e.y + 4, 36, 1.2 - absf(i - 2) * .2, -absi(i - 2) * 3, Color(1, .8, .7))
+			5: burst(x, e.y, 10, 9, ["#ff5a9a", "#ffd23f", "#8fd0ff"], 9.0)
 			6: burst(x, e.y, 20, 9, GOO_COLS, 8.0)
 			3: anim("ice", x, e.y + 4, 44, 1.7 - absf(i - 2) * .3, -absi(i - 2) * 3)
-	mark({0: "scorch", 1: "crack", 2: "scorch", 3: "frost", 4: "crack", 6: "goo"}[si], e.x, e.y, 150)
+	mark({0: "scorch", 1: "crack", 2: "scorch", 3: "frost", 4: "crack", 5: "crack", 6: "goo"}[si], e.x, e.y, 150)
 
 # เจมส์'s toffee: flies in an arc to where the player was, then lies there and holds his feet
 func flingGoo(e: Ent, x: float, y: float) -> void:
@@ -3331,7 +3359,7 @@ func upFoe(e: Ent) -> void:
 					setst(e, "slam" if si == 1 else "ult")
 					bcut = BCUT_T
 					bcutE = e
-					dimT = {0: 115, 1: 200, 2: 130, 3: 130, 4: 160, 6: 140}[si]
+					dimT = {0: 115, 1: 200, 2: 130, 3: 130, 4: 160, 5: 220, 6: 140}[si]
 					snd(90, .5, "sawtooth", .07)
 					roar(.7)
 				elif e.k == "B" and si == 0 and e.cd <= 0 and adx < 380 and randf() < .02:
@@ -3550,6 +3578,42 @@ func upFoe(e: Ent) -> void:
 			if e.t >= 50:
 				setst(e, "idle")
 				e.cd = rnd(100, 160)
+		"hip":  # จอห์น แม็กก้น: turns round and flies in backside first
+			if e.t == 1: e.landed = 0
+			if e.t < 26:
+				e.face = 1 if pdx > 0 else -1
+				e.y += clampf(pdy, -1.6, 1.6)
+			if e.t == 26: whoosh(1.4)
+			if e.t >= 26 and e.t < 54:
+				e.x = clampf(e.x + e.face * 10.5, cam - 30, cam + W + 30)
+				e.z = 26 * sin((e.t - 26) / 28.0 * PI)
+				strike(e, [P], 56, e.dmg * 1.4, true, 24.0)
+				if e.hs.size() > 0 and e.landed == 0:
+					e.landed = 1
+					shake = maxf(shake, 11)
+					fx.append({k = "txt", s = "ดึ๋ง!!", x = P.x, y = P.y, z = 165.0, t = 0})
+			if e.t == 54: e.z = 0
+			if e.t >= 66:
+				e.landed = 0
+				setst(e, "idle")
+				e.cd = rnd(90, 150)
+		"tray":  # the butler's silver tray: out, and back again to his hand
+			if e.t < 24: e.face = 1 if pdx > 0 else -1
+			if e.t == 26:
+				whoosh(1.2)
+				balls.append(mkball(e, e.x + e.face * 44, e.y, 62, e.face * 8.5, e.dmg * .9, false, false))
+				balls[-1].tray = -e.face * .13
+				balls[-1].life = 150
+			if e.t >= 74:
+				setst(e, "idle")
+				e.cd = rnd(110, 180)
+		"bow":  # a deep bow, very polite, with the head as a hammer
+			if e.t < 14: e.face = 1 if pdx > 0 else -1
+			if e.t == 21: whoosh(1.0)
+			if e.t >= 22 and e.t <= 26: strike(e, [P], 74, e.dmg * 1.4, true, 20.0)
+			if e.t >= 60:
+				setst(e, "idle")
+				e.cd = rnd(90, 150)
 		"swing":  # ... or his own giant lollipop, all the way round
 			if e.t == 20: whoosh(1.4)
 			if e.t >= 22 and e.t <= 27:
@@ -3863,11 +3927,16 @@ func upBalls() -> void:
 		b.life -= 1
 		b.x += b.vx
 		b.r += b.vx * .06
+		if b.has("tray"):
+			b.vx += b.tray
+			if absf(b.vx) < .2: b.hit2 = true  # on the way back it can hit once more
+			if b.has("hit2") and is_instance_valid(b.src) and absf(b.x - b.src.x) < 26: b.done = true
 		if b.curve:
 			b.y += clampf(P.y - b.y, -1.3, 1.3)
-		if not b.done and absf(P.x - b.x) < 22 and absf(P.y - b.y) < 20 and P.z < 70 and P.hp > 0:
+		if not b.done and not b.has("spent") and absf(P.x - b.x) < 22 and absf(P.y - b.y) < 20 and P.z < 70 and P.hp > 0:
 			if hit(b.src, P, b.dmg, b.kd, sign(b.vx) * 4):
-				b.done = true
+				b.done = not b.has("tray")
+				if b.has("tray"): b.spent = true
 				if b.has("fire"):
 					anim("fire", P.x, P.y + 3, 30, .8 * b.fire)
 					burst(P.x, P.y, 50, 18, FIRE_COLS, 7.0)
@@ -5718,6 +5787,15 @@ func _aura_kind(e: Ent, g: float) -> void:
 				var x := e.x + d * (30 + 70 * q) * g
 				var y := e.y - 30 - 130 * hashf(i) * g - sin(q * PI) * 40 + q * 30
 				line(x, y, x - d * 9, y + 7 - 14 * (1 - q), 3, Color(1, .55 + .4 * (1 - q), .2, 1 - q))
+		5:  # shock rings spread from his backside, and gold dust
+			for i in 3:
+				var q := fmod(G * .02 + i / 3.0, 1.0)
+				ells(e.x, e.y - 52, (24 + 70 * q) * g, (18 + 46 * q) * g, Color(1, .5, .7, .8 * (1 - q)), 3)
+			for i in 12:
+				var q := i * TAU / 12 + G * .04
+				var x := e.x + cos(q) * (60 + 8 * sin(G * .1 + i)) * g
+				var y := e.y - 60 + sin(q) * 56 * g
+				rect(x - 2.5, y - 2.5, 5, 5, Color(1, .85, .35, .9))
 		6:  # drops of toffee run round him
 			for i in 9:
 				var q := i * TAU / 9 + G * .035
@@ -5832,6 +5910,24 @@ func _fan_special(e: Ent, adx: float, ady: float) -> bool:
 			if adx > 90 and adx < 320 and ady < 18 and randf() < .03 and not foes.any(func(o): return o.state == "header"):
 				setst(e, "header")
 				talk(e, pick(["หนาวเหรอ? ไม่รู้จัก!!", "เสื้อโค้ตมีไว้ทำไม!!", "พุงกระแทก!!"]), 60)
+				return true
+		"g6":  # the bodyguard: grabs from close by, runs with his shoulder down from further off
+			if adx > 60 and adx < 200 and ady < 14 and P.hb == null and randf() < .02:
+				setst(e, "hugrun")
+				talk(e, pick(["ขออนุญาตล็อกตัว!!", "เชิญออกครับ!!"]), 60)
+				return true
+			if adx > 120 and adx < 330 and ady < 18 and randf() < .025 and not foes.any(func(o): return o.state == "header"):
+				setst(e, "header")
+				talk(e, pick(["เปิดทางให้นาย!!", "ห้ามถ่ายรูป!!"]), 60)
+				return true
+		"g6b":
+			if adx > 160 and adx < 430 and ady < 26 and randf() < .03 and not foes.any(func(o): return o.state == "tray"):
+				setst(e, "tray")
+				talk(e, pick(["ของว่างครับท่าน", "ชาหรือกาแฟครับ", "เสิร์ฟถึงหน้าเลยครับ"]), 60)
+				return true
+			if adx > 30 and adx < 74 and ady < 14 and busy() < 2 and randf() < .05:
+				setst(e, "bow")
+				talk(e, pick(["ยินดีต้อนรับครับ", "ด้วยความเคารพครับ"]), 60)
 				return true
 		"g7b":
 			if adx > 150 and adx < 420 and ady < 30 and randf() < .03 and not foes.any(func(o): return o.state == "toss"):
@@ -5982,14 +6078,19 @@ func foeFrame(e: Ent, key: String) -> String:
 		"leap": return "stomp" if t < 18 else ("leap" if e.z > 0 else ("stomp" if t < 66 else "stance"))
 		"fling": return "prep" if t < 23 else ("atk" if t < 40 else "stance")
 		"swing": return "wind" if t < 20 else ("swing" if t < 44 else "stance")
-		"slam": return "atk" if e.z > 0 else "stance"
+		"slam":
+			if key == "b6": return "sit" if e.z > 0 else "prep"
+			return "atk" if e.z > 0 else "stance"
+		"hip": return "prep" if t < 26 else ("hip" if t < 54 else "stance")
+		"tray": return "stance" if t < 24 else ("throw" if t < 56 else "stance")
+		"bow": return "stance" if t < 18 else ("bow" if t < 48 else "stance")
 		"shield": return "shield" if FS[key].has("shield") else "stance"
 		"preen": return "preen" if FS[key].has("preen") else "stance"
 		"scorpion":
 			if t < 16: return "prep" if FS[key].has("prep") else "stance"
 			if t < 41: return "scorpion" if FS[key].has("scorpion") else "dive"
 			return "getup"
-		"header": return ("stance" if t < 14 else ("prep" if FS[key].has("prep") else "hurt")) if t < 34 else "charge"  # head back, then forward
+		"header": return ("stance" if t < 14 else ("prep" if FS[key].has("prep") else ("stance" if key == "g6" else "hurt"))) if t < 34 else "charge"  # head back, then forward
 		"butt": return "prep" if t < 32 else "butt"
 		"hugrun": return "stance" if t < 12 else "charge"
 		"hug": return "hug"
@@ -6013,6 +6114,7 @@ func foeFrame(e: Ent, key: String) -> String:
 		"chill", "enrage": return "rage" if FS[key].has("rage") else "taunt"
 		"ult":
 			if key == "b5": return "lift" if t < 24 or (t < 120 and (t - 24) % 32 > 13) else "stomp"
+			if key == "b6": return "prep" if t < 26 else "hip"
 			if key == "b7": return "prep" if (t + 12) % 13 < 7 else "atk"
 			return ("wind" if fl(t / 9.0) % 2 else "taunt") if key == "b3" else "taunt"
 		"taunt":
@@ -6149,6 +6251,8 @@ func drawFS(e: Ent, key: String) -> void:
 	if e.state == "quake" and e.t < 28: stext("เหยียบ!!", e.x, e.y - 225, 22, "#ffffff")
 	if e.state == "leap" and e.t < 18: stext("รับไหวเหรอ!!", e.x, e.y - 225, 22, "#ffffff")
 	if e.state == "fling" and e.t < 24: stext("ทอฟฟี่ร้อนๆ!!", e.x, e.y - 210, 22, "#ffd23f")
+	if e.state == "hip" and e.t < 26: stext("ก้นมาแล้ว!!", e.x, e.y - 210, 22, "#ffd23f")
+	if (e.state == "tray" and e.t < 24) or (e.state == "bow" and e.t < 18): stext("!", e.x, e.y - 150, 26, "#ff4a3a")
 	if e.state == "swing" and e.t < 22: stext("!", e.x, e.y - 215, 30, "#ff4a3a")
 	if e.state == "header" and e.t < 34: stext("!", e.x, e.y - (178 if key == "gha" else 150), 26, "#ff4a3a")
 	if e.state == "trio" and e.t >= 50 and e.t < 80:
@@ -6245,6 +6349,13 @@ func drawBall(b: Dictionary) -> void:
 			circ(0, 0, 8 + o, col)
 		circ(-2.5, -2.5, 2.5, "#ffffff")
 		xr()
+		return
+	if b.has("tray"):  # a silver tray, spinning flat
+		var g2 := .5 + .5 * sin(b.r * 5)
+		ell(c.x, c.y + 2, 23, 7, "#2a2f38")
+		ell(c.x, c.y, 22, 6, "#c4ccd6")
+		ell(c.x, c.y - .5, 16, 3.6, "#8f9aa8")
+		ell(c.x - 9 + 18 * g2, c.y - 1.5, 6, 1.8, "#ffffff")
 		return
 	if b.has("say"):  # the troll's comment
 		var hw: float = 10.0 + str(b.say).length() * 5.0

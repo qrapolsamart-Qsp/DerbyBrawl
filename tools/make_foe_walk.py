@@ -1,8 +1,9 @@
 """Build a real 6-step walk (walk6_0-5) for the foes whose sheet only had one stride and one sprint pose.
 
-usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg>[=<head extra>[=long|=RRGGBB]] ...
+usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg>[=<head extra>[=long|=slim|=RRGGBB]] ...
 <head extra>: stance height over that of a normal foe with the same body (1.1 for a very big head).
 RRGGBB: colour of the shorts, when something hangs over them and the sampled colour is wrong.
+slim: long trousers on thin legs.
 long: he wears long trousers, so the thigh runs into a trouser knee instead of ending in a hem.
 Keeps the walk1 upper body and swings two jointed legs under it: the lower leg (knee, sock, shoe) is cut
 from the stance pose, the thigh is painted in the shorts' own colour. The far leg is a little darker.
@@ -49,7 +50,7 @@ def foot_x(im):
     return int(np.nonzero((np.asarray(im)[-48:, :, 3] > 0).any(0))[0][0])
 
 
-def leg(lower, col, hip, th, sh, size, shade, long=False):
+def leg(lower, col, hip, th, sh, size, shade, long=False, slim=0):
     im = Image.new("RGBA", size, (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     a = math.radians(th)
@@ -65,14 +66,14 @@ def leg(lower, col, hip, th, sh, size, shade, long=False):
         b = a + math.radians(sh - th)
         ex, ey = kx - math.sin(b) * 34, ky + math.cos(b) * 34
         caps = [(kx + (ex - kx) * t / 10, ky + (ey - ky) * t / 10, t * .25) for t in range(11)]
-    end = 33 if long else 42  # half the width of the hem
+    end = 33 - slim if long else 42  # half the width of the hem
     hx, hy = hip[0] + ux * (THIGH - 8), hip[1] + uy * (THIGH - 8)
     def quad(g):
-        return [(hip[0] - px * (52 - g), hip[1] - 20), (hip[0] + px * (52 - g), hip[1] - 20),
+        return [(hip[0] - px * (52 - slim - g), hip[1] - 20), (hip[0] + px * (52 - slim - g), hip[1] - 20),
                 (hx + px * (end - g) - ux * g, hy + py * (end - g) - uy * g), (hx - px * (end - g) - ux * g, hy - py * (end - g) - uy * g)]
     d.polygon(quad(0), fill=(18, 16, 16, 255))
     if long:  # both outlines first, then both fills, so no line crosses the knee
-        for w, c in ((33, (18, 16, 16, 255)), (27, tuple(col) + (255,))):
+        for w, c in ((33 - slim, (18, 16, 16, 255)), (27 - slim, tuple(col) + (255,))):
             for x, y, k in caps:
                 d.ellipse([x - w + k, y - w + k, x + w - k, y + w - k], fill=c)
     d.polygon(quad(6), fill=tuple(col) + (255,))
@@ -85,7 +86,7 @@ def leg(lower, col, hip, th, sh, size, shade, long=False):
     return im
 
 
-def run(assets, key, sheet, extra=1.0, long=False, dye=""):
+def run(assets, key, sheet, extra=1.0, long=False, dye="", slim=0):
     st, w1 = poses(sheet, extra)
     up = st.height - HT  # the part of a big head that sticks out above the normal height
     st = st.crop((foot_x(st) - 10, up, st.width, st.height))
@@ -118,7 +119,7 @@ def run(assets, key, sheet, extra=1.0, long=False, dye=""):
         im = Image.new("RGBA", size, (0, 0, 0, 0))
         for j, sh in ((1, .74), (0, 1)):
             th, kn = CYC[(i + 3 * j) % 6]
-            im.alpha_composite(leg(lower, col, (PAD + HIPS[j], PAD + HIP_Y), th, kn, size, sh, long))
+            im.alpha_composite(leg(lower, col, (PAD + HIPS[j], PAD + HIP_Y), th, kn, size, sh, long, slim))
         im.alpha_composite(Image.fromarray(u, "RGBA"), (PAD - dx, PAD - up1))
         out = im.convert("RGBa").resize((round(size[0] * f), round(size[1] * f)), Image.LANCZOS).convert("RGBA")
         q = np.asarray(out).copy()
@@ -134,4 +135,4 @@ def run(assets, key, sheet, extra=1.0, long=False, dye=""):
 
 for arg in sys.argv[2:]:
     k, p, *x = arg.split("=")
-    run(sys.argv[1], k, p, float(x[0]) if x else 1.0, "long" in x, next((c for c in x[1:] if len(c) == 6), ""))
+    run(sys.argv[1], k, p, float(x[0]) if x else 1.0, "long" in x or "slim" in x, next((c for c in x[1:] if len(c) == 6), ""), 10 if "slim" in x else 0)

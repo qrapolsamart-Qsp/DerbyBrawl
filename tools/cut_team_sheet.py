@@ -1,6 +1,7 @@
 """Cut a new team's sheet (4 columns x 3 rows, white background, facing left) into foe frames.
 
-usage: python3 -I tools/cut_team_sheet.py <godot/assets> <art dir>
+usage: python3 -I tools/cut_team_sheet.py <godot/assets> <art dir> [key ...]     (then make_foe_walk.py for the walks:
+       g6=...=1.0=long=84303F g6b=...=1.0=slim b6=...=1.0)
 SHEETS: frame names in reading order with the pose's own middle (px on the sheet: between the feet, or the torso
 when a foot is off the ground; None = middle of the picture) and how far off the ground it is drawn.
 Every pose of a sheet has the same scale: the stance becomes HEIGHT px tall.
@@ -25,10 +26,17 @@ SHEETS = {
                  ("lift", 160), ("stomp", 445), ("leap", 700, 26), ("rage", 1002)]),
     "b7": (144, [("stance", 148), ("walk", 435), ("walk2", 722), ("wind", 1025), ("taunt", 140), ("hurt", 440), ("dive", None, 14), ("lie", None),
                  ("prep", 140), ("atk", 450), ("swing", 755), ("rage", 1003)]),
+    "g6": (128, [("stance", 148), ("walk1", 432), ("walk2", 718), ("atk", 1030), ("hurt", 145), ("dive", None, 18), ("getup", 735), ("lie", None),
+                 ("hug", 150), ("charge", 435)]),
+    "g6b": (132, [("stance", 148), ("walk1", 435), ("walk2", 715), ("atk", 1030), ("hurt", 145), ("dive", None, 18), ("getup", 735), ("lie", None),
+                  ("throw", 205), ("bow", 458)]),
+    "b6": (146, [("stance", 148), ("walk", 428), ("walk2", 712), ("atk", 1022), ("taunt", 155), ("hurt", 425), ("dive", None, 14), ("lie", None),
+                 ("prep", 155), ("hip", 440, 22), ("sit", 700, 10), ("rage", 1005)]),
 }
+ALONE = {("g6b", "throw")}  # the tray in the air is drawn by the game
 
 
-def blobs(a, n):
+def blobs(a, n, alone=()):
     """the n poses in reading order, loose bits (a cap in the air) joined to the nearest one"""
     fg = ~bg_mask(a)
     lab, k = ndimage.label(ndimage.binary_dilation(fg, iterations=3))
@@ -42,14 +50,16 @@ def blobs(a, n):
     third = a.shape[0] / 3
     bottom = {l: np.nonzero(lab == l)[0].max() for l in big}
     big.sort(key=lambda l: (min(2, int((bottom[l] - 20) // third)), com[l][1]))
-    return [np.isin(lab, own[l]) & fg for l in big]
+    return [np.isin(lab, [l] if n in alone else own[l]) & fg for n, l in enumerate(big)]
 
 
-def main(assets, art):
+def main(assets, art, *only):
     meta = json.load(open(f"{assets}/meta.json"))
     for key, (height, names) in SHEETS.items():
+        if only and key not in only:
+            continue
         a = np.asarray(Image.open(f"{art}/foe_{key}_sheet.jpg").convert("RGB"))
-        ms = blobs(a, len(names))
+        ms = blobs(a, len(names), [i for i, n in enumerate(names) if (key, n[0]) in ALONE])
         ys = np.nonzero(ms[0])[0]
         f = height / (ys.max() + 1 - ys.min())
         os.makedirs(f"{assets}/foes/{key}", exist_ok=True)
@@ -68,4 +78,4 @@ def main(assets, art):
     json.dump(meta, open(f"{assets}/meta.json", "w"))
 
 
-main(*sys.argv[1:3])
+main(*sys.argv[1:])
