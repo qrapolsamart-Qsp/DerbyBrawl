@@ -238,9 +238,11 @@ const VO_OWN_KO := {g1b = "4.4", g2c = "5.6", g4d = "7.6"}
 # the statistics guru: what the spirit claims, and the figure that comes flying
 const STATS := [["ครองบอล 78% แต่แพ้... แค่ดวงไม่ดี!", "78%"], ["xG เรา 3.2 นะครับ! ยิงจริง 0 ไม่เกี่ยว!", "xG 3.2"], ["วิ่งรวม 112 กม.! ...วิ่งไล่บอลล้วนๆ", "112 กม."],
 	["โอกาสพี่ชนะผม 0.4% ครับ", "0.4%"], ["จ่ายบอลแม่น 91%! คืนหลังทั้งนั้น", "91%"], ["ค่าเฉลี่ย 5 ปีหลัง พี่เศร้าทุกปี", "5 ปีซ้อน"]]
-const STAND_OUT := 40  # frame on which the spirit is fully there
-const STAND_BEAT := 80  # frames from one claim to the next
-const STAND_N := 3  # claims per visit
+const STAND_OUT := 40  # frames he spends calling the spirit
+const STAND_BEAT := 110  # frames from one claim to the next
+const STAND_N := 4  # claims per visit
+const STAND_S := .72  # drawn size: smaller than its owner
+
 const INJ_T := 300  # injury time: five seconds of free hits on the beaten boss
 var vent := false
 var lossI := 0  # picked opponent (LOSS_T)
@@ -1256,9 +1258,7 @@ func strike(a: Ent, ts: Array, reach: float, dmg: float, kd: bool, yr := 26.0) -
 		if a.hs.has(t):
 			continue
 		var dx: float = (t.x - a.x) * a.face
-		# the guru's spirit stands in front of him, so blows meet it that much earlier
-		var spirit := 60.0 if t.state == "stats" and t.t >= STAND_OUT and a.face == -t.face else 0.0
-		if dx < -12 or dx > reach + spirit:
+		if dx < -12 or dx > reach:
 			continue
 		if absf(t.y - a.y) > yr:
 			continue
@@ -1307,24 +1307,6 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 			matSnd("keg", 1.0)
 			fx.append({k = "txt", s = "กระดานแตก!!" if t.look == "g3c" else "โล่แตก!!", x = t.x, y = t.y, z = 165.0, t = 0})
 			ouch = "6.5" if t.look == "g3c" else "4.9"
-	if t.state == "stats" and t.t >= STAND_OUT and a is Ent and a == P:
-		if P.state != "sp" and hotT <= 0 and not prop_hit and int(sign(kb)) == -t.face:  # the spirit is in the way
-			P.vx = 0
-			P.x -= sg1(kb) * 9
-			t.ns += 1
-			hitstop = 4
-			matSnd("keg", .6)
-			fx.append({k = "hit", x = t.x + t.face * 60, y = t.y, z = 80.0, t = 0})
-			fx.append({k = "txt", s = "สแตนด์บัง! อ้อมไปหาเจ้าของ!", x = t.x + t.face * 40, y = t.y, z = 185.0, t = 0})
-			if t.ns >= 2 and t.chain <= 0:
-				t.chain = 34
-				t.ns = 0
-			if autotest: move_count["stand_block"] = int(move_count.get("stand_block", 0)) + 1
-			return true
-		kd = true
-		dmg *= 1.4
-		stand_gone(t)
-		talk(t, "ข้อมูลผมมม!!", 70)
 	if t.state == "groggy":
 		return injuryHit(t, dmg, kb) if a == P else false
 	if a is Ent and a == P and hotT > 0 and t != P:
@@ -1442,7 +1424,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		# "I played the ball!": he runs in, floors the player and pleads with the referee, who often lets it go
 		if a.state == "slide" and si == 1 and randf() < .3: quip(a, ["5.3"], [PLAYED_BALL], 60, 2)
 		elif a.state in RUN_FOULS or (a.state == "smash" and randf() < .5): played_ball(a)
-		elif randf() < .25 and a.state != "stats": quip(a, VO_HIT)
+		elif randf() < .25 and a.ucd <= 0: quip(a, VO_HIT)
 	grunt_hit(t, kd, kb)
 	if t == P and (kd or t.hp <= 0):
 		P.hb = null
@@ -1603,14 +1585,31 @@ func played_ball(e: Ent) -> void:
 		fx.append({k = "txt", s = pick(["ไม่ฟาวล์! เล่นต่อ!", "โดนบอลก่อน! เล่นต่อ!", "กรรมการมองไม่เห็น!"]), x = P.x, y = P.y, z = 205.0, t = 0})
 	if autotest: move_count["played_ball"] = int(move_count.get("played_ball", 0)) + 1
 
-# ---- the statistics guru's spirit
-func stand_x(e: Ent) -> float:
-	return e.x + e.face * (66 + (26.0 * sin((34 - e.chain) / 34.0 * PI) if e.chain > 0 else 0.0))
+# ---- the statistics guru's spirit: floats over his shoulder and argues. It hurts nobody and nothing touches it;
+# e.ucd is how long it stays, e.uy its eased distance from him.
+func stand_on(e: Ent) -> bool:
+	return e.k == "t" and e.ucd > 0
 
-func stand_gone(e: Ent) -> void:
-	fx.append({k = "stand", x = stand_x(e), y = e.y, z = 26.0, t = 0, n = 44, f = e.face})
-	snd(420, .3, "sawtooth", .04)
-	if autotest: move_count["stand_beaten"] = int(move_count.get("stand_beaten", 0)) + 1
+func upStand(e: Ent) -> void:
+	e.uy = lerpf(e.uy, -e.face * 50.0, .1)
+	if e.hp <= 0 or e.state == "down":
+		stand_gone(e)
+		return
+	var beat := (STAND_BEAT * STAND_N - e.ucd) % STAND_BEAT
+	if beat == 8:
+		var st := stat_line()
+		talk(e, st[0], STAND_BEAT - 14)
+		e.ty = st[1]
+	elif beat == 34:
+		fx.append({k = "txt", s = e.ty, x = e.x + e.uy, y = e.y, z = 225.0, t = 0})
+		snd(880, .08, "square", .025)
+	if e.ucd == 1: stand_gone(e, false)
+
+func stand_gone(e: Ent, startled := true) -> void:
+	fx.append({k = "stand", x = e.x + e.uy, y = e.y, z = 64.0, t = 0 if startled else 12, n = 44, f = e.face})
+	e.ucd = 0
+	if startled: snd(420, .3, "sawtooth", .04)
+	if autotest: move_count["stand_gone"] = int(move_count.get("stand_gone", 0)) + 1
 
 # a claim and its figure; about half of them are about how the player is really doing
 func stat_line() -> Array:
@@ -2553,6 +2552,7 @@ func upFoe(e: Ent) -> void:
 			for o in foes:  # and it jumps to whoever stands too close
 				if o != e and o.burn <= 0 and e.burn > 60 and absf(o.x - e.x) < 44 and absf(o.y - e.y) < 18:
 					setBurn(o, e.burn - 40)
+	if stand_on(e): upStand(e)
 	if e.sayT > 0:
 		e.sayT -= 1
 		if e.sayT == 0: e.say = ""
@@ -2817,34 +2817,17 @@ func upFoe(e: Ent) -> void:
 			if e.t >= 56:
 				setst(e, "idle")
 				e.cd = rnd(240, 360)
-		"stats":  # the statistics guru calls his spirit: it blocks the front, argues, and throws figures
-			var beat := (e.t - STAND_OUT) % STAND_BEAT
+		"stats":  # the statistics guru calls his spirit, then goes on fighting with it at his shoulder
 			if e.t == 26:
 				snd(180, .5, "sawtooth", .06)
 				shake = maxf(shake, 5)
-			if e.t == STAND_OUT: fx.append({k = "ring", x = stand_x(e), y = e.y, t = 0, s = .7, col = "#7fe8d8"})
 			if e.t >= STAND_OUT:
-				if beat == 0 and e.chain <= 0:  # only now does he turn: in between, his back is open
-					e.face = 1 if pdx > 0 else -1
-				if beat == 6:
-					var st := stat_line()
-					talk(e, st[0], STAND_BEAT - 8)
-					e.ty = st[1]
-				if beat == 34 and P.hp > 0:
-					var b := mkball(e, stand_x(e) + e.face * 40, e.y, 46, e.face * 5.0, e.dmg, false, false)
-					b.stat = e.ty
-					balls.append(b)
-					whoosh(1.2)
-					snd(880, .1, "square", .04)
-				if e.chain > 0:  # punched it too often: it punches back
-					e.chain -= 1
-					if e.chain == 20: whoosh(1.4)
-					if e.chain <= 18 and e.chain >= 14: strike(e, [P], 150, e.dmg * 1.4, true, 24.0)
-			if e.t >= STAND_OUT + STAND_BEAT * STAND_N or pdown:
-				e.chain = 0
-				if e.t >= STAND_OUT: fx.append({k = "stand", x = stand_x(e), y = e.y, z = 26.0, t = 20, n = 44, f = e.face})
+				e.uy = -e.face * 50.0
+				fx.append({k = "ring", x = e.x + e.uy, y = e.y, t = 0, s = .5, col = "#7fe8d8"})
+				e.ucd = STAND_BEAT * STAND_N
 				setst(e, "idle")
-				e.cd = rnd(200, 290)
+				e.gcd = e.ucd + 260
+				e.cd = 30
 		"trio":  # the three Chelsea fans: surround the player, warn, then all punch at once
 			var tg := trioTarget(e)
 			if e.t >= 49 and not trio_ready:
@@ -3915,7 +3898,7 @@ func _process(delta: float) -> void:
 			elif mode in ["clear", "chapter"] and mt >= 115: tag = mode
 			if tag == "" and mode == "play" and si == 3 and foes.any(func(o): return o.k == "B" and o.hp > 0) and foes.any(func(o): return o.look in ["g4b", "g4c", "g4d"] and o.hp > 0 and o.x > cam and o.x < cam + W): tag = "bossmix"
 			if mode == "play" and P.state == "sp" and P.t >= 20 + SP_LEAD and P.t < 40 + SP_LEAD and not shot_tags.has("spfx" + str(si)): tag = "spfx"
-			for q in [["smash", 14, 27], ["smash", 31, 44], ["toss", 14, 26], ["toss", 34, 42], ["quake", 12, 26], ["quake", 32, 44], ["leap", 24, 40], ["fling", 10, 22], ["fling", 34, 44], ["swing", 23, 40], ["stats", 28, 38], ["stats", 52, 66], ["stats", 80, 92], ["stats", 150, 164]]:
+			for q in [["smash", 14, 27], ["smash", 31, 44], ["toss", 14, 26], ["toss", 34, 42], ["quake", 12, 26], ["quake", 32, 44], ["leap", 24, 40], ["fling", 10, 22], ["fling", 34, 44], ["swing", 23, 40], ["stats", 28, 38]]:
 				if tag == "" and mode == "play" and not shot_tags.has(q[0] + str(q[1]) + str(si)) and foes.any(func(o): return o.state == q[0] and o.t >= q[1] and o.t < q[2] and o.x > cam + 60 and o.x < cam + W - 60): tag = q[0] + str(q[1])
 			if tag == "" and mode == "play" and haz.any(func(h): return h.get("kind", "") == "goo" and h.t > 50): tag = "goo"
 			if tag == "" and mode == "play" and foes.any(func(o): return o.state == "hug" and o.t >= 20 and o.t < 40): tag = "hug"
@@ -4847,11 +4830,9 @@ func _fan_special(e: Ent, adx: float, ady: float) -> bool:
 		return false
 	match e.look:
 		"gst":
-			if adx > 100 and adx < 430 and ady < 60 and randf() < .12 and not foes.any(func(o): return o.state == "stats"):
+			if e.ucd <= 0 and e.gcd <= 0 and adx > 90 and adx < 430 and e.x > cam + 80 and e.x < cam + W - 80 and randf() < .12:
 				setst(e, "stats")
-				e.ns = 0
-				e.chain = 0
-				talk(e, "จงออกมา! สแตท แพลตตินั่ม!!", 40)
+				talk(e, "จงออกมา! สแตท แพลตตินั่ม!!", 44)
 				return true
 		"g4b":
 			if adx > 70 and adx < 230 and ady < 14 and P.hb == null and randf() < .025:
@@ -4996,7 +4977,7 @@ func foeFrame(e: Ent, key: String) -> String:
 				return "side" if t < 8 else "run"
 			return ("wind" if FS[key].has("wind") else "stance") if t < 8 else ("leap" if key == "b5" else "atk")
 		"smash": return "prep" if t < 29 else ("smash" if t < 48 else "stance")
-		"stats": return "call" if t < STAND_OUT else ("proof" if (t - STAND_OUT) % STAND_BEAT < 44 else "stance")
+		"stats": return "call"
 		"toss": return "prep" if t < 27 else ("atk" if t < 42 else "stance")
 		"quake": return "stance" if t < 6 else ("lift" if t < 27 else ("stomp" if t < 56 else "stance"))
 		"leap": return "stomp" if t < 18 else ("leap" if e.z > 0 else ("stomp" if t < 66 else "stance"))
@@ -5052,18 +5033,19 @@ func standPose(k: String, x: float, y: float, face: int, s: float, alpha: float)
 	xr()
 
 func drawStand(e: Ent) -> void:
-	var up := clampf((e.t - 22) / float(STAND_OUT - 22), 0, 1)
-	var beat := (e.t - STAND_OUT) % STAND_BEAT
+	var up := 1.0
+	if e.state == "stats": up = clampf((e.t - 22) / float(STAND_OUT - 22), 0, 1)
+	elif not stand_on(e): return
+	var n := STAND_BEAT * STAND_N - e.ucd
+	var beat := n % STAND_BEAT
 	var k := "cross"
-	if e.chain > 0: k = "shout" if e.chain > 20 else "punch"
-	elif e.t >= STAND_OUT:
-		if beat >= 6 and beat < 28: k = "board" if fl((e.t - STAND_OUT) / float(STAND_BEAT)) % 2 == 0 else "smug"
-		elif beat >= 28 and beat < 52: k = "point"
-		elif beat >= 52: k = "laugh"
-	var x := lerpf(e.x, stand_x(e), up)
-	ell(x, e.y, 26 * up, 7, Color(.1, .6, .55, .35))
-	standPose(k, x, e.y - 24 - sin(G * .09) * 5, e.face, (.35 + .75 * up), .9 * up)
-	if e.chain > 20: stext("!", x, e.y - 200, 30, "#ff4a3a")
+	if e.state == "hurt": k = "facepalm"
+	elif stand_on(e):
+		if beat >= 8 and beat < 34: k = "board" if fl(n / float(STAND_BEAT)) % 2 == 0 else "smug"
+		elif beat >= 34 and beat < 70: k = "point"
+		elif beat >= 70 and beat < 100: k = "laugh"
+	var off := e.uy if stand_on(e) else -e.face * 50.0
+	standPose(k, e.x + off * up, e.y - e.z - 30 - 34 * up - sin(G * .09) * 5, e.face, STAND_S * (.35 + .65 * up), .88 * up)
 
 func drawFS(e: Ent, key: String) -> void:
 	var M: Dictionary = META.foes[key]
@@ -5073,6 +5055,7 @@ func drawFS(e: Ent, key: String) -> void:
 	s *= float(KEY_DRAW.get(key, 1.0))
 	ell(e.x, e.y, (24.0 if key[0] == "g" else 28.0) * s * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	drawAura(e)
+	if key == "gst": drawStand(e)
 	if FS[key].has(k):
 		var lean := 0.0
 		if e.state == "atk" and key[0] == "g":  # rocks back before the punch, then into it
@@ -5083,7 +5066,6 @@ func drawFS(e: Ent, key: String) -> void:
 		xf(Transform2D(lean * e.face, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z + low))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(foeTint(e)))
 		xr()
-	if e.state == "stats" and e.t >= 22: drawStand(e)
 	if e.state == "shield" and not FS[key].has("shield"):
 		if key == "g3c": drawBoard(e)
 		else: drawShield(e)
@@ -5189,10 +5171,6 @@ func drawBall(b: Dictionary) -> void:
 	var s: float = b.get("fire", 1.0)
 	ell(b.x, b.y, 9 * s, 3 * s, Color(0, 0, 0, .3))
 	var c := Vector2(b.x, b.y - b.z - 8)
-	if b.has("stat"):  # a figure from the statistics guru
-		for i in 3: line(c.x - signf(b.vx) * (44 + i * 6), c.y - 9 + i * 9, c.x - signf(b.vx) * (70 + i * 8), c.y - 9 + i * 9, 2, Color(.5, .95, .88, .7))
-		stext(b.stat, c.x, c.y + 8, 30, "#7fe8d8")
-		return
 	if b.has("candy"):  # a wrapped sweet, spinning
 		xf(Transform2D(b.r * 1.6, c))
 		for o in [2.5, 0.0]:
@@ -5249,7 +5227,7 @@ func drawFx(f: Dictionary) -> void:
 				var a: float = i * .785 + f.x
 				line(f.x + cos(a) * r * .4, f.y - f.z + sin(a) * r * .4, f.x + cos(a) * r, f.y - f.z + sin(a) * r, lw, col)
 		"stand":  # the spirit fades away, startled
-			standPose("gone" if f.t > 12 else "shock", f.x, f.y - f.z - f.t, f.f, 1.1, .9 * (1 - f.t / float(f.n)))
+			standPose("gone" if f.t > 12 else "shock", f.x, f.y - f.z - f.t, f.f, STAND_S, .9 * (1 - f.t / float(f.n)))
 		"ring":
 			ga = 1 - f.t / 26.0
 			ells(f.x, f.y, f.t * 9 * f.s, f.t * 3 * f.s, f.col, 6)
@@ -5680,9 +5658,9 @@ func ventFoe() -> String:
 func drawBubble(e: Ent) -> void:
 	if e.say == "" or e.sayT <= 0: return
 	var w := FB.get_string_size(e.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 24
-	var bx := stand_x(e) if e.state == "stats" and e.t >= STAND_OUT else e.x  # the spirit does the talking
+	var bx := e.x + e.uy if stand_on(e) else e.x  # the spirit does the talking
 	var x := clampf(bx, cam + w / 2 + 8, cam + W - w / 2 - 8)
-	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] else (204.0 if e.k == "h" or e.state == "stats" else 172.0)))
+	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] else (204.0 if e.k == "h" else (198.0 if stand_on(e) else 172.0))))
 	var bg := Color(1, 1, 1, .95)
 	rr(x - w / 2, y - 17, w, 34, 12, bg)
 	draw_colored_polygon(PackedVector2Array([Vector2(bx - 7, y + 16), Vector2(bx + 7, y + 16), Vector2(bx, y + 28)]), cc(bg))
