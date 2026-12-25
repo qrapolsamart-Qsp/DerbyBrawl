@@ -242,6 +242,8 @@ const STAND_OUT := 40  # frames he spends calling the spirit
 const STAND_BEAT := 110  # frames from one claim to the next
 const STAND_N := 4  # claims per visit
 const STAND_S := .72  # drawn size: smaller than its owner
+# how he looks: "aura" floats in a golden glow, "holo" is projected from the floor, "tv" sits in a floating set, "pal" simply stands there
+var stand_look := "aura"
 
 const INJ_T := 300  # injury time: five seconds of free hits on the beaten boss
 var vent := false
@@ -5025,14 +5027,56 @@ func foeFrame(e: Ent, key: String) -> String:
 		"dead": return "lie"
 	return "back" if (key == "b2" and fl((G + e.x) / 90.0) % 5 == 4) else "stance"
 
-# the spirit: see-through, bobbing between its owner and the player
-func standPose(k: String, x: float, y: float, face: int, s: float, alpha: float) -> void:
+# the friend who does the arguing; (x, y) is the ground under him, up = how far he has come out (0..1)
+func standPose(k: String, x: float, y: float, face: int, up: float, alpha: float) -> void:
 	var M: Dictionary = META.foes.std
-	xf(Transform2D(0, Vector2(-face * s, s), 0, Vector2(roundf(x), roundf(y))))
-	for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
-		draw_texture(FS.std[k], Vector2(-M.anchor[k], -M.base[k]) + o, cc(Color(.3, 2.2, 1.9, alpha * .22)))
-	draw_texture(FS.std[k], Vector2(-M.anchor[k], -M.base[k]), cc(Color(1.02, 1.06, 1.06, alpha)))
+	var s := STAND_S * (.35 + .65 * up)
+	var bob := sin(G * .09)
+	k += "_leg" if stand_look in ["aura", "pal"] else "_cut"
+	var tint := Color(1, 1, 1, alpha)
+	x = roundf(x)
+	match stand_look:
+		"pal":
+			s *= 1.12
+			ell(x, y, 22, 7, Color(0, 0, 0, .45 * alpha))
+		"aura":
+			y -= 34 * up + bob * 4
+			for i in 5: ell(x, y - 48 * up, (52 - i * 7) * up, (66 - i * 9) * up, Color(1, .74, .18, .1 * alpha))
+			for i in 18:  # flames of light rising round him
+				var q := fmod(G * .022 + i * .371, 1.0)
+				var ax := x + sin(i * 2.4) * (46 - 16 * q) * s / .72
+				var ah := (44 + 20 * sin(i * 1.7)) * (1 - q * .7)
+				draw_colored_polygon(PackedVector2Array([Vector2(ax - 10 * (1 - q), y - 100 * q), Vector2(ax + 10 * (1 - q), y - 100 * q), Vector2(ax, y - 100 * q - ah - 6)]), cc(Color(1, .78, .2, .75 * alpha * (1 - q))))
+			for i in 3:  # the rumble that always comes with such an entrance
+				var q := fmod(G * .008 + i / 3.0, 1.0)
+				stext("ดึ๋ง", x - face * (30 + i * 13), y - 50 - 75 * q, 15 + 3 * i, Color(1, .82, .25, alpha * sin(q * PI)))
+		"holo":
+			ell(x, y, 26, 8, Color(.05, .1, .14, .9 * alpha))
+			ell(x, y - 2, 20, 6, Color(.3, .95, 1, .8 * alpha))
+			y -= 14 * up
+			draw_colored_polygon(PackedVector2Array([Vector2(x - 14, y + 12), Vector2(x + 14, y + 12), Vector2(x + 50, y - 96 * up), Vector2(x - 50, y - 96 * up)]), cc(Color(.3, .9, 1, .16 * alpha)))
+			if G % 97 < 5: x += 5
+			tint = Color(.55, 1.25, 1.5, .86 * alpha)
+		"tv":
+			y -= 34 * up + bob * 4
+			var z := s / .72
+			for a in [-1, 1]: draw_line(Vector2(x, y - 98 * z), Vector2(x + a * 20 * z, y - 120 * z), cc(Color(.75, .78, .82, alpha)), 2.5)
+			rr(x - 56 * z, y - 100 * z, 112 * z, 104 * z, 9, Color(.13, .14, .17, alpha))
+			rr(x - 49 * z, y - 93 * z, 98 * z, 88 * z, 5, Color(.1, .3, .62, alpha))
+			for i in 5: rect(x + (-42 + i * 18) * z, y - (20 + 9 * i) * z, 11 * z, (12 + 9 * i) * z, Color(.35, .65, 1, .4 * alpha))
+	xf(Transform2D(0, Vector2(-face * s, s), 0, Vector2(x, roundf(y))))
+	var at := Vector2(-M.anchor[k], -M.base[k])
+	if stand_look == "aura":
+		for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]: draw_texture(FS.std[k], at + o, cc(Color(3, 2, .4, alpha * .5)))
+	draw_texture(FS.std[k], at, cc(tint))
 	xr()
+	if stand_look == "holo":
+		for i in 16: rect(x - 44, y - 96 * up + fmod(i * 6 + G * .25, 96 * up), 88, 1.5, Color(.02, .12, .2, .3 * alpha))
+	elif stand_look == "tv":
+		var z := s / .72
+		rect(x - 49 * z, y - 21 * z, 98 * z, 16 * z, Color(.8, .1, .14, alpha))
+		text("สถิติสด", x, y - 13 * z, roundf(11 * z), Color(1, 1, 1, alpha))
+		rr(x - 56 * z, y - 5 * z, 112 * z, 9 * z, 4, Color(.13, .14, .17, alpha))
 
 func drawStand(e: Ent) -> void:
 	var up := 1.0
@@ -5047,7 +5091,7 @@ func drawStand(e: Ent) -> void:
 		elif beat >= 34 and beat < 70: k = "point"
 		elif beat >= 70 and beat < 100: k = "laugh"
 	var off := e.uy if stand_on(e) else -e.face * 50.0
-	standPose(k, e.x + off * up, e.y - e.z - 30 - 34 * up - sin(G * .09) * 5, e.face, STAND_S * (.35 + .65 * up), .88 * up)
+	standPose(k, e.x + off * up * (1.6 if stand_look == "tv" else 1.4), e.y - 4, e.face, up, up)
 
 func drawFS(e: Ent, key: String) -> void:
 	var M: Dictionary = META.foes[key]
@@ -5229,7 +5273,7 @@ func drawFx(f: Dictionary) -> void:
 				var a: float = i * .785 + f.x
 				line(f.x + cos(a) * r * .4, f.y - f.z + sin(a) * r * .4, f.x + cos(a) * r, f.y - f.z + sin(a) * r, lw, col)
 		"stand":  # the spirit fades away, startled
-			standPose("gone" if f.t > 12 else "shock", f.x, f.y - f.z - f.t, f.f, STAND_S, .9 * (1 - f.t / float(f.n)))
+			standPose("gone" if f.t > 12 else "shock", f.x, f.y - 4 - f.t, f.f, 1.0, 1 - f.t / float(f.n))
 		"ring":
 			ga = 1 - f.t / 26.0
 			ells(f.x, f.y, f.t * 9 * f.s, f.t * 3 * f.s, f.col, 6)
