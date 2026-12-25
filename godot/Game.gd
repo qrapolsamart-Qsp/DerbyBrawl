@@ -65,6 +65,7 @@ class Ent:
 	var ns := 0  # stomps taken in this knockdown
 	var ph := 1  # boss phase; 2 once it has powered up at half health
 	var ucd := 0  # boss phase 2: frames until the next big move
+	var mv := ""  # player: which kick this is ("" plain, "knee", "send", "volley")
 	var mood := 0  # the guru's hologram: frames left of cheering (>0) or of fright (<0)
 	var burn := 0  # frames left on fire (red super)
 	var daze := 0  # gold super: frames of dizziness waiting for him when he gets up
@@ -1340,7 +1341,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 			snd(620, .18, "triangle", .05)
 			if a is Ent and a != P and a.f.size() > 0 and absf(a.x - P.x) < 160 and a.state != "down":
 				setst(a, "hurt")
-				a.t = -24 if is_boss(a) else -40
+				a.t = -30 if is_boss(a) else -46
 				a.vx = -sign(kb) * 4
 				a.hf = 8
 				fx.append({k = "txt", s = "เสียหลัก!", x = a.x, y = a.y, z = 140.0, t = 0})
@@ -1474,7 +1475,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		setst(t, "hurt")
 		t.vx = kb
 		shake = maxf(shake, 3)
-		hitstop = 4 if a == P else 3
+		hitstop = 4 + mini(3, comboN / 6) if a == P else 3  # the longer the combo, the heavier each blow
 		thud(.95 if dmg >= 13 else .75)
 		if t == P: rumble(.5, .18)
 		elif a == P and dmg >= 13: rumble(.3, .1)
@@ -1789,12 +1790,102 @@ func busy() -> int:
 	return n
 
 # ---------------------------------------------------------------- player
+const CHAIN_T := 36  # frames after a blow in which the next one still belongs to the same combo
+const LAUNCH_VZ := 9.5  # how hard the uppercut lifts a foe (the volley meets him near the top)
+var chainHit := false  # the last blow of the combo landed
 const BUF_T := 12  # frames an early press is remembered
 var buf := ""
 var bufT := 0
 var jump_hit := false  # true while a jump kick is landing
 
 # ---- teaching: one move at a time, each until it has been done a few times
+# ---- the kicks that belong to a combo: J K = knee in the stomach, J J K (or J K K) = sent flying into the others,
+# J J J K = the uppercut's victim is volleyed out of the air
+func chainKick(p: Ent) -> String:
+	if p.la >= CHAIN_T or not chainHit or p.wpn != null or p.carry != null: return ""
+	match p.combo:
+		0: return "knee"
+		1: return "send"
+		2: return "volley" if airTgt(p) != null else ""
+	return ""
+
+func startChainKick(p: Ent) -> void:
+	p.mv = chainKick(p)
+	p.combo = 1  # after the knee both the uppercut and the long kick are open
+	p.la = 0 if p.mv == "knee" else CHAIN_T
+	chainHit = false
+	p.cd = 12
+	bufT = 0
+	setst(p, "kick")
+	if autotest: move_count["c_" + p.mv] = int(move_count.get("c_" + p.mv, 0)) + 1
+
+func airTgt(p: Ent):
+	for e in foes:
+		if e.state == "down" and e.z > 8 and (e.x - p.x) * p.face > -24 and (e.x - p.x) * p.face < p.h.reach + 74 and absf(e.y - p.y) < 30:
+			return e
+	return null
+
+# every blow of a combo takes a step after the foe the last one pushed back, or the second punch would miss
+func stepIn(p: Ent) -> void:
+	if p.combo == 0 and p.state == "atk": return
+	var near := 999.0
+	for e in foes:
+		var dx: float = (e.x - p.x) * p.face
+		if e.hp > 0 and not e.state in ["down", "dead"] and absf(e.y - p.y) < 26 and dx > 0: near = minf(near, dx)
+	if near > 42 and near < p.h.reach + 46: p.x += p.face * minf(5.0, near - 42)
+
+func launch(p: Ent) -> void:
+	for e in p.hs:
+		if e in foes and e.state == "down" and not is_boss(e) and not e.thrown and e.t <= 1:
+			e.vz = LAUNCH_VZ
+			e.vx = p.face * 1.6
+
+func chainStrike(p: Ent) -> void:
+	var before: Array = p.hs.keys()
+	var d: float = p.h.dmg
+	match p.mv:
+		"knee": strikeP(p, p.h.reach + 6, d * 1.2, false)
+		"send": strikeP(p, p.h.reach + 26, d * 1.9, true)
+		"volley":
+			var e = airTgt(p)
+			if e != null and not p.hs.has(e):
+				if hit(p, e, d * 2.4, true, p.face * 6): p.hs[e] = true
+			elif p.hs.is_empty(): strikeP(p, p.h.reach + 20, d * 1.5, true)
+	var got := p.hs.keys().filter(func(o): return not before.has(o) and o in foes)
+	if got.is_empty(): return
+	var c: Ent = got[0]
+	match p.mv:
+		"knee":  # doubled up and seeing stars: time for the rest of the combo
+			for e in got:
+				if e.state == "hurt" and not is_boss(e):
+					e.t = -34
+					e.vx = 0
+			fx.append({k = "txt", s = "จุก!!", x = c.x, y = c.y, z = 150.0, t = 0})
+		"send", "volley":
+			var vol := p.mv == "volley"
+			for e in got:
+				if e.state == "down" and not is_boss(e):
+					e.thrown = true
+					e.vx = p.face * (13.0 if vol else 11.0)
+					e.vz = 5.0 if vol else 6.0
+			fx.append({k = "txt", s = "วอลเลย์!!!" if vol else "เตะส่งกลับบ้าน!!", x = c.x, y = c.y, z = 170.0, t = 0})
+			fx.append({k = "ring", x = c.x, y = c.y, t = 0, s = .8 if vol else .5, col = "#ffd23f"})
+			burst(c.x, c.y, c.z + 60, 14 if vol else 8, ["#ffd23f", "#ffffff", "#ff8a3a"], 7.0)
+			hitstop = maxi(hitstop, 13 if vol else 8)
+			shake = maxf(shake, 13 if vol else 9)
+			thud(1.4 if vol else 1.25)
+			roar(.9 if vol else .6)
+			rumble(.7, .22)
+			meter = minf(100, meter + (10 if vol else 5))
+			score += 300 if vol else 120
+
+# seeing stars: missed his own trick, was parried, took the knee, or is the beaten boss
+func dazed(e: Ent) -> bool:
+	return e.hp > 0 and e.z <= 0 and (e.state in ["dizzy", "groggy"] or (e.state == "hurt" and e.t < 0)) or e.state == "groggy" or (e == P and P.stun > 0)
+
+func dazeLean(e: Ent) -> float:
+	return (sin(G * .1 + e.y) * .22 + sin(G * .23) * .06) if dazed(e) else 0.0
+
 const TIPS := {a = 4, g = 2, grab = 1, jump = 1, dash = 1, k = 1}  # how often before a tip goes away for good
 const TIP_MAX := 1500  # a tip nobody follows goes away after this many frames
 var tipK := ""  # tip on screen now
@@ -1996,11 +2087,15 @@ func upPlayer() -> void:
 			elif pr.call("a") and tryPick(p):
 				bufT = 0
 			elif pr.call("a"):
-				p.combo = (p.combo + 1) % 3 if p.la < 36 else 0
+				p.combo = (p.combo + 1) % 3 if p.la < CHAIN_T else 0
 				p.la = 0
 				setst(p, "atk")
 				whoosh(.8)
+			elif pr.call("k") and chainKick(p) != "":
+				startChainKick(p)
 			elif pr.call("k") and p.cd <= 0:
+				p.mv = ""
+				chainHit = false
 				setst(p, "kick")
 				p.cd = 28
 			elif pr.call("j") and p.carry == null:
@@ -2039,16 +2134,21 @@ func upPlayer() -> void:
 				setst(p, "idle")
 		"atk":
 			var fin := p.combo == 2
+			if p.t < 7: stepIn(p)
 			if p.t >= 5 and p.t <= 9:
 				var had := p.hs.size()
 				strikeP(p, h.reach + (8 if fin else 0), h.dmg * (1.6 if fin else 1.0), fin)
 				if had == 0 and p.hs.size() > 0: tipDone("a")
+				if fin and had < p.hs.size(): launch(p)
 			if p.t == 9:
 				nSw += 1
-				if p.hs.size() > 0: nLand += 1
+				chainHit = p.hs.size() > 0
+				if chainHit: nLand += 1
 			if pr.call("g") and p.t >= 6 and p.pcd <= 0:
 				setst(p, "parry")
 				p.pcd = 26
+			elif p.t >= (13 if fin else 10) and bufT > 0 and buf == "k" and chainKick(p) != "":  # a landed punch flows straight into the kick
+				startChainKick(p)
 			elif p.t >= ((10 if injT > 0 else 20) if fin else (10 if injT > 0 else 14)):
 				if p.hs.is_empty() and sayCd <= 0 and randf() < .3: missed(p)
 				setst(p, "idle")
@@ -2133,13 +2233,20 @@ func upPlayer() -> void:
 		"kick":
 			if p.t == 5:
 				whoosh(1.1)
+			if p.t < 8 and p.mv in ["knee", "send"]: stepIn(p)
 			if p.t >= 7 and p.t <= 11:
 				if tipK == "k" and foes.any(func(o): return o.state == "shield" and absf(o.x - p.x) < 110): tipDone("k")
-				strikeP(p, h.reach + 26, h.dmg * 1.5, true)
+				if p.mv == "": strikeP(p, h.reach + 26, h.dmg * 1.5, true)
+				else: chainStrike(p)
 				if p.t == 11:
 					nSw += 1
+					chainHit = p.hs.size() > 0 and p.mv == "knee"
 					if p.hs.size() > 0: nLand += 1
-			if p.t >= 22:
+			if p.mv == "volley":  # hops up to meet him
+				p.z = 34 * sin(minf(p.t, 22) / 22.0 * PI)
+				if p.t < 8: p.x += p.face * 4.5
+			if p.t >= (16 if p.mv == "knee" else 22):
+				p.z = 0
 				setst(p, "idle")
 		"jump":
 			p.z += p.vz
@@ -2567,6 +2674,13 @@ func upFoe(e: Ent) -> void:
 		if e.z <= 0 and e.vz <= 0:
 			e.thrown = false
 		else:
+			if e.state == "down" and absf(e.vx) > 8 and ((e.x > cam + W - 26 and e.vx > 0) or (e.x < cam + 26 and e.vx < 0)):  # off the edge of the screen like off a wall
+				e.vx *= -.35
+				e.vz = maxf(e.vz, 4)
+				fx.append({k = "hit", x = e.x, y = e.y, z = e.z + 40, t = 0})
+				fx.append({k = "txt", s = "โครม!!", x = e.x + sg1(e.vx) * 50, y = e.y, z = 150.0, t = 0})
+				shake = maxf(shake, 10)
+				thud(1.25)
 			for o in foes:
 				if o != e and o.state != "down" and o.state != "dead" and o.state != "held" and absf(o.x - e.x) < 34 and absf(o.y - e.y) < 18 and not o.hs.has(e):
 					o.hs[e] = true
@@ -3066,7 +3180,7 @@ func upFoe(e: Ent) -> void:
 			e.vx *= .85
 			if e.z > 0 or e.vz > 0:
 				fall(e)
-			if e.t >= (10 if boss else 18) and e.z <= 0:
+			if e.t >= (10 if boss else 23) and e.z <= 0:
 				setst(e, "idle")
 		"down":
 			fall(e)
@@ -4247,6 +4361,7 @@ func _bot() -> void:
 	if absf(dx) < 80 and absf(dy) < 14:
 		if G % 7 == 0: pressed["a"] = true
 		if G % 61 == 0: pressed["k"] = true
+		if P.state in ["atk", "kick"] and P.t == 10 and randf() < .35: pressed["k"] = true
 		if G % 53 == 0: pressed["g"] = true
 	if G % 233 == 0: pressed["j"] = true
 	if G % 236 == 0: pressed["a"] = true
@@ -4430,7 +4545,11 @@ func tumFrame(e: Ent) -> String:
 		"atk":
 			if t < 4: return "c_guard"
 			return ["c_jab", "c_cross", "c_upper"][e.combo]
-		"kick": return "knee" if t < 8 else "kick_ext"
+		"kick":
+			match e.mv:
+				"knee": return "knee" if t < 5 else gfr("g_knee")
+				"volley": return "jump" if t < 6 else "jumpkick"
+			return "knee" if t < 7 else "kick_ext"
 		"jump": return "jumpkick" if e.jk else "jump"
 		"sp":
 			var kind: String = superOf().kind
@@ -4848,7 +4967,7 @@ func drawBoss1(e: Ent) -> void:
 	var k := boss1Frame(e)
 	ell(e.x, e.y, 30 * BOSS_DRAW * maxf(.5, 1 - e.z / 220), 9, Color(0, 0, 0, .5))
 	drawAura(e)
-	xf(Transform2D(0, Vector2(-e.face * BOSS_DRAW, BOSS_DRAW), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
+	xf(Transform2D(dazeLean(e), Vector2(-e.face * BOSS_DRAW, BOSS_DRAW), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
 	draw_texture(B1[k], Vector2(-META.boss1.anchor[k], -META.boss1.base[k]), cc(foeTint(e)))
 	xr()
 	if e.state == "flop":
@@ -5117,8 +5236,7 @@ func drawFS(e: Ent, key: String) -> void:
 	var M: Dictionary = META.foes[key]
 	var k := foeFrame(e, key)
 	# bosses are drawn bigger than everyone else so they read as bosses
-	var s := 1.15 if e.k == "b" else (1.32 if e.k == "M" and key[0] == "g" else (BOSS_DRAW if e.k == "B" else (MINI_DRAW if e.k == "M" else 1.0)))
-	s *= float(KEY_DRAW.get(key, 1.0))
+	var s := footScale(e, key)
 	ell(e.x, e.y, (24.0 if key[0] == "g" else 28.0) * s * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	drawAura(e)
 	if key == "gst": drawStand(e)
@@ -5128,6 +5246,7 @@ func drawFS(e: Ent, key: String) -> void:
 			lean = -.16 * minf(1, e.t / 8.0) if e.t < hitAt() - 2 else (.06 if e.t < hitAt() + 6 else 0.0)
 		elif e.state == "shoot" and e.t < 32:
 			lean = -.12 * minf(1, e.t / 10.0)
+		elif dazed(e): lean = dazeLean(e) * e.face
 		var low := 10.0 if k == "dive" and e.state == "slide" else 0.0
 		xf(Transform2D(lean * e.face, Vector2(-e.face * s, s), 0, Vector2(roundf(e.x), roundf(e.y - e.z + low))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(foeTint(e)))
@@ -5158,7 +5277,7 @@ func drawFS(e: Ent, key: String) -> void:
 			ell(P.x, P.y, 70, 20, Color(1, .15, .1, .22 + .1 * (e.t - 50) / 30.0))
 	if e.state == "order" and key == "g4d" and e.t < 22: stext("วิ้ง~", e.x, e.y - 150, 18, "#ffffff")
 	if e.state == "order" and e.t >= 22 and e.t < 56 and e.say == "": stext("ลุยมัน!!", e.x, e.y - 150, 22, "#ffd23f")
-	if e.state == "dizzy" and e.t < 46: stext("มึนนน~", e.x, e.y - 150, 20, "#ffffff")
+	if e.state == "dizzy" and e.t < 46: stext("มึนนน~", e.x, e.y - 178, 22, "#ffd23f")
 	if e.state == "call" and e.t < 50: stext("ยิงปืนใหญ่!!", e.x, e.y - 205, 22, "#ffd23f")
 	if e.state == "chill" and e.t < 56: stext("บรื๋ออ~ ใจเย็นๆ", e.x, e.y - 205, 22, "#bfe9ff")
 	if e.state == "slam" and e.t < 30: stext("ฮึบ!!", e.x, e.y - e.z - 205, 22, "#ffffff")
@@ -5418,6 +5537,56 @@ func drawMark(f: Dictionary) -> void:
 					if f.t < 26: line(at.x, at.y, to.x, to.y, 2, Color(1, .75, .3, 1 - f.t / 26.0))
 					at = to
 
+# where the crown of the head is in the hurt picture, from the feet (x: towards the back of a foe who faces left)
+var headAt := {}
+func headOf(e: Ent) -> Vector2:
+	var b1 := e.k == "B" and si == 0
+	var key := "boss1" if b1 else foeKey(e)
+	if key == "": return Vector2(0, -126)
+	if not headAt.has(key):
+		var M: Dictionary = META.boss1 if b1 else META.foes[key]
+		var im: Image = (B1.hurt if b1 else FS[key].hurt).get_image()
+		if im.is_compressed(): im.decompress()
+		var n := 0
+		var sx := 0.0
+		for y in im.get_height() / 8:
+			for x in im.get_width():
+				if im.get_pixel(x, y).a > .5:
+					n += 1
+					sx += x
+		headAt[key] = Vector2(sx / maxi(1, n) - M.anchor.hurt, -float(M.base.hurt))
+	return headAt[key] * footScale(e, key)
+
+func footScale(e: Ent, key: String) -> float:
+	if key == "boss1": return BOSS_DRAW
+	return (1.15 if e.k == "b" else (1.32 if e.k == "M" and key[0] == "g" else (BOSS_DRAW if e.k == "B" else (MINI_DRAW if e.k == "M" else 1.0)))) * float(KEY_DRAW.get(key, 1.0))
+
+# stars circling a dazed head, small and dark behind it, big and bright in front
+func drawStars(e: Ent) -> void:
+	var big := is_boss(e)
+	var c := Vector2(0, -126.0) if e == P else headOf(e)
+	c = Vector2(e.x, e.y - e.z) + Vector2(c.x * -e.face, c.y).rotated(dazeLean(e)) + Vector2(0, -2)
+	var rx := 40.0 if big else 31.0
+	var n := 5
+	ells(c.x, c.y, rx, rx * .3, Color(1, .92, .5, .35), 1.5)
+	for i in n:
+		var a := G * .11 + i * TAU / n
+		var q := .5 + .5 * sin(a)  # 1 = in front
+		var at := c + Vector2(cos(a) * rx, sin(a) * rx * .3)
+		var z := (6.0 + 5.0 * q) * (1.25 if big else 1.0) * (1 + .18 * sin(G * .4 + i * 2))
+		for lay in [[z + 2.6, Color(.12, .08, .02, .85)], [z, Color(1, .72 + .2 * q, .18 + .25 * q)]]:
+			var pts := PackedVector2Array()
+			for j in 10:
+				var w: float = lay[0] * (1.0 if j % 2 == 0 else .46)
+				pts.append(at + Vector2(sin(j * PI / 5 + G * .05), -cos(j * PI / 5 + G * .05)) * w)
+			draw_colored_polygon(pts, cc(lay[1]))
+	for i in 3:  # a glint now and then
+		var q := fmod(G * .03 + i * .33, 1.0)
+		var at := c + Vector2(cos(i * 2.3 + fl(G * .03 + i * .33)) * rx * 1.2, -12 - 14 * sin(i * 1.9 + fl(G * .03 + i * .33)))
+		var z := 8 * sin(q * PI)
+		line(at.x - z, at.y, at.x + z, at.y, 2, Color(1, 1, 1, .9))
+		line(at.x, at.y - z, at.x, at.y + z, 2, Color(1, 1, 1, .9))
+
 # what a super leaves on a foe: a block of ice, or flames
 func drawStatus(e: Ent) -> void:
 	if e.state == "frozen":
@@ -5661,7 +5830,8 @@ func helpRows() -> Array:
 	var k := kb_name("k")
 	var j := kb_name("j")
 	return [["ก้านซ้ายหรือปุ่มทิศ" if pad else "ลูกศร หรือ WASD", "เดิน (เดินเฉียงได้)"],
-		[n.call("a"), "ต่อยคอมโบ 3 จังหวะ / หยิบของ / ขว้างของ"],
+		[n.call("a"), "ต่อยคอมโบ 3 จังหวะ หมัดสุดท้ายงัดลอย / หยิบของ / ขว้างของ"],
+		["คอมโบเตะ", "%s %s เข่าจุก · %s %s %s เตะส่งใส่พวกมัน · %s %s %s แล้ว %s วอลเลย์กลางอากาศ!" % [a, k, a, a, k, a, a, a, k]],
 		[n.call("k"), "เตะแรงล้มศัตรู เตะโล่และกระดานให้แตก / ขว้างของ"],
 		[n.call("j"), "กระโดด (กด %s หรือ %s กลางอากาศ = เตะ · วิ่งก่อนกระโดด = เตะล้ม)" % [a, k]],
 		[n.call("g"), "ปัด กดตอนศัตรูจะโดนพอดี = ไม่เจ็บ ศัตรูเสียหลัก"],
@@ -5678,9 +5848,9 @@ func drawHelp() -> void:
 	stext("วิธีเล่น", 70, 54, 44, "#ffd23f", "left")
 	var L := helpRows()
 	for i in L.size():
-		rr(70, 88 + i * 32, 820, 29, 10, Color(0, 0, 0, .55))
-		text(L[i][0], 90, 103 + i * 32, 16, "#ffd23f", "left")
-		text(L[i][1], 280, 103 + i * 32, 15, "#ffffff", "left", 500)
+		rr(70, 84 + i * 30, 820, 27, 10, Color(0, 0, 0, .55))
+		text(L[i][0], 90, 98 + i * 30, 16, "#ffd23f", "left")
+		text(L[i][1], 280, 98 + i * 30, 15, "#ffffff", "left", 500)
 	text("กด %s หรือคลิกเพื่อกลับ" % backN(), W / 2.0, 522, 15, "#bcd6c8", "center", 500)
 
 func _vent_btn(i: int) -> Rect2:
@@ -5903,10 +6073,12 @@ func _draw() -> void:
 	for e in foes:
 		drawBubble(e)
 	if P != null: drawBubble(P)
-	if P.stun > 0:
-		for i in 3:
-			var a := G * .15 + i * 2.1
-			stext("★", P.x + cos(a) * 24, P.y - 134 + sin(a) * 6, 16, "#bfe9ff")
+	for e in foes:
+		if dazed(e): drawStars(e)
+	if P.stun > 0: drawStars(P)
+	if P.combo == 2 and P.la < CHAIN_T and chainHit and P.state in ["atk", "idle", "walk"]:
+		var up = airTgt(P)
+		if up != null: stext(kb_name("k") + " วอลเลย์!", up.x, up.y - up.z - 118, 22, "#ffd23f")
 	if P.carry == null and P.hp > 0 and (P.state == "idle" or P.state == "walk"):
 		var dn = stompTgt(P)
 		var o = pickTgt(P) if dn == null else null
@@ -5957,7 +6129,7 @@ func _draw() -> void:
 		var zz := 1 + maxf(0, 6 - (G - comboG)) * .05
 		stext("%d HIT!" % comboN, W - 130, 128, roundf((36 if comboN >= 10 else 30) * zz), "#ff5468" if comboN >= 10 else "#ffd23f")
 		if comboN >= 5:
-			text("ระเบิดอารมณ์!!" if comboN >= 10 else "สะใจ!", W - 130, 158, 16, "#ffffff", "center", 600)
+			text("ตำนานข้างสนาม!!!" if comboN >= 30 else ("คลั่งไปแล้ว!!" if comboN >= 20 else ("ระเบิดอารมณ์!!" if comboN >= 10 else "สะใจ!")), W - 130, 158, 16 + mini(6, comboN / 5), "#ffffff", "center", 600)
 		ga = 1
 	if chant > 0 and mode == "play" and (SAVE.calm or fl(chant / 10.0) % 2):
 		stext("♪ เพลงเชียร์ดังกระหึ่ม! ศัตรูฮึด! ♪", W / 2.0, 150, 26, "#ff5468")
