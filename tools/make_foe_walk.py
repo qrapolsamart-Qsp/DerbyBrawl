@@ -1,7 +1,8 @@
 """Build a real 6-step walk (walk6_0-5) for the foes whose sheet only had one stride and one sprint pose.
 
-usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg>[=<head extra>[=long]] ...
+usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg>[=<head extra>[=long|=RRGGBB]] ...
 <head extra>: stance height over that of a normal foe with the same body (1.1 for a very big head).
+RRGGBB: colour of the shorts, when something hangs over them and the sampled colour is wrong.
 long: he wears long trousers, so the thigh runs into a trouser knee instead of ending in a hem.
 Keeps the walk1 upper body and swings two jointed legs under it: the lower leg (knee, sock, shoe) is cut
 from the stance pose, the thigh is painted in the shorts' own colour. The far leg is a little darker.
@@ -84,7 +85,7 @@ def leg(lower, col, hip, th, sh, size, shade, long=False):
     return im
 
 
-def run(assets, key, sheet, extra=1.0, long=False):
+def run(assets, key, sheet, extra=1.0, long=False, dye=""):
     st, w1 = poses(sheet, extra)
     up = st.height - HT  # the part of a big head that sticks out above the normal height
     st = st.crop((foot_x(st) - 10, up, st.width, st.height))
@@ -100,6 +101,7 @@ def run(assets, key, sheet, extra=1.0, long=False):
     t = np.asarray(st)[292:318, 110:230]
     t = t[t[..., 3] > 0][:, :3]
     col = np.percentile(t, 60, axis=0).astype(int)
+    if dye: col = np.array([int(dye[i:i + 2], 16) for i in (0, 2, 4)])
     u = np.asarray(w1).copy()
     yy, xx = np.mgrid[:u.shape[0], :u.shape[1]]
     yy, xx = yy - up1, xx - dx
@@ -132,4 +134,4 @@ def run(assets, key, sheet, extra=1.0, long=False):
 
 for arg in sys.argv[2:]:
     k, p, *x = arg.split("=")
-    run(sys.argv[1], k, p, float(x[0]) if x else 1.0, "long" in x)
+    run(sys.argv[1], k, p, float(x[0]) if x else 1.0, "long" in x, next((c for c in x[1:] if len(c) == 6), ""))

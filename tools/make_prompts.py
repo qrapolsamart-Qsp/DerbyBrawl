@@ -264,6 +264,12 @@ FORM_POSES = {
           "thrust forward to the right as if firing an energy blast  3) blocking, both forearms crossed in front of the face\nRow 2: 4) jumping "
           "straight up, knees bent, both feet off the ground  5) flying kick in mid-air, leg fully extended to the right  6) hit in the body, "
           "bent backwards to the left, still on his feet"),
+    "d": ("transformation", "1) NOT transformed yet, in his normal clothes from picture 1: feet wide apart, one arm thrown up diagonally to "
+          "the right with a flat hand, the other fist at his belt, shouting  2) half transformed: the armour is just forming on his body, his "
+          "face still partly visible, both fists clenched  3) fully transformed, proud heroic landing pose, one arm stretched out to the right  "
+          "4) standing upright, one hand on his hip, beckoning with one finger, come here\nRow 2: 5) sprinting to the right, body leaning far "
+          "forward  6) low sliding tackle to the right, one leg stretched out along the ground  7) flying kick high in the air, leg fully "
+          "extended to the right  8) victory: standing upright, one finger pointing straight up at the sky"),
     "c": ("walk", "one complete walking cycle in 6 steps, fists up in a fighting guard, upper body almost still: 1) left foot far in front, heel "
           "touching  2) left foot flat, right leg passing  3) right knee swinging forward\nRow 2: 4) right foot far in front, heel touching  "
           "5) right foot flat, left leg passing  6) left knee swinging forward. Poses 1 and 4 must clearly have opposite legs in front")}
@@ -280,7 +286,7 @@ def form(look, keep, n):
             "lightning or aura (effects are added in the game).\n\n"
             "Transformed look: an ORIGINAL design. It must not copy or resemble any existing character, armour or costume from anime, manga, film, "
             f"television or games. {look}\n{keep}\n\n"
-            "Layout: 3 columns x 2 rows, 6 poses, full body, exactly the same size and scale in every cell, well separated with plenty of white "
+            f"Layout: {'4 columns x 2 rows, 8' if n == 'd' else '3 columns x 2 rows, 6'} poses, full body, exactly the same size and scale in every cell, well separated with plenty of white "
             f"space, nothing touching the neighbouring pose, character FACING RIGHT in all poses:\nRow 1: {poses}.")
 
 
@@ -309,16 +315,17 @@ FORMS = [
      "right across the face (NOT two round insect eyes, NO antennae), a short silver beak over the mouth and three white feathers swept back on top.",
      "Keep from the attached picture: the cream scarf, now longer, flying behind him, and his broad stocky body.")]
 PART = {"a": "แผ่น 1 ท่าต่อสู้ (ทำแผ่นนี้ก่อน)", "b": "แผ่น 2 ท่าพิเศษ แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 ที่ได้มา",
+        "d": "แผ่น 4 ท่าแปลงร่าง แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 ที่ได้มา",
         "c": "แผ่น 3 ท่าเดิน แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 ที่ได้มา"}
 team("form", "ร่างแปลงของพระเอก", "แปลงร่างด้วยปุ่ม Y ตามชุดที่ใส่", "#c98a00", [
-    (f"{key}-{n}", "ร่างแปลง", f"{th} {PART[n]}", ref, form(look, keep, n)) for key, th, ref, look, keep in FORMS for n in "abc"])
+    (f"{key}-{n}", "ร่างแปลง", f"{th} {PART[n]}", ref, form(look, keep, n)) for ns in ("abc", "d") for key, th, ref, look, keep in FORMS for n in ns])
 
 
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"manu", "liverpool", "everton", "newcastle"}
 KEEP = {"newcastle-1-quay"}
-DONE_IDS = {"extra-stats-guru", "extra-stats-stand",
+DONE_IDS = {"form-rider-a", "form-rider-b", "form-rider-c", "form-rider-d", "extra-tv-uncle", "extra-tv-stand", "extra-tv-set", "extra-stats-guru", "extra-stats-stand",
             "sunderland-1-alley", "sunderland-2-shrine", "sunderland-3-pitch", "villa-1-garden", "villa-2-hall", "villa-3-pitch",
             "spurs-1-farm", "spurs-2-coop", "spurs-3-ring", "city-1-harbour", "city-2-cabin", "city-3-deck"}  # finished one by one
 
@@ -344,7 +351,7 @@ def main(out):
         first = ["form", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
-            t["items"].sort(key=lambda i: "-tv-" not in i["id"])
+            t["items"].sort(key=lambda i: ["oni", "bio", "gold"].index(i["id"].split("-")[1]) if t["key"] == "form" else 0)
         json.dump(left, f, ensure_ascii=False, indent=1)
     print({t["key"]: len(t["items"]) for t in left})
 

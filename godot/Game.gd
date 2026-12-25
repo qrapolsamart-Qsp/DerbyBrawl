@@ -67,6 +67,9 @@ class Ent:
 	var ucd := 0  # boss phase 2: frames until the next big move
 	var cl := 0  # player: level of the charged punch
 	var mv := ""  # player: which kick this is ("" plain, "knee", "send", "volley")
+	var tvx := 0.0  # the uncle's television: where it stands, how high it is and how fast it falls
+	var tvz := 0.0
+	var tvv := 0.0
 	var mood := 0  # the guru's hologram: frames left of cheering (>0) or of fright (<0)
 	var burn := 0  # frames left on fire (red super)
 	var daze := 0  # gold super: frames of dizziness waiting for him when he gets up
@@ -156,7 +159,7 @@ const LOOK_NM := {g2b = "แบ็กสายสไลด์", g2c = "ต้น
 
 const STAGES := [
 	{name = "โรงละครแห่งฝันร้าย", hint = "สนามแมนยู", city = "แมนเชสเตอร์", boss = "บรูโน่ แฟนแน่นเดซ", ember = 1,
-		waves = [[0, 560, "gg"], [0, 1300, "gdg"], [0, 2050, "dg"], [0, 2800, "sjg"], [1, 560, "gsg"], [1, 1300, "hg"], [1, 2050, "sdg"], [1, 2800, "gjd"], [2, 560, "dhg"], [2, 1120, "Bg"]]},
+		waves = [[0, 560, "gg"], [0, 1300, "gdg"], [0, 2050, "dt"], [0, 2800, "sjg"], [1, 560, "gsg"], [1, 1300, "hg"], [1, 2050, "stg"], [1, 2800, "gjd"], [2, 560, "dhg"], [2, 1120, "Bg"]]},
 	{name = "ถิ่นเดอะค็อป", hint = "สนามลิเวอร์พูล", city = "ลิเวอร์พูล", boss = "เวอร์จิ้น แวนดิ้น", mini = "โม ซาลาด",
 		waves = [[0, 560, "gsg"], [0, 1300, "gg"], [0, 2050, "sgs"], [0, 2800, "ggb"], [1, 560, "gs"], [1, 1300, "Mg"], [1, 2050, "gsg"], [1, 2800, "ggs"], [2, 560, "gsg"], [2, 1120, "Bgs"]]},
 	{name = "ป้อมปืนใหญ่ลอนดอนเหนือ", hint = "สนามอาร์เซน่อล", city = "ลอนดอนเหนือ", boss = "มิเกล อาเต๊ะท่า", mini = "ดีแคลน ไรซ์เบอร์รี่",
@@ -257,6 +260,12 @@ const STAND_N := 4  # claims per visit
 const STAND_S := .72  # drawn size: smaller than its owner
 const STAND_CHEER := ["เฮ!! สะใจ!!", "เฮ!! ตรงตามโมเดล!", "เฮ!! เห็นมั้ย สถิติไม่โกหก!", "เฮ!! โดนเต็ม xG!"]
 const STAND_PANIC := ["เฮ้ย!! นอกโมเดล!", "เฮ้ย!! ไม่มีในข้อมูล!", "เฮ้ย!! ค่าผิดปกติ!", "เฮ้ย!! กราฟตก!"]
+const TV_NM := "ลุงรีโมต"
+const TV_LINES := [["ปีนี้แชมป์แน่นอนครับพี่น้อง!!", "แชมป์ 100%"], ["แพ้ห้านัดเอง ยังลุ้นแชมป์ได้สบาย!", "ยังทัน!"], ["ที่แปดของตาราง คือการพักเหนื่อยครับ!", "ที่ 8"],
+	["นัดนี้เราแพ้... แต่ชนะใจกรรมการ!", "ใจล้วนๆ"], ["ฤดูกาลหน้าของเราชัวร์! พูดมาสิบปีแล้ว!", "ปีหน้า!"], ["ครองบอลแดนตัวเอง 80% ใครจะสู้เรา!", "80%"],
+	["ซื้ออีกสามร้อยล้าน เดี๋ยวก็ลงตัวครับ!", "300 ล้าน"], ["ยิงไม่เข้า เพราะประตูมันแคบไป!", "ประตูแคบ"]]
+const TV_CHEER := ["เฮ!! แบบนี้แชมป์ชัวร์!!", "เฮ!! สวยงามครับท่านผู้ชม!", "เฮ!! ขอดูภาพช้าอีกที!!", "เฮ!! ฟอร์มแชมป์มาแล้ว!"]
+const TV_PANIC := ["เฮ้ย!! ตัดเข้าโฆษณาก่อน!!", "เฮ้ย!! กรรมการ!! ฟาวล์!!", "เฮ้ย!! อย่าตีคนดูผม!", "เฮ้ย!! ใครกดรีโมต!!"]
 const STAND_UP := 54.0  # how high the picture hangs over its projector
 
 const INJ_T := 300  # injury time: five seconds of free hits on the beaten boss
@@ -277,6 +286,9 @@ var sp := 0.0  # 0-100, filled by landing hits, drained by the transformed look
 var spWarn := false
 var cutForm := false  # the cut-in on screen is the transformation, not the super move
 var formSeen := false
+var morphT := 0.0  # clock of the full transformation scene
+var poseT := 0  # frames he holds the pose after it
+var stillN := 0  # frames he has been standing about while transformed
 var hotCd := 0  # frames before the button works again
 var slowT := 0
 var dimT := 0  # the street goes dark behind a super or a boss's big move
@@ -684,10 +696,11 @@ func gfr(k: String) -> String:
 
 # ---- the transformed look: assets/kits/<kit>/form holds whatever frames have been drawn for it
 # a sheet does not have to cover every pose: the missing ones borrow the nearest drawn frame
-const FORM_FB := {br2 = "c_guard", gwk_1 = "walk6_0", gwk_pass = "walk6_2", gwk_2 = "walk6_3", run_0 = "walk6_0", run_1 = "walk6_3",
+const FORM_FB := {br2 = "c_guard", gwk_1 = "walk6_0", gwk_pass = "walk6_2", gwk_2 = "walk6_3", run_0 = "walk6_0", run_1 = "run_0",
 	knee = "g_knee", g_knee = "knee", g_hold = "release", g_throw = "release", throw = "release", othrow = "release", caught = "hurt",
-	hurt_hi = "hurt", hurt_back = "hurt", land = "c_guard", stomp = "knee", sup_0 = "super", sup_1 = "super", sup_2 = "release",
-	win = "super", win_0 = "super", win_1 = "super", win_2 = "super"}
+	hurt_hi = "hurt", hurt_back = "hurt", fall = "hurt", getup = "super", land = "c_guard", stomp = "knee",
+	sup_0 = "super", sup_1 = "c_upper", sup_2 = "release", win = "super", win_0 = "win", win_1 = "win", win_2 = "win",
+	lift = "c_upper", cwalk_0 = "c_upper", cwalk_1 = "c_upper", cwalk_2 = "c_upper", cwalk_3 = "c_upper", cwalk_4 = "c_upper"}
 var FORMAB := {}  # kit -> {frame: [anchor, base]}
 var FORMTEX := {}
 
@@ -704,9 +717,14 @@ func formFrame(k: String) -> String:
 	if not FORMAB.has(ki):
 		var f := "res://assets/kits/%d/form/meta.json" % ki
 		FORMAB[ki] = JSON.parse_string(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else {}
-	if FORMAB[ki].has(k): return k
-	var b: String = FORM_FB.get(k, "")
-	return b if FORMAB[ki].has(b) else ""
+	for i in 4:
+		if FORMAB[ki].has(k): return k
+		if not FORM_FB.has(k): return ""
+		k = FORM_FB[k]
+	return ""
+
+func formHas(k: String) -> bool:
+	return formFrame(k) == k
 
 # landing blows fills the bar; much less while it is being used up, so the form always ends
 func addSp(v: float) -> void:
@@ -729,6 +747,10 @@ func startForm() -> void:
 	spWarn = false
 	cutForm = true
 	cutin = CUTIN_T
+	morphT = 0
+	stillN = 0
+	if formHas("morph_0"): cutin = MORPH_T
+	if P.wpn != null and formHas("c_guard") and not formHas("p_ready"): dropWpn(false)  # nobody has drawn him with the pipe
 	roar(1.0)
 	snd(110, .7, "sawtooth", .06)
 	snd(330, .6, "triangle", .06)
@@ -750,10 +772,40 @@ func formBlast() -> void:
 	snd(60, .5, "triangle", .1)
 	snd(880, .35, "triangle", .06)
 	rumble(.9, .4)
-	P.inv = maxi(P.inv, 20)
+	P.inv = maxi(P.inv, 40)
+	poseT = 34
 	for e in foes.duplicate():
 		if e.hp > 0 and not is_boss(e) and e.state != "down" and absf(e.x - P.x) < 170 and absf(e.y - P.y) < 70:
 			hit(P, e, 6, true, sg1(e.x - P.x) * 9)
+
+# the full transformation scene: he strikes the pose, the armour flies onto him, he stands transformed
+const MORPH_T := 180
+const MORPH_A := 66.0  # the armour starts to arrive
+const MORPH_B := 112.0  # done
+
+func morphStep() -> void:
+	var was := morphT
+	morphT = MORPH_T - cutin
+	var at := func(t: float) -> bool: return was < t and morphT >= t
+	if at.call(3.0):
+		whoosh(1.2)
+		snd(220, .5, "triangle", .06)
+	for i in 5:
+		if at.call(16.0 + i * 10): snd(330 + 110 * i, .16, "triangle", .05)
+	if at.call(MORPH_A):
+		thud(1.2)
+		rumble(.4, .5)
+		snd(120, .6, "sawtooth", .05)
+	for i in 5:
+		if at.call(MORPH_A + 8 + i * 7):
+			matSnd("pipe", .35)
+			whoosh(.6)
+	if at.call(MORPH_B):
+		thud(1.4)
+		roar(1.0)
+		rumble(1.0, .4)
+		snd(60, .6, "triangle", .1)
+		snd(880, .5, "triangle", .06)
 
 # back to his own shirt
 func endForm() -> void:
@@ -774,6 +826,8 @@ func formStep() -> void:
 		endForm()
 		return
 	hotT = ceili(sp / SP_DRAIN)
+	if poseT > 0: poseT -= 1
+	stillN = stillN + 1 if P.state == "idle" else 0
 	if hotT < 120 and not spWarn:
 		spWarn = true
 		snd(500, .12, "square", .04)
@@ -1259,6 +1313,7 @@ func startStage(i: int) -> void:
 	goW = 0
 	goX = 0
 	supSeen = false
+	formSeen = false
 	bcutSeen = false
 	quietT = 0
 	revives = 0
@@ -1360,7 +1415,8 @@ func mkFoe(k: String, x: float, y: float) -> Ent:
 		e.f = f.duplicate()
 		e.f.erase("dash")
 	elif k == "t":
-		e.look = "gst"
+		e.look = "gtv" if si == 0 else "gst"
+		if e.look == "gtv": e.nm = TV_NM
 		e.cd = 25
 	elif si == 1 or si == 2:
 		if k == "s":
@@ -1723,19 +1779,55 @@ func played_ball(e: Ent) -> void:
 func stand_on(e: Ent) -> bool:
 	return e.k == "t" and e.ucd > 0
 
+# the uncle's television drops out of the sky, then hops after him; harmless like the hologram
+func tvFall(e: Ent) -> void:
+	if e.tvz <= 0 and e.tvv == 0: return
+	e.tvv -= 1.5
+	e.tvz += e.tvv
+	if e.tvz > 0: return
+	e.tvz = 0
+	var hard := e.tvv < -12
+	e.tvv = 6.0 if hard else 0.0
+	if hard:
+		thud(1.25)
+		matSnd("bin", .5)
+		shake = maxf(shake, 8)
+		mark("crack", e.tvx, e.y - 6, 60.0)
+		for sd in [-1, 1]: fx.append({k = "dust", x = e.tvx + sd * 40, y = e.y, t = 0})
+
+func tvFollow(e: Ent) -> void:
+	var to := clampf(e.x + (95 if e.tvx > e.x else -95), cam + 64, cam + W - 64)
+	if e.tvz <= 0 and e.tvv == 0 and (absf(to - e.tvx) > 60 or e.mood > 0):
+		e.tvv = 6.5
+		snd(140, .06, "square", .02)
+	if e.tvz > 0 or e.tvv > 0:
+		e.tvv -= .8
+		e.tvz += e.tvv
+		if e.mood >= 0: e.tvx = move_toward(e.tvx, to, 5)
+		if e.tvz <= 0:
+			e.tvz = 0
+			e.tvv = 0
+	e.uy = e.tvx - e.x
+
+func standX(e: Ent) -> float:
+	return e.tvx if e.look == "gtv" else e.x + e.uy * 1.4
+
 func upStand(e: Ent) -> void:
-	e.uy = lerpf(e.uy, -e.face * 50.0, .1)
+	if e.look == "gtv":
+		if e.state != "stats": tvFollow(e)
+		else: e.uy = e.tvx - e.x
+	else: e.uy = lerpf(e.uy, -e.face * 50.0, .1)
 	if e.hp <= 0:
 		stand_gone(e)
 		return
 	if e.mood != 0:
 		e.mood -= signi(e.mood)
 		if e.mood > 0 and e.mood % 12 == 0:
-			burst(e.x + e.uy * 1.4 + rnd(-34, 34), e.y, 130 + rnd(0, 30), 4, ["#7ff6ff", "#ffffff", "#ffd23f"], 2.6)
-	elif e.state != "down":
+			burst(standX(e) + rnd(-34, 34), e.y, 130 + rnd(0, 30), 4, ["#7ff6ff", "#ffffff", "#ffd23f"], 2.6)
+	elif not e.state in ["down", "stats"]:
 		var beat := (STAND_BEAT * STAND_N - e.ucd) % STAND_BEAT
-		if beat == 8:
-			var st := stat_line()
+		if beat == (50 if e.look == "gtv" and e.ucd > STAND_BEAT * (STAND_N - 1) else 8):  # the set has to land first
+			var st: Array = pick(TV_LINES) if e.look == "gtv" else stat_line()
 			talk(e, st[0], STAND_BEAT - 14)
 			e.ty = st[1]
 		elif beat == 34 and e.ty != "":
@@ -1749,12 +1841,12 @@ func stand_feels(t: Ent) -> void:
 		if not stand_on(e) or e.hp <= 0: continue
 		if t == P:
 			if e.mood == 0:
-				talk(e, pick(STAND_CHEER), 54)
+				talk(e, pick(TV_CHEER if e.look == "gtv" else STAND_CHEER), 54)
 				snd(660, .1, "square", .03)
 				snd(990, .16, "square", .03)
 			if e.mood >= 0: e.mood = 60
 		elif t == e:
-			if e.mood >= 0: talk(e, pick(STAND_PANIC), 44)
+			if e.mood >= 0: talk(e, pick(TV_PANIC if e.look == "gtv" else STAND_PANIC), 44)
 			e.mood = -46
 		else: continue
 		e.ty = ""  # the claim he was making is forgotten
@@ -1764,6 +1856,9 @@ func stand_feels(t: Ent) -> void:
 
 # broken: the owner is beaten and the picture falls to pieces; otherwise it is simply switched off
 func stand_gone(e: Ent, broken := true) -> void:
+	if e.look == "gtv":
+		tvGone(e, broken)
+		return
 	fx.append({k = "stand", x = e.x + e.uy * 1.4, y = e.y, z = 64.0, t = 0, n = 90 if broken else 20, f = e.face, br = broken})
 	e.ucd = 0
 	e.mood = 0
@@ -1772,6 +1867,31 @@ func stand_gone(e: Ent, broken := true) -> void:
 		snd(1500, .3, "square", .02)
 		for i in 5: burst(e.x + e.uy * 1.4 + rnd(-30, 30), e.y, 60 + i * 18, 5, ["#7ff6ff", "#2fc4e0", "#ffffff"], 3.4)
 	if autotest: move_count["stand_gone"] = int(move_count.get("stand_gone", 0)) + 1
+
+func tvGone(e: Ent, broken: bool) -> void:
+	e.ucd = 0
+	e.mood = 0
+	fx.append({k = "tv", x = e.tvx, y = e.y, z = e.tvz, t = 0, n = 120 if broken else 40, br = broken, bang = false})
+	if not broken: snd(500, .2, "triangle", .04)
+	if autotest: move_count["stand_gone"] = int(move_count.get("stand_gone", 0)) + 1
+
+# it shakes and smokes for a moment, then goes up
+func tvBang(f: Dictionary) -> void:
+	f.bang = true
+	flash("#fff2c0", 8)
+	shake = maxf(shake, 16)
+	hitstop = maxi(hitstop, 5)
+	thud(1.4)
+	matSnd("keg", 1.0)
+	matSnd("cooler", .9)
+	snd(60, .5, "triangle", .1)
+	rumble(.8, .35)
+	mark("crack", f.x, f.y, 110.0)
+	burst(f.x, f.y, 60, 26, FIRE_COLS, 9.0)
+	burst(f.x, f.y, 60, 18, ["#dff4ff", "#9fd8ff", "#d8322c", "#3a3a3e"], 10.0)
+	fx.append({k = "ring", x = f.x, y = f.y, t = 0, s = 1.1, col = "#ffb03a"})
+	fx.append({k = "txt", s = "ตู้ม!!", x = f.x, y = f.y, z = 130.0, t = 0})
+	if autotest: move_count["tv_bang"] = int(move_count.get("tv_bang", 0)) + 1
 
 # a claim and its figure; about half of them are about how the player is really doing
 func stat_line() -> Array:
@@ -1786,7 +1906,7 @@ func stat_line() -> Array:
 # begging, at the moment he is beaten
 func sorry(e: Ent) -> void:
 	if e.k == "t":
-		talk(e, "กลุ่มตัวอย่าง... น้อยเกินไป...", 90)
+		talk(e, "ทีวี... ยังผ่อนไม่หมดเลย..." if e.look == "gtv" else "กลุ่มตัวอย่าง... น้อยเกินไป...", 90)
 		return
 	var own: String = VO_OWN_KO.get(foeKey(e), "")
 	quip(e, [own] if own != "" and randf() < .6 else VO_KO, SORRY, 60, 1)
@@ -3272,12 +3392,16 @@ func upFoe(e: Ent) -> void:
 				setst(e, "idle")
 				e.cd = rnd(240, 360)
 		"stats":  # the statistics guru calls his spirit, then goes on fighting with it at his shoulder
-			if e.t == 26:
+			if e.look == "gtv":
+				if e.t == 6: snd(1250, .06, "square", .04)  # click
+				if e.t == 12: e.ucd = STAND_BEAT * STAND_N  # from here on a blow does not make it vanish
+				if e.t > 12: tvFall(e)
+			elif e.t == 26:
 				snd(180, .5, "sawtooth", .06)
 				shake = maxf(shake, 5)
 			if e.t >= STAND_OUT:
 				e.uy = -e.face * 50.0
-				fx.append({k = "ring", x = e.x + e.uy, y = e.y, t = 0, s = .5, col = "#7fe8d8"})
+				if e.look != "gtv": fx.append({k = "ring", x = e.x + e.uy, y = e.y, t = 0, s = .5, col = "#7fe8d8"})
 				e.ucd = STAND_BEAT * STAND_N
 				setst(e, "idle")
 				e.gcd = e.ucd + 260
@@ -3764,6 +3888,7 @@ func fxStep() -> void:
 				f.z = 0
 				f.vx *= .6
 				f.vz = 0
+		if f.k == "tv" and f.br and not f.bang and f.t >= 34: tvBang(f)
 		if f.k == "txt":
 			f.z += .8
 	fx = fx.filter(func(f): return f.t < f.get("n", FX_LIFE.get(f.k, 10)))
@@ -3845,6 +3970,7 @@ func tryPick(p: Ent) -> bool:
 	var o = pickTgt(p)
 	if o == null:
 		return false
+	if o.o.get("weapon", 0) == 1 and formHas("c_guard") and not formHas("p_ready"): return false
 	o.held = true
 	play(SFX.pick1, .8, rnd(.95, 1.05))
 	if o.o.get("weapon", 0) == 1:
@@ -4435,7 +4561,9 @@ func step() -> void:
 				clearPressed()
 				return
 			if cutin > 0:  # the world waits while the super move cut-in shows
+				if cutForm and pressed.get("f", false) and morphT > 12: cutin = mini(cutin, 1)
 				cutin = maxi(0, cutin - (2 if (formSeen if cutForm else supSeen) else 1))
+				if cutForm and formHas("morph_0"): morphStep()
 				if cutin == 0:
 					if cutForm: formBlast()
 					else: supSeen = true
@@ -4835,7 +4963,9 @@ func tumFrame(e: Ent) -> String:
 	match e.state:
 		"caught": return gfr("caught")
 		"dash": return gfr("run_%d" % (fl(t / 5.0) % 2))
-		"dashatk": return "c_cross" if t < 16 else "c_guard"
+		"dashatk":
+			if t < 20 and formHas("slide"): return "slide"
+			return "c_cross" if t < 16 else "c_guard"
 		"grab": return gfr("g_knee") if e.kt > 6 else gfr("g_hold")
 		"gthrow": return gfr("g_throw") if t < 14 else "c_guard"
 		"parry": return "c_guard" if e.pp else "block"
@@ -4861,9 +4991,11 @@ func tumFrame(e: Ent) -> String:
 		"kick":
 			match e.mv:
 				"knee": return "knee" if t < 5 else gfr("g_knee")
-				"volley": return "jump" if t < 6 else "jumpkick"
+				"volley": return "jump" if t < 6 else ("flykick" if formHas("flykick") else "jumpkick")
 			return "knee" if t < 7 else "kick_ext"
-		"jump": return "jumpkick" if e.jk else "jump"
+		"jump":
+			if e.jk and e.dj and formHas("flykick"): return "flykick"
+			return "jumpkick" if e.jk else "jump"
 		"sp":
 			var kind: String = superOf().kind
 			var R: int = {storm = 54, fire = 44}.get(kind, 16)
@@ -4881,8 +5013,10 @@ func tumFrame(e: Ent) -> String:
 		return "lift"
 	if e.wpn != null:
 		return "p_ready"
+	if poseT > 0 and formHas("pose"): return "pose"
 	if e.lt > 0:
 		return gfr("land")
+	if stillN % 260 > 130 and stillN % 260 < 200 and formHas("beckon"): return "beckon"  # come and get some
 	return "c_guard"
 
 # Title screen character: the full-resolution drawing of the current kit (cut from its sheet),
@@ -5404,10 +5538,14 @@ func _fan_special(e: Ent, adx: float, ady: float) -> bool:
 	if e.x < cam + 12 or e.x > cam + W - 12 or P.hp <= 0 or P.state == "down":
 		return false
 	match e.look:
-		"gst":
+		"gst", "gtv":
 			if e.ucd <= 0 and e.gcd <= 0 and adx > 90 and adx < 430 and e.x > cam + 80 and e.x < cam + W - 80 and randf() < .12:
 				setst(e, "stats")
-				talk(e, "จงออกมา! สแตท แพลตตินั่ม!!", 44)
+				talk(e, "ทีวีจ๋า! เปิดให้มันดูซิ!!" if e.look == "gtv" else "จงออกมา! สแตท แพลตตินั่ม!!", 44)
+				if e.look == "gtv":
+					e.tvx = clampf(e.x - e.face * 85, cam + 70, cam + W - 70)
+					e.tvz = 460
+					e.tvv = 0
 				return true
 		"g4b":
 			if adx > 70 and adx < 230 and ady < 14 and P.hb == null and randf() < .025:
@@ -5514,7 +5652,7 @@ func foeKey(e: Ent) -> String:
 		if FS.has("m%d" % n): return "m%d" % n
 		return "g%d" % n if FS.has("g%d" % n) else ""
 	if e.k == "d": return "gdl"
-	if e.k == "t": return "gst"
+	if e.k == "t": return e.look
 	if e.k == "h": return "gha"
 	if e.k == "j":
 		return "gj" if FS.has("gj") else ("g1" if FS.has("g1") else "")
@@ -5540,7 +5678,8 @@ func foeFrame(e: Ent, key: String) -> String:
 			if mi: return "run" if fl(G / 8.0) % 2 else "stance"
 			return "walk" if fl(G / 12.0) % 2 else "stance"
 		"atk":
-			if key == "gst": return "slam" if (t >= hitAt() - 2 and t <= hitAt() + 9) else "stance"
+			if key == "gtv" and t < hitAt() - 2: return "raise"
+			if key == "gst" or key == "gtv": return "slam" if (t >= hitAt() - 2 and t <= hitAt() + 9) else "stance"
 			if gr: return "atk" if (t >= hitAt() - 2 and t <= hitAt() + 9) else "stance"
 			if t < 10 or (t > 18 and t < 22):
 				return "wind" if FS[key].has("wind") else ("side" if key == "m2" else "stance")
@@ -5651,6 +5790,37 @@ func drawStand(e: Ent) -> void:
 		elif beat >= 70 and beat < 100: k = "laugh"
 	standPose(k, x, e.y - 4, e.face, up, up, lift)
 
+func tvPose(k: String, x: float, y: float, z: float, a := 1.0, s := 1.0) -> void:
+	var M: Dictionary = META.foes.tv
+	xf(Transform2D(0, Vector2(s, s), 0, Vector2(roundf(x), roundf(y - z))))
+	draw_texture(FS.tv[k], Vector2(-M.anchor[k], -M.base[k]), cc(Color(1, 1, 1, a)))
+	xr()
+
+func drawTv(e: Ent) -> void:
+	var out := e.state == "stats"
+	if out and e.t <= 12 or not out and not stand_on(e): return
+	var n := STAND_BEAT * STAND_N - e.ucd
+	var beat := n % STAND_BEAT
+	var y := e.y - 5
+	var x := e.tvx
+	var k := "calm"
+	if out: k = "static" if e.tvz <= 0 else "off"
+	elif e.mood < 0:
+		k = "static" if e.mood < -34 else "shock"
+		x += [-3, 3][G / 2 % 2]
+	elif e.state in ["down", "dizzy"]: k = "beg"
+	elif e.mood > 0: k = "cheer" if e.mood % 30 > 12 else "laugh"
+	elif n < 8: k = "static"
+	elif beat >= 8 and beat < 34: k = "talk"
+	elif beat >= 34 and beat < 70: k = "point"
+	elif beat >= 70 and beat < 100: k = "laugh"
+	if k != "static" and k != "off" and e.hp < e.mx_hp * .55:
+		k += "_crack"
+		if e.hp < e.mx_hp * .3 and hashf(fl(G / 5.0)) < .3: k = "static"
+	ell(x, y, 54 * maxf(.4, 1 - e.tvz / 500), 11, Color(0, 0, 0, .5))
+	if k != "off": ell(x, y + 7, 58, 12, Color(.4, .75, 1, .13 + .03 * sin(G * .5)))
+	tvPose(k, x, y, e.tvz)
+
 func drawFS(e: Ent, key: String) -> void:
 	var M: Dictionary = META.foes[key]
 	var k := foeFrame(e, key)
@@ -5659,6 +5829,7 @@ func drawFS(e: Ent, key: String) -> void:
 	ell(e.x, e.y, (24.0 if key[0] == "g" else 28.0) * s * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	drawAura(e)
 	if key == "gst": drawStand(e)
+	elif key == "gtv": drawTv(e)
 	if FS[key].has(k):
 		var lean := 0.0
 		if e.state == "atk" and key[0] == "g":  # rocks back before the punch, then into it
@@ -5853,6 +6024,19 @@ func drawFx(f: Dictionary) -> void:
 				for i in 9: pts.append(Vector2(f.x + f.f * (q * 70 + cos(-1.3 + i * .325) * 24), f.y - 82 + sin(-1.3 + i * .325) * 34 * z[0]))
 				for i in 9: pts.append(Vector2(f.x + f.f * (q * 70 + cos(1.3 - i * .325) * 24 - 13 * z[0] * cos((1.3 - i * .325) * 1.2)), f.y - 82 + sin(1.3 - i * .325) * 34 * z[0]))
 				draw_colored_polygon(pts, cc(Color(z[1].r, z[1].g, z[1].b, .85 * (1 - q))))
+		"tv":  # the television: switched off and gone, or shaken to bits
+			if not f.br: tvPose("off", f.x, f.y - 5, f.z, 1 - maxf(0, f.t - 20) / 20.0)
+			elif not f.bang:
+				tvPose("static" if f.t < 10 else "broken", f.x + [-3, 3][G / 2 % 2], f.y - 5, 0)
+				for i in 4:
+					var q := fmod(f.t * .04 + i * .25, 1.0)
+					circ(f.x + sin(i * 3 + f.t * .1) * 18, f.y - 90 - q * 60, 7 + 12 * q, Color(.2, .2, .22, .5 * (1 - q)))
+			else:
+				var q: float = (f.t - 34) / float(f.n - 34)
+				if q < .35: tvPose("boom", f.x, f.y - 5, 40 * q, 1 - q / .35, 1 + q * 1.6)
+				for i in 6:
+					var h := hashf(i + f.x)
+					circ(f.x + (h - .5) * 110 * (.4 + q), f.y - 40 - 100 * q * (.5 + h), 14 + 22 * q, Color(.16, .15, .16, .55 * (1 - q)))
 		"stand":  # the hologram goes
 			var q: float = f.t / float(f.n)
 			if f.br: standPose("shock", f.x, f.y - 4, f.f, 1.0, 1 - q * q, 0, q)
@@ -6353,7 +6537,7 @@ func drawBubble(e: Ent) -> void:
 	var w := FB.get_string_size(e.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 24
 	var bx := e.x + e.uy if stand_on(e) else e.x  # the spirit does the talking
 	var x := clampf(bx, cam + w / 2 + 8, cam + W - w / 2 - 8)
-	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] and not stand_on(e) else (204.0 if e.k == "h" else (198.0 if stand_on(e) else 172.0))))
+	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] and not stand_on(e) else (204.0 if e.k == "h" else ((150.0 if e.look == "gtv" else 198.0) if stand_on(e) else 172.0))))
 	var bg := Color(1, 1, 1, .95)
 	rr(x - w / 2, y - 17, w, 34, 12, bg)
 	draw_colored_polygon(PackedVector2Array([Vector2(bx - 7, y + 16), Vector2(bx + 7, y + 16), Vector2(bx, y + 28)]), cc(bg))
@@ -6402,7 +6586,137 @@ func drawGrade() -> void:
 		text("โบนัส +%s" % fmt(grade_bonus), px, py + 190, 16, gc)
 
 # Super move cut-in: a dark band slides over the screen with the hero's art and the move name.
+const MORPH_S := 2.0  # the large pictures are drawn at this scale
+
+func drawMorph() -> void:
+	var F := formOf()
+	var c := Color(F.c1)
+	var c2 := Color(F.c2)
+	var t := morphT
+	var a := clampf(minf(t / 8.0, cutin / 8.0), 0, 1)
+	var oga := ga
+	ga = a
+	rect(0, 0, W, H, Color(.015, .02, .04, .93))
+	var ph := 0 if t < MORPH_A else (1 if t < MORPH_B else 2)
+	var push := 1.0 + .08 * minf(1, t / MORPH_B)  # the camera creeps closer
+	var foot := Vector2(W / 2.0 + (150.0 * ease(clampf((t - MORPH_B) / 16.0, 0, 1), .3)), H - 62)
+	var mid := foot - Vector2(0, 190)
+	var belt := foot - Vector2(0, 158 * push)
+	# behind him
+	if ph < 2:
+		for i in 3: circ(belt.x, belt.y, (120 + 60 * i) * (1 + .06 * sin(t * .2 + i)), Color(c.r, c.g, c.b, .07 + .04 * ph))
+	else:
+		var q := t - MORPH_B
+		for i in 36:  # light bursting out from behind him
+			var an := i * TAU / 36 + .02 * sin(t * .1)
+			var d := Vector2(cos(an), sin(an))
+			var n := Vector2(-d.y, d.x) * (7 + 12 * hashf(i))
+			var far := minf(1, q / 10.0) * 900
+			draw_colored_polygon(PackedVector2Array([mid + d * 70, mid + d * far + n, mid + d * far - n]), cc(Color(c.r, c.g, c.b, .34) if i % 2 == 0 else Color(1, 1, 1, .13)))
+		for i in 3:
+			var z := (q - i * 7) * 24
+			if z > 0 and z < 900: ells(foot.x, foot.y - 8, z, z * .28, Color(c2.r, c2.g, c2.b, 1 - z / 900), 6)
+	ell(foot.x, foot.y, 120, 20, Color(0, 0, 0, .6))
+	ells(foot.x, foot.y, 130 + 8 * sin(t * .3), 24, Color(c.r, c.g, c.b, .8), 3)
+	morphWind(foot, t, c, ph, false)
+	# the man himself
+	var k := "morph_%d" % ph
+	if ph == 1 and t < MORPH_A + 16 and int(t / 3.0) % 2 == 0: k = "morph_0"  # the two looks flicker
+	var ab := kit_ab(k)
+	var j := Vector2(rnd(-3, 3), rnd(-2, 2)) if ph == 1 else Vector2.ZERO
+	var z := MORPH_S * push * (1.0 + .16 * maxf(0, 1 - (t - MORPH_B) / 9.0) if ph == 2 else 1.0)
+	xf(Transform2D(0, Vector2(z, z), 0, foot + j))
+	draw_texture(kit_tex(k), -ab, cc(Color(1.7, 1.7, 1.7) if ph == 1 and int(t / 2.0) % 4 == 0 else Color.WHITE))
+	xr()
+	# in front of him
+	morphWind(foot, t, c, ph, true)
+	if ph == 0:  # the belt lights up and gathers strength
+		var g := clampf((t - 14) / 50.0, 0, 1)
+		for i in 12:
+			var an := i * TAU / 12 + t * .09
+			var d := Vector2(cos(an), sin(an))
+			line(belt.x + d.x * 14, belt.y + d.y * 14, belt.x + d.x * (20 + 70 * g), belt.y + d.y * (20 + 70 * g), 1 + 3 * g, Color(c2.r, c2.g, c2.b, .8 * g))
+		circ(belt.x, belt.y, 6 + 20 * g + 3 * sin(t * .8), Color(c.r, c.g, c.b, .75 * g))
+		circ(belt.x, belt.y, 3 + 11 * g, Color(1, 1, 1, g))
+		for i in 26:  # specks sucked into it
+			var q := fmod(t * .022 + hashf(i), 1.0)
+			var an := hashf(i + 40) * TAU + q * 1.5
+			circ(belt.x + cos(an) * 330 * (1 - q), belt.y + sin(an) * 230 * (1 - q), 1.5 + 2.5 * q, Color(c2.r, c2.g, c2.b, q))
+	elif ph == 1:
+		var q := (t - MORPH_A) / (MORPH_B - MORPH_A)
+		for i in 5:  # lightning out of the belt
+			if hashf(i * 9 + fl(t / 2.0)) < .3: continue
+			var p := belt
+			var an := hashf(i * 3 + fl(t / 4.0)) * TAU
+			for n in 7:
+				var e := p + Vector2(cos(an), sin(an)) * 32 + Vector2(rnd(-15, 15), rnd(-15, 15))
+				line(p.x, p.y, e.x, e.y, 7, Color(c.r, c.g, c.b, .45))
+				line(p.x, p.y, e.x, e.y, 2.5, Color(1, 1, 1, .95))
+				p = e
+		for i in 34:  # pieces of the new armour flying in
+			var w := clampf((q - hashf(i) * .55) / .45, 0, 1)
+			if w <= 0 or w >= 1: continue
+			var an := hashf(i + 70) * TAU + w * 2.4
+			var o := mid + Vector2(cos(an) * 520, sin(an) * 330) * pow(1 - w, 1.4) + Vector2(rnd(-2, 2), 90 * (hashf(i + 9) - .5))
+			morphBit(o, an + t * .15, 13 + 11 * hashf(i + 5), i, F)
+		ells(belt.x, belt.y, 40 + 260 * q, 30 + 190 * q, Color(c2.r, c2.g, c2.b, 1 - q), 5)
+	# white flashes at both changes
+	for m in [[MORPH_A, 9.0], [MORPH_B, 14.0]]:
+		var q: float = t - m[0]
+		if q >= -3 and q < m[1]: rect(0, 0, W, H, Color(1, 1, 1, .95 * (1 - maxf(0, q) / m[1])))
+	# cinema bars, and the name slamming in
+	var bh := 44 * minf(1, t / 14.0)
+	rect(0, 0, W, bh, Color(0, 0, 0, 1))
+	rect(0, H - bh, W, bh, Color(0, 0, 0, 1))
+	if ph == 0 and t > 20: stext("แปลงร่าง" + ".".repeat(clampi(int((t - 20) / 10.0), 0, 3)), 90, 130, 46, c2, "left")
+	if ph == 2:
+		var q := clampf((t - MORPH_B - 6) / 9.0, 0, 1)
+		if q > 0:
+			var hit_ := Vector2(rnd(-5, 5), rnd(-4, 4)) if t < MORPH_B + 24 else Vector2.ZERO
+			stext(F.nm, 60 + hit_.x, 200 + hit_.y, roundf(58 * (2.6 - 1.6 * q)), F.c1, "left")
+			ga = a * q
+			stext(String(SAVE.name), 64, 262, 32, "#ffffff", "left")
+			text(F.pt, 64, 300, 20, F.c2, "left")
+	ga = a * .8
+	text("กด %s ข้าม" % kb_name("f"), W - 24, H - 22, 14, "#9fb4bc", "right")
+	ga = oga
+
+# ribbons of wind turning round him, the far half behind and the near half in front
+func morphWind(foot: Vector2, t: float, c: Color, ph: int, front: bool) -> void:
+	var n := 4 + 3 * ph
+	for i in n:
+		var pts := PackedVector2Array()
+		var w0 := t * (.13 + .05 * ph) + i * 1.7
+		for j in 14:
+			var an := w0 + j * .16
+			if (sin(an) > 0) != front: continue
+			pts.append(foot + Vector2(cos(an) * (95 + 11 * i), -20 - i * 330.0 / n + sin(an) * 22))
+		if pts.size() > 1: draw_polyline(pts, cc(Color(c.r, c.g, c.b, .8) if i % 2 == 0 else Color(1, 1, 1, .6)), 5.0)
+
+# one flying piece: feathers, plates, shells or sparks, by form
+func morphBit(o: Vector2, an: float, s_: float, i: int, F: Dictionary) -> void:
+	var d := Vector2(cos(an), sin(an))
+	var n := Vector2(-d.y, d.x)
+	match F.pw:
+		"kick":  # a feather
+			var cl := Color(.96, .97, 1) if i % 2 == 0 else Color(.13, .13, .17)
+			draw_colored_polygon(PackedVector2Array([o - d * s_ * 1.5, o - d * s_ * .4 + n * s_ * .45, o + d * s_ * .9 + n * s_ * .3, o + d * s_ * 1.5, o + d * s_ * .9 - n * s_ * .3, o - d * s_ * .4 - n * s_ * .45]), cc(cl))
+			line(o.x - d.x * s_ * 1.7, o.y - d.y * s_ * 1.7, o.x + d.x * s_ * 1.2, o.y + d.y * s_ * 1.2, 1.6, Color(.5, .55, .62))
+		"burn":  # a lacquered plate
+			for q in [[1.0, Color(.12, .05, .04)], [.78, Color(.78, .1, .08) if i % 3 else Color(.85, .65, .2)]]:
+				draw_colored_polygon(PackedVector2Array([o + (d * 1.2 + n * .7) * s_ * q[0], o + (d * 1.2 - n * .7) * s_ * q[0], o + (-d * 1.2 - n * .9) * s_ * q[0], o + (-d * 1.2 + n * .9) * s_ * q[0]]), cc(q[1]))
+		"heal":  # a piece of shell
+			for q in [[1.0, Color(.06, .14, .3)], [.78, Color(.5, .78, .95) if i % 3 else Color(.2, .85, .8)]]:
+				draw_colored_polygon(PackedVector2Array([o + d * s_ * 1.4 * q[0], o + n * s_ * q[0], o - d * s_ * .8 * q[0], o - n * s_ * q[0]]), cc(q[1]))
+		_:
+			circ(o.x, o.y, s_ * .4, F.c1)
+			circ(o.x, o.y, s_ * .2, F.c2)
+
 func drawCutin() -> void:
+	if cutForm and formHas("morph_0"):
+		cut_spr.visible = false
+		drawMorph()
+		return
 	var t := CUTIN_T - cutin
 	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)
 	var slide := maxf(0, 1 - t / 9.0)
