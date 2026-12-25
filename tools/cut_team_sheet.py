@@ -1,7 +1,7 @@
 """Cut a new team's sheet (4 columns x 3 rows, white background, facing left) into foe frames.
 
 usage: python3 -I tools/cut_team_sheet.py <godot/assets> <art dir> [key ...]     (then make_foe_walk.py for the walks:
-       g6=...=1.0=long=84303F g6b=...=1.0=slim b6=...=1.0)
+       g6=...=1.0=long=84303F g6b=...=1.0=slim b6=...=1.0, g9 b9 g10 b10 =1.0, g9b g10b =1.0=long)
 SHEETS: frame names in reading order with the pose's own middle (px on the sheet: between the feet, or the torso
 when a foot is off the ground; None = middle of the picture) and how far off the ground it is drawn.
 Every pose of a sheet has the same scale: the stance becomes HEIGHT px tall.
@@ -32,6 +32,18 @@ SHEETS = {
                   ("throw", 205), ("bow", 458)]),
     "b6": (146, [("stance", 148), ("walk", 428), ("walk2", 712), ("atk", 1022), ("taunt", 155), ("hurt", 425), ("dive", None, 14), ("lie", None),
                  ("prep", 155), ("hip", 440, 22), ("sit", 700, 10), ("rage", 1005)]),
+    "g9": (126, [("stance", 170), ("walk1", 507), ("walk2", 842), ("atk", 1205), ("hurt", 170), ("dive", None, 18), ("getup", 850), ("lie", None),
+                 ("prep", 170, 10), ("kick", 505, 10)]),
+    "g9b": (134, [("stance", 172), ("walk1", 507), ("walk2", 840), ("atk", 1200), ("hurt", 168), ("dive", None, 18), ("getup", 845), ("lie", None),
+                  ("prep", 185), ("throw", 545)]),
+    "b9": (152, [("stance", 168), ("walk", 505), ("walk2", 840), ("atk", 1195, 16), ("taunt", 172), ("hurt", 515), ("dive", None, 14), ("lie", None),
+                 ("prep", 175), ("run", 490), ("skid", 805), ("rage", 1170)]),
+    "g10": (126, [("stance", 172), ("walk1", 508), ("walk2", 840), ("atk", 1200), ("hurt", 168), ("dive", None, 18), ("getup", 855), ("lie", None),
+                  ("prep", 168), ("throw", 540)]),
+    "g10b": (128, [("stance", 172), ("walk1", 505), ("walk2", 838), ("atk", 1195), ("hurt", 168), ("dive", None, 18), ("getup", 862), ("lie", None),
+                   ("prep", 165), ("smash", 555)]),
+    "b10": (160, [("stance", 175), ("walk", 505), ("walk2", 842), ("atk", 1180), ("taunt", 168), ("hurt", None, 4), ("dive", None, 14), ("lie", None),
+                  ("prep", 165), ("shout", 505), ("charge", 850, 26), ("rage", 1180)]),
 }
 ALONE = {("g6b", "throw")}  # the tray in the air is drawn by the game
 
@@ -47,9 +59,9 @@ def blobs(a, n, alone=()):
     for l, c in com.items():
         if l not in own:
             own[min((b for b in big if com[b][0] > c[0]), key=lambda b: (com[b][0] - c[0]) ** 2 + (com[b][1] - c[1]) ** 2)].append(l)  # it is over his head
-    third = a.shape[0] / 3
     bottom = {l: np.nonzero(lab == l)[0].max() for l in big}
-    big.sort(key=lambda l: (min(2, int((bottom[l] - 20) // third)), com[l][1]))
+    big.sort(key=lambda l: bottom[l])  # four to a row
+    big = [l for i in (0, 4, 8) for l in sorted(big[i:i + 4], key=lambda l: com[l][1])]
     return [np.isin(lab, [l] if n in alone else own[l]) & fg for n, l in enumerate(big)]
 
 

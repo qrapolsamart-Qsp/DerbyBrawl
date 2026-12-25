@@ -1,12 +1,14 @@
-"""Last touches on the Villa minions, after cut_team_sheet.py and make_foe_walk.py: the butler's coat tails and
-trouser stripes in his walk, and the paper left between leg and body where they sit up.
+"""Last touches on the Villa, Spurs and City foes, after cut_team_sheet.py and make_foe_walk.py: the butler's coat tails and
+trouser stripes in his walk, and the paper left between limbs.
 
-usage: python3 -I tools/tidy_villa_foes.py <godot/assets>
+usage: python3 -I tools/tidy_foes.py <godot/assets>
 """
 import json, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
+
+POCKETS = {"g9": ["getup"], "g9b": ["dive", "getup", "lie"], "g10b": ["getup", "prep"], "b10": ["hurt"]}
 
 
 def main(assets):
@@ -21,7 +23,16 @@ def main(assets):
             if (q[..., :3].min(2) > 250)[m].sum() > 40 and np.nonzero(m)[0].mean() > q.shape[0] * .4:
                 q[nd.binary_dilation(m) & (q[..., :3].min(2) > 170)] = 0
         Image.fromarray(q).save(f"{d}/{k}/getup.png")
-    M = meta["foes"]["g6b"]
+    for k, fs in POCKETS.items():
+        for f in fs:
+            q = np.array(Image.open(f"{d}/{k}/{f}.png").convert("RGBA"))
+            pale = q[..., :3].min(2)
+            lab, n = nd.label((pale > 238) & (q[..., 3] > 0))
+            for i in range(1, n + 1):
+                m = lab == i
+                if m.sum() > 12 and np.median(pale[m]) > 250:
+                    q[nd.binary_dilation(m) & (pale > 170)] = 0
+            Image.fromarray(q).save(f"{d}/{k}/{f}.png")
     src = np.array(Image.open(f"{d}/g6b/walk1.png").convert("RGBA"))
     a = src.astype(int)
     waist = 76

@@ -278,4 +278,5 @@ def main():
     print(len(meta), "frames")
 
 
-main()
+if __name__ == "__main__":
+    main()
