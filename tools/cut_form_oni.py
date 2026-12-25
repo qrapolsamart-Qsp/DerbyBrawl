@@ -1,8 +1,9 @@
 """Cut the horned-armour sheets into frames for the red kit's transformed look.
 
 usage: python3 -I tools/cut_form_oni.py
-Reads  art/form/oni_{a,b,d,down}.jpg
+Reads  art/form/oni_{a,b,d,down,super,t,t_fx,close}.jpg
 Writes godot/assets/kits/1/form/<frame>.png + meta.json ({frame: [anchor x, base y]})
+and    godot/assets/kits/1/form/{t_0-7,p_*,f_*,close_*}.png, the large pictures of the transformation scene (OniMorph.gd).
 The walk (walk6_*, cwalk_*) is built here: the armour's upper body over two jointed legs, the shin and boot cut from
 the guard, the thigh painted as black cloth under the skirt plates.
 """
@@ -12,7 +13,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,10 +26,17 @@ SHEETS = {
     "b": (3, .36, [("super", 215), ("release", 610), ("block", 1040), ("jump", 225), ("jumpkick", 605), ("hurt", 1042)]),
     "down": (3, .36, [("hurt_hi", 228), ("fall", 640), ("fall_low", 1035), ("lie", 215), ("getup", 625), ("rise", 1055)]),
     "d": (4, .4, [("_a", 160), ("_b", 432), ("pose", 715), ("beckon", 1015), ("run_0", 185), ("slide", 428),
-                  ("flykick", 690), ("win", 1017)])}
-# the change on the pitch (QUICK in Game.gd): his ordinary clothes, half armoured, the whole armour
-CHANGE = {"_a": ("sbelt_1", "sbelt_2", "sbelt_3", "sbelt_5", "sstep_0"), "_b": ("sstep_1", "sstep_2", "sstep_3"),
-          "super": ("sstep_4",), "pose": ("sstep_5",)}
+                  ("flykick", 690), ("win", 1017)]),
+    "super": (3, .36, [("x_ready", 218), ("x_draw", 605), ("x_dash", 1040), ("x_slash", 228), ("x_kneel", 690), ("x_sheath", 1040)]),
+    "t": (4, .37, [("_0", 160), ("_1", 440), ("_2", 733), ("_3", 1008), ("_4", 176), ("_5", 458), ("_6", 735), ("_7", 1000)])}
+# the change on the pitch (QUICK in Game.gd), from the eight pictures of the transformation
+CHANGE = {"_0": ("sbelt_1",), "_1": ("sbelt_2", "sbelt_3", "sbelt_5", "sstep_0"), "_2": ("sstep_1", "sstep_2"), "_3": ("sstep_3",),
+          "_5": ("sstep_4",), "_7": ("sstep_5",)}
+BIG = 2  # the scene's pictures: twice the sheet
+# armour that flies in: name, picture it is cut from, box on the sheet
+PIECES = [("chest", "_2", (686, 134, 786, 226)), ("shoulder_l", "_2", (630, 104, 698, 174)), ("shoulder_r", "_2", (764, 108, 806, 170)),
+          ("skirt", "_2", (646, 214, 806, 282)), ("arm_l", "_2", (586, 168, 652, 242)), ("arm_r", "_2", (786, 164, 866, 240)),
+          ("leg_l", "_3", (900, 288, 974, 404)), ("leg_r", "_3", (1000, 270, 1090, 378)), ("helmet", "_7", (944, 448, 1048, 556))]
 # (thigh, shin) in degrees over one stride; + is forward, to the right
 CYC = [(32, 10), (18, 2), (0, -6), (-22, -28), (-6, -54), (24, -24)]
 KNEE, SOLE = (272, 292), 390  # of the front leg, on the guard
@@ -90,6 +98,80 @@ def leg(lower, size, hip, th, sh, shade):
     return im
 
 
+def soft(im):
+    """Twice as large, with a clean soft edge and no paper white at the rim."""
+    q = np.array(im)
+    m = nd.binary_erosion(np.pad(q[..., 3] > 0, 1), iterations=1)[1:-1, 1:-1]
+    near = nd.distance_transform_edt(~nd.binary_erosion(m, iterations=1), return_distances=False, return_indices=True)
+    q[..., :3] = q[..., :3][near[0], near[1]]
+    q[..., 3] = m * 255
+    return Image.fromarray(q).convert("RGBa").resize((im.width * BIG, im.height * BIG), Image.LANCZOS).convert("RGBA")
+
+
+def flames(meta):
+    """The painted fire of the effects sheet without the man in it, for adding light: his place stays empty."""
+    im = Image.open("art/form/oni_t_fx.jpg").convert("RGB")
+    for name, box, foot in (("f_wall", (872, 418, 1130, 846), (998, 836)), ("f_burst", (532, 660, 880, 846), (712, 824)), ("f_aura", (24, 24, 280, 330), (152, 404))):
+        a = np.array(im.crop(box)).astype(float)
+        dark = np.pad(a.max(2) < 150, 12)
+        man = nd.binary_fill_holes(nd.binary_closing(dark, iterations=7))[12:-12, 12:-12]
+        man = nd.binary_dilation(nd.binary_opening(man, iterations=2), iterations=3)
+        lum = np.clip((250 - a.min(2)) / 250 * 2.3, 0, 1) * ~man
+        warm = np.clip((a[..., 0] - a[..., 2] - 12) / 50, 0, 1)
+        out = Image.fromarray(np.dstack([a, lum * warm * 255]).astype(np.uint8))
+        out.convert("RGBa").resize((out.width * BIG, out.height * BIG), Image.LANCZOS).convert("RGBA").save(f"{OUT}/{name}.png")
+        meta[name] = [(foot[0] - box[0]) * BIG, (foot[1] - box[1]) * BIG]
+
+
+def scene(whole, meta):
+    """The eight pictures of the change, the loose pieces of armour, and the two close-ups. The pieces keep the point
+    of the body they belong to as their anchor, so drawn at his anchor they lie exactly in place."""
+    at = {}
+    for n, belt in SHEETS["t"][2]:
+        im, (y, x) = whole[n]
+        at[n] = belt, y.stop
+        soft(im.crop((x.start - 4, y.start - 4, x.stop + 4, y.stop + 4))).save(f"{OUT}/t{n}.png")
+        meta[f"t{n}"] = [(belt - x.start + 4) * BIG, (y.stop - y.start + 4) * BIG]
+        halo = soft(im.crop((x.start - 30, y.start - 30, x.stop + 30, y.stop + 30))).getchannel("A").filter(ImageFilter.GaussianBlur(16))
+        if n in ("_6", "_7"):
+            Image.merge("RGBA", [Image.new("L", halo.size, 255)] * 3 + [halo]).save(f"{OUT}/t{n}_h.png")
+            meta[f"t{n}_h"] = [(belt - x.start + 30) * BIG, (y.stop - y.start + 30) * BIG]
+    for name, n, (x0, y0, x1, y1) in PIECES:
+        q = np.array(whole[n][0])[y0:y1, x0:x1]
+        a = q[..., :3].astype(int)
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        metal = (r - b > 45) & (r - g > 28) & (r < 235) & (r - g > (r - b) * .56)  # red plates and gold rims, not skin
+        metal |= (r - b > 45) & (r < 215) & (g < 150) & (b < 90)
+        if name in ("helmet", "leg_l", "leg_r"):
+            metal |= (a.max(2) < 110)
+        if name == "helmet":
+            metal |= (r - b > 30) & (np.mgrid[:a.shape[0], :a.shape[1]][0] < 52)
+            py, px = np.mgrid[y0:y1, x0:x1]
+            metal &= ~((py > 513) & (px > 974) & (px < 1024))  # his face
+        metal &= q[..., 3] > 0
+        lab, k = nd.label(nd.binary_closing(metal, iterations=2))
+        size = np.bincount(lab.ravel())
+        big = np.nonzero(size > (120 if name == "skirt" else size[1:].max() - 1))[0]
+        m = np.isin(lab, big[big > 0])
+        if name != "helmet":
+            m = nd.binary_fill_holes(m)
+        m = nd.binary_dilation(m, iterations=2) & (q[..., 3] > 0)
+        q[~m] = 0
+        soft(Image.fromarray(q)).save(f"{OUT}/p_{name}.png")
+        meta[f"p_{name}"] = [(at[n][0] - x0) * BIG, (at[n][1] - y0) * BIG]
+    flames(meta)
+    im = Image.open("art/form/oni_close.jpg").convert("RGB")
+    for n, y0, y1 in (("close_0", 1, 550), ("close_1", 570, 1119)):
+        p = im.crop((0, y0, im.width, y1)).resize((1440, round((y1 - y0) * 1440 / im.width)), Image.LANCZOS)
+        a = np.array(p).astype(int)
+        lab, _ = nd.label(a.max(2) < 20)
+        rim = set(np.unique(np.concatenate([lab[:, 0], lab[:, -1], lab[0], lab[-1]]))) - {0}
+        bg = np.isin(lab, [i for i in rim if (lab == i).sum() > 3000])
+        al = np.clip(1 - nd.gaussian_filter(nd.binary_dilation(bg, iterations=1).astype(float), 1.2), 0, 1)
+        Image.fromarray(np.dstack([a, al * 255]).astype(np.uint8)).save(f"{OUT}/{n}.png")
+        meta[n] = [720, p.height // 2]
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     meta, whole = {}, {}
@@ -108,6 +190,7 @@ def main():
             whole[n] = im, box
             for f in ([] if n[0] == "_" else [n]) + list(CHANGE.get(n, ())):
                 save(f, *crop(im, box, belt), s)
+    scene(whole, meta)
     f = Image.open(f"{OUT}/lie.png")  # drawn with his head on the right; every other kit falls on its back, head left
     f.transpose(Image.FLIP_LEFT_RIGHT).save(f"{OUT}/lie.png")
     meta["lie"][0] = f.width - meta["lie"][0] - 12

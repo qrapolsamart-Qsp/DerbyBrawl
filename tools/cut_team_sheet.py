@@ -1,7 +1,7 @@
 """Cut a new team's sheet (4 columns x 3 rows, white background, facing left) into foe frames.
 
 usage: python3 -I tools/cut_team_sheet.py <godot/assets> <art dir> [key ...]     (then make_foe_walk.py for the walks:
-       g6=...=1.0=long=84303F g6b=...=1.0=slim b6=...=1.0, g9 b9 g10 b10 =1.0, g9b g10b =1.0=long)
+       g6=...=1.0=long=84303F g6b=...=1.0=slim b6=...=1.0, g9 b9 g10 b10 =1.0, g9b g10b =1.0=long, g8 =1.0, b8 =1.0=stone, g8b =1.0=skirt, gcel =1.0=slim=DFE2EA, gnews =1.0, gex =1.0=stone)
 SHEETS: frame names in reading order with the pose's own middle (px on the sheet: between the feet, or the torso
 when a foot is off the ground; None = middle of the picture) and how far off the ground it is drawn.
 Every pose of a sheet has the same scale: the stance becomes HEIGHT px tall.
@@ -44,8 +44,21 @@ SHEETS = {
                    ("prep", 165), ("smash", 555)]),
     "b10": (160, [("stance", 175), ("walk", 505), ("walk2", 842), ("atk", 1180), ("taunt", 168), ("hurt", None, 4), ("dive", None, 14), ("lie", None),
                   ("prep", 165), ("shout", 505), ("charge", 850, 26), ("rage", 1180)]),
+    "g8": (126, [("stance", 172), ("walk1", 505), ("walk2", 838), ("atk", 1200), ("hurt", 165), ("dive", None, 18), ("getup", 835), ("lie", None),
+                 ("prep", 170), ("kick", 500, 10)]),
+    "g8b": (118, [("stance", 172), ("walk1", 507), ("walk2", 842), ("atk", 1195), ("hurt", 150), ("dive", None, 18), ("getup", 845), ("lie", None),
+                  ("prep", 170), ("smash", 555)]),
+    "b8": (146, [("stance", 174), ("walk", 505), ("walk2", 842), ("atk", 1205), ("taunt", 163), ("hurt", 492), ("dive", None, 14), ("lie", None),
+                 ("shield", 163), ("charge", 505, 6), ("raise", 842), ("rage", 1172)]),
+    "gcel": (126, [("stance", 148), ("walk1", 435), ("walk2", 717), ("atk", 1030), ("hurt", 145), ("dive", None, 18), ("getup", 715), ("lie", None),
+                   ("selfie", 167), ("slap", 430), ("cry", 720), ("kiss", 1023)]),
+    "gnews": (125, [("stance", 148), ("walk1", 433), ("walk2", 720), ("atk", 1030), ("hurt", 145), ("dive", None, 18), ("getup", 715), ("lie", None),
+                    ("shout", 150), ("whip", 480), ("prep", 730), ("throw", 1078)]),
+    "gex": (128, [("stance", 150), ("walk1", 430), ("walk2", 717), ("atk", 1026), ("hurt", 150), ("dive", None, 18), ("getup", 735), ("lie", None),
+                  ("point", 170), ("slide", None), ("ache", 730), ("smash", 1010)]),
 }
-ALONE = {("g6b", "throw")}  # the tray in the air is drawn by the game
+ALONE = {("g6b", "throw"), ("gnews", "throw")}  # the tray and the papers in the air are drawn by the game
+MIRROR = {("gcel", "slap"), ("gex", "hurt"), ("gex", "dive")}  # drawn facing right
 
 
 def blobs(a, n, alone=()):
@@ -58,7 +71,7 @@ def blobs(a, n, alone=()):
     own = {l: [l] for l in big}
     for l, c in com.items():
         if l not in own:
-            own[min((b for b in big if com[b][0] > c[0]), key=lambda b: (com[b][0] - c[0]) ** 2 + (com[b][1] - c[1]) ** 2)].append(l)  # it is over his head
+            own[min(([b for b in big if com[b][0] > c[0]] or big), key=lambda b: (com[b][0] - c[0]) ** 2 + (com[b][1] - c[1]) ** 2)].append(l)  # it is over his head
     bottom = {l: np.nonzero(lab == l)[0].max() for l in big}
     big.sort(key=lambda l: bottom[l])  # four to a row
     big = [l for i in (0, 4, 8) for l in sorted(big[i:i + 4], key=lambda l: com[l][1])]
@@ -79,6 +92,8 @@ def main(assets, art, *only):
         for m, (name, mid, *lift) in zip(ms, names):
             ys, xs = np.nonzero(m)
             im = Image.fromarray(np.dstack([a, (m * 255).astype(np.uint8)])[ys.min():ys.max() + 1, xs.min():xs.max() + 1], "RGBA")
+            if (key, name) in MIRROR:
+                im, mid = im.transpose(Image.FLIP_LEFT_RIGHT), mid and xs.min() + xs.max() - mid
             out = im.convert("RGBa").resize((max(1, round(im.width * f)), max(1, round(im.height * f))), Image.LANCZOS).convert("RGBA")
             q = np.asarray(out).copy()
             q[..., 3] = np.where(q[..., 3] > 110, 255, 0)

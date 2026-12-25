@@ -1,10 +1,12 @@
 """Build a real 6-step walk (walk6_0-5) for the foes whose sheet only had one stride and one sprint pose.
 
-usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg>[=<head extra>[=long|=slim|=thin|=RRGGBB]] ...
+usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg>[=<head extra>[=long|=slim|=thin|=stone|=skirt|=RRGGBB]] ...
 <head extra>: stance height over that of a normal foe with the same body (1.1 for a very big head).
 RRGGBB: colour of the shorts, when something hangs over them and the sampled colour is wrong.
 slim: long trousers on thin legs.
 thin: shorts on thin legs.
+stone: grey plates on his knees.
+skirt: a long skirt; only the feet move, cut from the front foot of the walk pose.
 long: he wears long trousers, so the thigh runs into a trouser knee instead of ending in a hem.
 Keeps the walk1 upper body and swings two jointed legs under it: the lower leg (knee, sock, shoe) is cut
 from the stance pose, the thigh is painted in the shorts' own colour. The far leg is a little darker.
@@ -53,10 +55,11 @@ def foot_x(im):
 
 INK = (18, 16, 16, 255)
 INK_PALE = (74, 70, 78, 255)  # round white cloth
+INK_SOFT = (168, 170, 180, 255)  # white trousers: a dark line would cut the knee off the shin
 
 
 def leg(lower, col, hip, th, sh, size, shade, long=False, slim=0):
-    ink = INK_PALE if min(col) > 190 else INK
+    ink = (INK_SOFT if long else INK_PALE) if min(col) > 190 else INK
     im = Image.new("RGBA", size, (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     a = math.radians(th)
@@ -92,7 +95,52 @@ def leg(lower, col, hip, th, sh, size, shade, long=False, slim=0):
     return im
 
 
-def run(assets, key, sheet, extra=1.0, long=False, dye="", slim=0):
+def skirt(assets, key, sheet):
+    """Six steps under a long skirt: the body stays as drawn, the feet pass each other below the hem."""
+    w = np.asarray(poses(sheet, 1.0)[1]).copy()
+    h, wd = w.shape[:2]
+    y, x = np.mgrid[:h, :wd]
+    rgb = w[..., :3].astype(int)
+    dark = (w[..., 3] > 0) & (rgb.max(2) < 100)
+    lab, _ = ndimage.label(ndimage.binary_opening(dark & (y > h * .6), iterations=4))
+    cloth = ndimage.binary_dilation(lab == np.argmax(np.bincount(lab.ravel())[1:]) + 1, iterations=6) & (w[..., 3] > 0)
+    foot_ = (w[..., 3] > 0) & (y > h * .84) & ~cloth
+    lab, _ = ndimage.label(foot_)
+    foot_ = lab == min((l for l in range(1, lab.max() + 1) if (lab == l).sum() > 300), key=lambda l: np.nonzero(lab == l)[1].min())
+    ys, xs = np.nonzero(foot_)
+    f = np.where(foot_[..., None], w, 0)[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    leg_ = np.vstack([np.repeat(f[5:6], 26, 0), f[5:]])  # more ankle, for when the foot swings
+    body = np.where(((y < h * .84) | cloth)[..., None], w, 0)
+    sole = ys.max() + 1
+    hem = np.nonzero(cloth)
+    cx = int(hem[1][hem[0] > h * .84].mean())
+    meta = json.load(open(f"{assets}/meta.json"))
+    M = meta["foes"][key]
+    s = Image.open(f"{assets}/foes/{key}/stance.png").height / HT
+    near = Image.fromarray(leg_)
+    far = leg_.copy()
+    far[..., :3] = far[..., :3] * .74
+    far = Image.fromarray(far)
+    for i in range(6):
+        im = Image.new("RGBA", (wd + 80, h + 20))
+        for pic, ph in ((far, i + 3), (near, i)):
+            q = ph % 6 / 6 * 2 * math.pi
+            fx = -math.cos(q) * 48  # these sprites face left: forward is -x; it lifts on the way there
+            im.alpha_composite(pic, (round(40 + cx + fx - pic.width * .55), round(sole - pic.height - max(0, -math.sin(q)) * 14)))
+        im.alpha_composite(Image.fromarray(body), (40, 0))
+        out = im.convert("RGBa").resize((round(im.width * s), round(im.height * s)), Image.LANCZOS).convert("RGBA")
+        q = np.asarray(out).copy()
+        q[..., 3] = np.where(q[..., 3] > 110, 255, 0)
+        q = despeckle(q)
+        ys, xs = np.nonzero(q[..., 3])
+        Image.fromarray(q[ys.min():ys.max() + 1, xs.min():xs.max() + 1]).save(f"{assets}/foes/{key}/walk6_{i}.png")
+        M["anchor"][f"walk6_{i}"] = round((40 + cx) * s - xs.min())
+        M["base"][f"walk6_{i}"] = round(sole * s - ys.min())
+    json.dump(meta, open(f"{assets}/meta.json", "w"))
+    print(key, "skirt ok")
+
+
+def run(assets, key, sheet, extra=1.0, long=False, dye="", slim=0, stone=False):
     st, w1 = poses(sheet, extra)
     up = st.height - HT  # the part of a big head that sticks out above the normal height
     st = st.crop((foot_x(st) - 10, up, st.width, st.height))
@@ -100,9 +148,13 @@ def run(assets, key, sheet, extra=1.0, long=False, dye="", slim=0):
     s = np.asarray(st).copy()
     yy, xx = np.mgrid[:s.shape[0], :s.shape[1]]
     skin = (s[..., 0] > 120) & (s[..., 0].astype(int) - s[..., 2] > 45)
+    if stone:
+        skin |= (s[..., :3].min(2) > 85) & (np.ptp(s[..., :3].astype(int), 2) < 30) & (s[..., 3] > 0)
     box = (xx > 40) & (xx < 118) & (yy > 316)
     box |= (xx <= 40) & (yy > 400)
     keep = box & ((yy > 362) | ndimage.binary_dilation(skin & box, iterations=6))
+    if stone:  # bandaged knees: everything between the kept bits belongs to the leg
+        keep |= ndimage.binary_closing(np.pad(keep, 20), iterations=12)[20:-20, 20:-20]
     s[..., 3] = np.where(keep, s[..., 3], 0)
     lower = Image.fromarray(s, "RGBA")
     t = np.asarray(st)[292:318, 110:230]
@@ -141,4 +193,7 @@ def run(assets, key, sheet, extra=1.0, long=False, dye="", slim=0):
 
 for arg in sys.argv[2:]:
     k, p, *x = arg.split("=")
-    run(sys.argv[1], k, p, float(x[0]) if x else 1.0, "long" in x or "slim" in x, next((c for c in x[1:] if len(c) == 6), ""), 10 if "slim" in x else 15 if "thin" in x else 0)
+    if "skirt" in x:
+        skirt(sys.argv[1], k, p)
+        continue
+    run(sys.argv[1], k, p, float(x[0]) if x else 1.0, "long" in x or "slim" in x, next((c for c in x[1:] if len(c) == 6), ""), 10 if "slim" in x else 15 if "thin" in x else 0, "stone" in x)

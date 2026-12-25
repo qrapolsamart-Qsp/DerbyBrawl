@@ -1,29 +1,20 @@
 """Last touches on the Villa, Spurs and City foes, after cut_team_sheet.py and make_foe_walk.py: the butler's coat tails and
 trouser stripes in his walk, and the paper left between limbs.
 
-usage: python3 -I tools/tidy_foes.py <godot/assets>
+usage: python3 -I tools/tidy_foes.py <godot/assets> [key ...: only the paper of these]
 """
 import json, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
-POCKETS = {"g9": ["getup"], "g9b": ["dive", "getup", "lie"], "g10b": ["getup", "prep"], "b10": ["hurt"]}
+POCKETS = {"gnews": ["walk2", "whip"], "gex": ["getup"], "gcel": ["slap"], "g8": ["kick"], "g8b": ["getup"], "b8": ["raise"], "g9": ["getup"], "g9b": ["dive", "getup", "lie"], "g10b": ["getup", "prep"], "b10": ["hurt"]}
 
 
-def main(assets):
-    path = f"{assets}/meta.json"
-    meta = json.load(open(path))
-    d = f"{assets}/foes"
-    for k in ("g6", "g6b"):
-        q = np.array(Image.open(f"{d}/{k}/getup.png").convert("RGBA"))
-        lab, n = nd.label((q[..., :3].min(2) > 228) & (q[..., 3] > 0))
-        for i in range(1, n + 1):  # paper is whiter than his gloves and shirt
-            m = lab == i
-            if (q[..., :3].min(2) > 250)[m].sum() > 40 and np.nonzero(m)[0].mean() > q.shape[0] * .4:
-                q[nd.binary_dilation(m) & (q[..., :3].min(2) > 170)] = 0
-        Image.fromarray(q).save(f"{d}/{k}/getup.png")
+def pockets(d, keys):
     for k, fs in POCKETS.items():
+        if k not in keys:
+            continue
         for f in fs:
             q = np.array(Image.open(f"{d}/{k}/{f}.png").convert("RGBA"))
             pale = q[..., :3].min(2)
@@ -33,6 +24,23 @@ def main(assets):
                 if m.sum() > 12 and np.median(pale[m]) > 250:
                     q[nd.binary_dilation(m) & (pale > 170)] = 0
             Image.fromarray(q).save(f"{d}/{k}/{f}.png")
+
+
+def main(assets, *only):
+    path = f"{assets}/meta.json"
+    meta = json.load(open(path))
+    d = f"{assets}/foes"
+    if only:
+        return pockets(d, only)
+    for k in ("g6", "g6b"):
+        q = np.array(Image.open(f"{d}/{k}/getup.png").convert("RGBA"))
+        lab, n = nd.label((q[..., :3].min(2) > 228) & (q[..., 3] > 0))
+        for i in range(1, n + 1):  # paper is whiter than his gloves and shirt
+            m = lab == i
+            if (q[..., :3].min(2) > 250)[m].sum() > 40 and np.nonzero(m)[0].mean() > q.shape[0] * .4:
+                q[nd.binary_dilation(m) & (q[..., :3].min(2) > 170)] = 0
+        Image.fromarray(q).save(f"{d}/{k}/getup.png")
+    pockets(d, POCKETS)
     src = np.array(Image.open(f"{d}/g6b/walk1.png").convert("RGBA"))
     a = src.astype(int)
     waist = 76
@@ -58,7 +66,32 @@ def main(assets):
         big = np.where((big[..., 3:] == 0), t, big)
         x1 = np.nonzero(big[..., 3].any(0))[0].max() + 1
         Image.fromarray(big[8:-8, 30:x1]).save(f"{d}/g6b/{n}.png")
+    for i in range(6):  # the cat fan's tail was cut off at the shorts: a root joins it to him again
+        p = f"{d}/g8/walk6_{i}.png"
+        im = Image.open(p).convert("RGBA")
+        lab, n = nd.label(np.array(im)[..., 3] > 0, np.ones((3, 3)))
+        if n < 2:
+            continue
+        l = min(range(1, n + 1), key=lambda l: abs((lab == l).sum() - 250) + 900 * (np.nonzero(lab == l)[1].mean() < im.width * .7))
+        ys, xs = np.nonzero(lab == l)
+        x, y = xs.min() + 3, round(ys[xs < xs.min() + 4].mean())
+        dr = ImageDraw.Draw(im)
+        for w, c in ((8, (16, 16, 18, 255)), (5, (52, 52, 54, 255))):
+            dr.line([x - 20, y - 12, x - 9, y - 5, x, y], fill=c, width=w, joint="curve")
+        im.save(p)
+    # the cat lady throws a cat: the one that sits on her shoulder in the pan pose
+    a = np.array(Image.open("art/foe_g8b_sheet.jpg").convert("RGB")).astype(int)[556:632, 545:632]
+    m = (a.max(2) < 96) & (np.ptp(a, 2) < 40)
+    lab, _ = nd.label(nd.binary_closing(m, iterations=2))
+    m = nd.binary_fill_holes(lab == np.argmax(np.bincount(lab.ravel())[1:]) + 1)
+    ys, xs = np.nonzero(m)
+    c = Image.fromarray(np.dstack([a, m * 255]).astype(np.uint8)[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
+    c = c.convert("RGBa").resize((round(c.width * .62), round(c.height * .62)), Image.LANCZOS).convert("RGBA")
+    q = np.array(c)
+    q[..., 3] = np.where(q[..., 3] > 110, 255, 0)
+    Image.fromarray(q).save(f"{d}/g8b/cat.png")
+    meta["foes"]["g8b"]["base"]["cat"], meta["foes"]["g8b"]["anchor"]["cat"] = c.height, c.width // 2
     json.dump(meta, open(path, "w"))
 
 
-main(sys.argv[1])
+main(*sys.argv[1:])

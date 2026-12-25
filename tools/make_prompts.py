@@ -277,7 +277,12 @@ FORM_POSES = {
 
 def form(look, keep, n):
     kind, poses = FORM_POSES[n]
-    two = "" if n == "a" else (" Picture 2 is the finished first sheet of the transformed look: copy its armour, colours, size and proportions "
+    if "power-up" in look:  # no armour and no belt on this one
+        poses = poses.replace("one arm thrown up diagonally to the right with a flat hand, the other fist at his belt, shouting",
+                              "knees bent, both fists clenched at his hips, screaming, short dark hair").replace(
+                              "the armour is just forming on his body, his face still partly visible, both fists clenched",
+                              "same crouch, sleeves tearing, muscles swelling, his short hair standing up, half dark and half golden")
+    two = "" if n == "a" else (" Picture 2 is the finished first sheet of the transformed look: copy its look, colours, size and proportions "
                                "EXACTLY.")
     return ("Pixel-art sprite sheet for a 2D side-scrolling beat 'em up (16-bit arcade style). " +
             ("The attached picture shows" if n == "a" else "Picture 1 shows") + " the hero in his normal clothes: keep exactly the same pixel-art "
@@ -303,11 +308,13 @@ FORMS = [
      "on the forearms and calves, webbed armoured boots. The head is fully covered by a rounded shell helmet shaped like a manta ray with one short "
      "dorsal fin, two narrow teal eyes and gill slits on the cheeks.", "Keep from the attached picture: the red headband tails and the cream scarf "
      "flying behind him, and his broad stocky body."),
-    ("gold", "ราชสีห์ผมทอง (สิงห์บลู)", "hero-3.jpg",
-     "Golden lion warrior: his short hair has grown into a big thick golden lion's mane that is swept backwards and down to his shoulders in chunky "
-     "curved locks (a real lion's mane, NOT tall upright spikes), golden eyebrows, amber eyes, small lion fangs. Royal-blue football shirt with torn "
-     "sleeves, golden lion-paw gauntlets with short blunt claws, a gold belt with a plain round buckle, royal-blue shorts, white socks, gold football "
-     "boots. Muscles slightly bigger.", FACE + "the red headband and the cream scarf flying behind him."),
+    ("gold", "ร่างผมทอง (สิงห์บลู)", "hero-3.jpg",
+     "Golden-haired power-up form. His hair is the SAME SHORT LENGTH as in picture 1, but every lock now stands straight up in thick, pointed, bright "
+     "golden-yellow spikes, as if a strong wind blew from below (short hair standing on end: NOT long, nothing hangs down to his neck or shoulders, no "
+     "mane). Golden-yellow eyebrows, fierce bright emerald-green eyes. Noticeably bigger muscles: thick neck, wide shoulders, bulging bare arms. His own "
+     "royal-blue football shirt, now tight over his chest with both sleeves torn off at the shoulders, royal-blue shorts, white socks, his own shoes. "
+     "No belt, no buckle, no armour, no gloves, no cape.", FACE.replace("angry thick eyebrows, ", "") + "the red headband with the golden hair standing up above it, and the "
+     "cream scarf flying behind him."),
     ("rider", "ไรเดอร์สาลิกา (สาลิกาดง)", "hero-4.jpg",
      "Masked magpie motorcycle hero: tight black leather racing suit with wide white vertical stripes on the chest, white padded shoulder and knee "
      "guards shaped like folded wing feathers, long black gloves, black boots with white football studs, a chunky silver belt with a plain round "
@@ -378,20 +385,45 @@ SCENES = [
       "blue shell arms with swept-back forearm fins have grown, his own face, the shell helmet just growing round the back of his head",
       "complete: the manta-ray shell helmet with narrow teal eyes, exactly like picture 2"],
      "his hand pressing the sky-blue shell plate with a teal gem onto his waist, navy tendrils just closing round him like a belt",
-     "the manta-ray shell helmet is growing over his face in separate smooth plates, one fierce eye still visible through the gap, the narrow teal eye on the other side already in place"),
-    ("gold", "ราชสีห์ผมทอง", "hero-3.jpg", "his normal football shirt, shorts, socks and shoes exactly as in picture 1, red headband with two tails, "
-     "cream scarf flying behind him, short dark hair",
-     "a wide gold belt with a big round buckle shaped like a lion's face, an original design, a small amber gem in its forehead",
-     ["holding the golden lion buckle straight out in front of him in one hand, the two loose ends of the belt hanging down",
-      "pulling the gold belt open wide with both hands at chest height, stretched tight between his fists",
-      "pressing the lion buckle against the front of his waist with one hand, the strap swinging round behind him",
-      "the gold belt is now locked round his waist, one arm swept across his chest, the other fist pulled back at his hip"],
-     ["gold football boots have appeared", "his thighs and arms are a little bigger, the royal-blue shirt has torn sleeves",
-      "the golden lion-paw gauntlets have appeared, his hair is still short and dark",
-      "his hair is turning gold from the roots and has grown down to his ears, his eyebrows are golden",
-      "complete: the big thick golden lion's mane swept backwards to his shoulders, amber eyes, small fangs, exactly like picture 2"],
-     "his hand slamming the round golden lion buckle with an amber gem onto the front of the wide gold belt, the clasps just snapping shut",
-     "his short dark hair is turning into a thick golden lion's mane swept backwards, half dark and half gold, one eye already amber, golden eyebrows, small fangs, roaring")]
+     "the manta-ray shell helmet is growing over his face in separate smooth plates, one fierce eye still visible through the gap, the narrow teal eye on the other side already in place")]
+
+
+# the golden form has no item to put on: he powers up, first clean, then the same poses with the energy painted in
+POWER = (
+    "1) normal clothes, short dark hair: standing in a fighting stance, both fists up, glaring to the right\n"
+    "2) normal clothes, short dark hair: feet planted wide apart, knees bent, both fists clenched hard at his hips, head down, teeth gritted, body shaking with effort\n"
+    "3) same crouch, lower: head thrown back, screaming at the sky, veins on his arms, his short dark hair starting to lift\n"
+    "4) same crouch, screaming: muscles swelling, sleeves tearing, his hair half dark and half golden and rising, one eye already green\n"
+    "5) the burst: his back arched, chest out, both arms thrown down and out to the sides with clenched fists, mouth wide open, sleeves gone, ALL his hair golden and standing straight up\n"
+    "6) floating just above the ground, body straight, toes pointing down, arms a little away from his sides, eyes closed, calm, golden hair standing up\n"
+    "7) landed: feet wide apart, one fist pulled back at his hip, the other arm stretched out to the right with a clenched fist, fierce green eyes\n"
+    "8) standing tall and proud, both fists clenched beside his hips, chin slightly down, staring to the right with a confident smile, golden hair standing up")
+
+
+def power(fx):
+    back = (" Pure white background, no text, no logos, no shadows on the ground, and NO glow, flames, lightning or aura."
+            if not fx else " Pure white background, no text, no logos, no shadows on the ground.")
+    return ("Pixel-art sprite sheet for a 2D side-scrolling beat 'em up (16-bit arcade style). " + _TWO + "Draw his power-up transformation in 8 poses, "
+            "in exactly the same pixel-art style, size, scale and outfit as the attached pictures." + back + " Layout: 4 columns x 2 rows, full body, "
+            "exactly the same size and scale in every cell, well separated with plenty of white space, nothing touching the neighbouring pose, character "
+            "FACING RIGHT in all poses:\n" + POWER + "\n" +
+            ("Paint the energy around him: poses 1 and 2 a few small stones and dust lifting off the ground around his feet; poses 3 and 4 thin golden "
+             "lightning crackling over his body and a small flickering golden aura; pose 5 a huge explosive golden aura shooting upwards like a flame, with "
+             "lightning; poses 6, 7 and 8 a tall steady golden flame-shaped aura around his whole body. The aura stays inside its own cell and he stays "
+             "clearly visible in front of it.\n" if fx else "") +
+            "The hair is always SHORT: it only changes colour and stands straight up in thick pointed spikes, it never grows and nothing hangs down to his "
+            "neck. No belt, no buckle, no armour, no gloves in any pose.\n"
+            "Clothes: poses 1 to 3 exactly as in picture 1; poses 5 to 8 exactly as in picture 2. The red headband with two tails and the cream scarf "
+            "flying behind him are in every pose.")
+
+
+POWER_CLOSE = (
+    "Draw one picture split into two wide panels, one above the other, the same size, separated by a thick pure white line. Detailed pixel art, strong "
+    "golden rim light from the right, plain pure black background in both panels, no text, no logos, no belt.\n"
+    "TOP PANEL: cinematic close-up of his clenched fist and forearm, veins standing out, the muscles swelling, the torn edge of the royal-blue sleeve at "
+    "the side, a few thin golden sparks.\n"
+    "BOTTOM PANEL: cinematic close-up of his head and shoulders, facing right, screaming. His SHORT hair is standing straight up in thick pointed spikes, "
+    "the roots still dark and the tips already bright gold, one eyebrow already golden, one eye already bright green, red headband, cream scarf round his neck.")
 _TWO = "Picture 1 shows the young man in his normal clothes. Picture 2 shows the same man transformed. "
 
 
@@ -415,18 +447,21 @@ def scene(n, normal, item, poses, steps, waist, head):
             f"BOTTOM PANEL: cinematic close-up of his head and shoulders, facing right, {head}, cream scarf round his neck.")
 
 
-team("scene", "ฉากแปลงร่าง อีก 3 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 แล้ว gen พร้อมกันได้ทั้ง 3 แผ่น", "#1f9d63", [
+team("scene", "ฉากแปลงร่าง อีก 2 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 แล้ว gen พร้อมกันได้ทั้ง 3 แผ่น", "#1f9d63", [
     (f"{key}-{n}", "ฉากแปลงร่าง", f"{th} {what}", ref, scene(n, *rest)) for key, th, ref, *rest in SCENES
-    for n, what in (("e", "แผ่น 5 สวมของแปลงร่าง 6 ท่า"), ("f", "แผ่น 6 ค่อยๆ กลายร่าง 6 ขั้น"), ("g", "แผ่น 7 ภาพซูม"))])
+    for n, what in (("e", "แผ่น 5 สวมของแปลงร่าง 6 ท่า"), ("f", "แผ่น 6 ค่อยๆ กลายร่าง 6 ขั้น"), ("g", "แผ่น 7 ภาพซูม"))] + [
+    ("gold-e", "ฉากแปลงร่าง", "ร่างผมทอง แผ่น 5 เบ่งพลัง 8 ท่า ไม่มีเอฟเฟค", "hero-3.jpg", power(False)),
+    ("gold-f", "ฉากแปลงร่าง", "ร่างผมทอง แผ่น 6 เบ่งพลัง 8 ท่าเดิม มีออร่าทอง", "hero-3.jpg", power(True)),
+    ("gold-g", "ฉากแปลงร่าง", "ร่างผมทอง แผ่น 7 ภาพซูม กำหมัด กับ ผมกำลังตั้ง", "hero-3.jpg", _TWO + POWER_CLOSE)])
 
-team("down", "ท่าล้มของร่างแปลง อีก 3 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบแผ่น 1 นั้น (ภาพที่ให้ไว้คือชุดธรรมดา)", "#4a6fb5", [
-    (key, "ท่าล้ม", f"{th} แผ่น 8 โดนตี ล้ม นอน ลุก", ref, _REF + "draw 6 more poses of him, always wearing the full transformed armour, " + _PLAIN + """
+team("down", "ท่าล้มของร่างแปลง อีก 2 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบแผ่น 1 นั้น (ภาพที่ให้ไว้คือชุดธรรมดา)", "#4a6fb5", [
+    (key, "ท่าล้ม", f"{th} แผ่น 8 โดนตี ล้ม นอน ลุก", ref, _REF + "draw 6 more poses of him, always in the full transformed look, " + _PLAIN + """
 1) hit hard in the face, head snapped back, leaning backwards, one foot off the ground
 2) knocked off his feet, falling backwards through the air, one arm reaching out
 3) about to hit the ground on his back, both legs in the air
 4) lying flat on his back on the ground, knocked out, HEAD ON THE LEFT, feet on the right, arms on the ground
 5) getting up: down on one knee, one hand on the ground, looking to the right
-6) dazed: standing hunched over with his legs apart, one hand on his knee, head hanging""") for key, th, ref, *_ in SCENES])
+6) dazed: standing hunched over with his legs apart, one hand on his knee, head hanging""") for key, th, ref, *_ in SCENES + [("gold", "ร่างผมทอง", "hero-3.jpg")]])
 
 # the three super moves of the other looks, six poses each; the fire, the beam and the light are made in the game
 FORM_SUPER = {
@@ -447,12 +482,12 @@ The sword (the same in every pose): long curved single-edged blade, black handle
 2) both hands rising in front of his chest, palms facing each other with an empty space between them, roaring
 3) both arms stretched straight up over his head, palms up, carrying something huge and heavy that is NOT drawn, knees bent
 4) jumping high, body arched backwards like a bow, both arms far back behind his head
-5) throwing it down to the right with both arms, body bent forward, mane flying
+5) throwing it down to the right with both arms, body bent forward, golden hair standing up
 6) landed on both feet, one arm stretched out to the right, chest out, proud""")}
-team("super", "ไม้ตายของร่างแปลง อีก 3 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบแผ่น 1 นั้น (ภาพที่ให้ไว้คือชุดธรรมดา)", "#d8432f", [
+team("super", "ไม้ตายของร่างแปลง อีก 2 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบแผ่น 1 นั้น (ภาพที่ให้ไว้คือชุดธรรมดา)", "#d8432f", [
     (key, "ไม้ตาย", f"{th} แผ่น 9 {FORM_SUPER[key][0]}", ref, _REF + "draw 6 more poses of his special move, always wearing the full transformed look, " +
      _PLAIN + "\n" + FORM_SUPER[key][1] + "\nDo not draw any flames, beams, balls of light or energy: they are added in the game.")
-    for key, th, ref, *_ in SCENES])
+    for key, th, ref, *_ in SCENES + [("gold", "ร่างผมทอง", "hero-3.jpg")]])
 
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
@@ -460,8 +495,8 @@ DONE = {"manu", "liverpool", "everton", "newcastle"}
 KEEP = {"newcastle-1-quay"}
 DONE_IDS = {"villa-boss", "villa-minion-a", "villa-minion-b", "spurs-boss", "spurs-minion-a", "spurs-minion-b", "city-boss", "city-minion-a", "city-minion-b",
             "sunderland-boss", "sunderland-minion-a", "sunderland-minion-b",
-            "form-oni-a", "form-oni-b", "form-oni-d", "scene-oni-e", "scene-oni-g", "down-oni", "super-oni",
-            "form-rider-a", "form-rider-b", "form-rider-c", "form-rider-d", "extra-tv-uncle", "extra-tv-stand", "extra-tv-set", "extra-stats-guru", "extra-stats-stand",
+            "form-oni-a", "form-oni-b", "form-oni-d", "scene-oni-e", "scene-oni-f", "scene-oni-g", "down-oni", "super-oni",
+            "form-rider-a", "form-rider-b", "form-rider-c", "form-rider-d", "extra-celebrity-fan", "extra-news-anchor", "extra-ex-player", "extra-tv-uncle", "extra-tv-stand", "extra-tv-set", "extra-stats-guru", "extra-stats-stand",
             "sunderland-1-alley", "sunderland-2-shrine", "sunderland-3-pitch", "villa-1-garden", "villa-2-hall", "villa-3-pitch",
             "spurs-1-farm", "spurs-2-coop", "spurs-3-ring", "city-1-harbour", "city-2-cabin", "city-3-deck",
             "belt-a", "belt-b", "belt-c", "form-oni-c", "form-bio-c", "form-gold-c",  # walks are made from the ordinary ones
@@ -489,7 +524,7 @@ def main(out):
         first = ["form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
-            t["items"].sort(key=lambda i: ["oni", "bio", "gold"].index(i["id"].split("-")[1]) if t["key"] == "form" else 0)
+            t["items"].sort(key=lambda i: ["gold", "oni", "bio"].index(i["id"].split("-")[1]) if t["key"] in ("form", "super", "scene", "down") else 0)
         json.dump(left, f, ensure_ascii=False, indent=1)
     print({t["key"]: len(t["items"]) for t in left})
 
