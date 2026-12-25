@@ -70,6 +70,7 @@ class Ent:
 	var tvx := 0.0  # the uncle's television: where it stands, how high it is and how fast it falls
 	var tvz := 0.0
 	var tvv := 0.0
+	var tvh := 0.0  # the height it floats at now
 	var mood := 0  # the guru's hologram: frames left of cheering (>0) or of fright (<0)
 	var burn := 0  # frames left on fire (red super)
 	var daze := 0  # gold super: frames of dizziness waiting for him when he gets up
@@ -260,7 +261,7 @@ const STAND_N := 4  # claims per visit
 const STAND_S := .72  # drawn size: smaller than its owner
 const STAND_CHEER := ["เฮ!! สะใจ!!", "เฮ!! ตรงตามโมเดล!", "เฮ!! เห็นมั้ย สถิติไม่โกหก!", "เฮ!! โดนเต็ม xG!"]
 const STAND_PANIC := ["เฮ้ย!! นอกโมเดล!", "เฮ้ย!! ไม่มีในข้อมูล!", "เฮ้ย!! ค่าผิดปกติ!", "เฮ้ย!! กราฟตก!"]
-const TV_UP := 62.0  # how high the television floats
+const TV_UP := 84.0  # how high the television floats; it rises over anyone it would cover
 const TV_NM := "ลุงรีโมต"
 const TV_LINES := [["ปีนี้แชมป์แน่นอนครับพี่น้อง!!", "แชมป์ 100%"], ["แพ้ห้านัดเอง ยังลุ้นแชมป์ได้สบาย!", "ยังทัน!"], ["ที่แปดของตาราง คือการพักเหนื่อยครับ!", "ที่ 8"],
 	["นัดนี้เราแพ้... แต่ชนะใจกรรมการ!", "ใจล้วนๆ"], ["ฤดูกาลหน้าของเราชัวร์! พูดมาสิบปีแล้ว!", "ปีหน้า!"], ["ครองบอลแดนตัวเอง 80% ใครจะสู้เรา!", "80%"],
@@ -779,34 +780,47 @@ func formBlast() -> void:
 		if e.hp > 0 and not is_boss(e) and e.state != "down" and absf(e.x - P.x) < 170 and absf(e.y - P.y) < 70:
 			hit(P, e, 6, true, sg1(e.x - P.x) * 9)
 
-# the full transformation scene: he strikes the pose, the armour flies onto him, he stands transformed
-const MORPH_T := 180
-const MORPH_A := 66.0  # the armour starts to arrive
-const MORPH_B := 112.0  # done
+# the clock of the full transformation scene, in frames (see drawMorph); shorter after the first time in a stage
+const MORPH_T := 312
+const MORPH_POSE := 44.0  # from his eyes to the pose
+const MORPH_BUCKLE := 106.0  # the dash into the belt
+const MORPH_A := 124.0  # the armour: three cuts, each landing MORPH_HIT frames in
+const MORPH_CUT := 27.0
+const MORPH_HIT := 12.0
+const MORPH_DARK := 205.0  # silence
+const MORPH_B := 232.0  # the burst
 
 func morphStep() -> void:
 	var was := morphT
 	morphT = MORPH_T - cutin
 	var at := func(t: float) -> bool: return was < t and morphT >= t
-	if at.call(3.0):
+	if at.call(3.0): snd(70, .7, "triangle", .08)
+	if at.call(26.0): snd(1760, .3, "triangle", .05)
+	if at.call(MORPH_POSE):
 		whoosh(1.2)
-		snd(220, .5, "triangle", .06)
+		thud(.7)
 	for i in 5:
-		if at.call(16.0 + i * 10): snd(330 + 110 * i, .16, "triangle", .05)
+		if at.call(MORPH_POSE + 10 + i * 10): snd(330 + 110 * i, .18, "triangle", .05)
+	for i in 2:
+		if at.call(MORPH_POSE + 25 + i * 14): thud(.6)
+	if at.call(MORPH_BUCKLE): whoosh(1.6)
 	if at.call(MORPH_A):
-		thud(1.2)
-		rumble(.4, .5)
 		snd(120, .6, "sawtooth", .05)
-	for i in 5:
-		if at.call(MORPH_A + 8 + i * 7):
-			matSnd("pipe", .35)
-			whoosh(.6)
+		rumble(.4, .5)
+	for i in 3:
+		if at.call(MORPH_A + i * MORPH_CUT + 1): whoosh(1.0)
+		if at.call(MORPH_A + i * MORPH_CUT + MORPH_HIT):
+			matSnd("pipe", .6)
+			thud(1.1)
+			rumble(.7, .15)
+	if at.call(MORPH_DARK + 9): snd(990, .4, "triangle", .07)
 	if at.call(MORPH_B):
-		thud(1.4)
+		thud(1.5)
 		roar(1.0)
-		rumble(1.0, .4)
-		snd(60, .6, "triangle", .1)
+		rumble(1.0, .5)
+		snd(60, .7, "triangle", .1)
 		snd(880, .5, "triangle", .06)
+	if at.call(MORPH_B + 22): thud(.9)
 
 # back to his own shirt
 func endForm() -> void:
@@ -1797,8 +1811,13 @@ func tvFall(e: Ent) -> void:
 		for sd in [-1, 1]: fx.append({k = "dust", x = e.tvx + sd * 24, y = e.y, t = 0})
 
 func tvFollow(e: Ent) -> void:
-	var to := clampf(e.x + (74 if e.tvx > e.x else -74), cam + 64, cam + W - 64)
-	if e.mood >= 0: e.tvx = lerpf(e.tvx, to, .06)
+	var to := clampf(e.x + (90 if e.x > P.x else -90), cam + 64, cam + W - 64)  # on the far side of him, away from the fight
+	var cross := absf(to - e.tvx) > 40  # changing sides: up and over the heads first
+	if e.mood >= 0 and (not cross or e.tvh > 125): e.tvx += clampf((to - e.tvx) * .06, -5, 5)
+	var up := 150.0 if cross else TV_UP
+	for o in [P] + foes:
+		if o.hp > 0 and absf(o.x - e.tvx) < 74: up = maxf(up, minf(196, e.y - o.y + 142 + o.z))
+	e.tvh = lerpf(maxf(e.tvh, TV_UP), up, .16)
 	if e.tvz <= 0 and e.tvv == 0 and e.mood > 0: e.tvv = 5.5  # jumps for joy
 	if e.tvz > 0 or e.tvv > 0:
 		e.tvv -= .8
@@ -1870,7 +1889,7 @@ func stand_gone(e: Ent, broken := true) -> void:
 func tvGone(e: Ent, broken: bool) -> void:
 	e.ucd = 0
 	e.mood = 0
-	fx.append({k = "tv", x = e.tvx, y = e.y, z = e.tvz + TV_UP, t = 0, n = 120 if broken else 40, br = broken, bang = false})
+	fx.append({k = "tv", x = e.tvx, y = e.y, z = e.tvz + maxf(e.tvh, TV_UP), t = 0, n = 120 if broken else 40, br = broken, bang = false})
 	if not broken: snd(500, .2, "triangle", .04)
 	if autotest: move_count["stand_gone"] = int(move_count.get("stand_gone", 0)) + 1
 
@@ -4560,7 +4579,9 @@ func step() -> void:
 				return
 			if cutin > 0:  # the world waits while the super move cut-in shows
 				if cutForm and pressed.get("f", false) and morphT > 12: cutin = mini(cutin, 1)
-				cutin = maxi(0, cutin - (2 if (formSeen if cutForm else supSeen) else 1))
+				var quick := formSeen if cutForm else supSeen
+				if cutForm and formHas("morph_0"): quick = quick and cutin % 3 != 0  # the full scene keeps its weight
+				cutin = maxi(0, cutin - (2 if quick else 1))
 				if cutForm and formHas("morph_0"): morphStep()
 				if cutin == 0:
 					if cutForm: formBlast()
@@ -5817,7 +5838,7 @@ func drawTv(e: Ent) -> void:
 		if e.hp < e.mx_hp * .3 and hashf(fl(G / 5.0)) < .3: k = "static"
 	ell(x, y, 34 * maxf(.4, 1 - e.tvz / 500), 8, Color(0, 0, 0, .42))
 	if k != "off": ell(x, y, 42, 10, Color(.4, .75, 1, .16 + .03 * sin(G * .5)))  # the light of the screen
-	tvPose(k, x, y, TV_UP + e.tvz + sin(G * .07) * 4)
+	tvPose(k, x, y, maxf(e.tvh, TV_UP) + e.tvz + sin(G * .07) * 4)
 
 func drawFS(e: Ent, key: String) -> void:
 	var M: Dictionary = META.foes[key]
@@ -6535,7 +6556,8 @@ func drawBubble(e: Ent) -> void:
 	var w := FB.get_string_size(e.say, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 24
 	var bx := e.x + e.uy if stand_on(e) else e.x  # the spirit does the talking
 	var x := clampf(bx, cam + w / 2 + 8, cam + W - w / 2 - 8)
-	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] and not stand_on(e) else (204.0 if e.k == "h" else ((TV_UP + 122.0 if e.look == "gtv" else 198.0) if stand_on(e) else 172.0))))
+	var y := e.y - e.z - (222.0 if is_boss(e) else (100.0 if e.state in ["down", "dead"] and not stand_on(e) else (204.0 if e.k == "h" else ((maxf(e.tvh, TV_UP) + 122.0 if e.look == "gtv" else 198.0) if stand_on(e) else 172.0))))
+	if e.look == "gtv": y = maxf(y, 128)
 	var bg := Color(1, 1, 1, .95)
 	rr(x - w / 2, y - 17, w, 34, 12, bg)
 	draw_colored_polygon(PackedVector2Array([Vector2(bx - 7, y + 16), Vector2(bx + 7, y + 16), Vector2(bx, y + 28)]), cc(bg))
@@ -6584,100 +6606,212 @@ func drawGrade() -> void:
 		text("โบนัส +%s" % fmt(grade_bonus), px, py + 190, 16, gc)
 
 # Super move cut-in: a dark band slides over the screen with the hero's art and the move name.
-const MORPH_S := 2.0  # the large pictures are drawn at this scale
+# The scene, shot by shot: his eyes; the pose and the belt gathering light; the belt close up; the armour landing
+# on legs, chest and head; darkness with only the eyes lit; and the burst. Points are pixels of the large pictures.
+const MORPH_EYES := Vector2(172, 66)
+const MORPH_BELT := Vector2(150, 214)
+const MORPH_VISOR := Vector2(165, 80)
+const MORPH_PARTS := [[Vector2(175, 312), 2.1, 226, 400], [Vector2(178, 166), 2.2, 122, 226], [Vector2(168, 74), 2.9, 0, 122]]  # looked at, zoom, rows covered
 
 func drawMorph() -> void:
 	var F := formOf()
 	var c := Color(F.c1)
 	var c2 := Color(F.c2)
 	var t := morphT
-	var a := clampf(minf(t / 8.0, cutin / 8.0), 0, 1)
 	var oga := ga
-	ga = a
-	rect(0, 0, W, H, Color(.015, .02, .04, .93))
-	var ph := 0 if t < MORPH_A else (1 if t < MORPH_B else 2)
-	var push := 1.0 + .08 * minf(1, t / MORPH_B)  # the camera creeps closer
-	var foot := Vector2(W / 2.0 + (150.0 * ease(clampf((t - MORPH_B) / 16.0, 0, 1), .3)), H - 62)
-	var mid := foot - Vector2(0, 190)
-	var belt := foot - Vector2(0, 158 * push)
-	# behind him
-	if ph < 2:
-		for i in 3: circ(belt.x, belt.y, (120 + 60 * i) * (1 + .06 * sin(t * .2 + i)), Color(c.r, c.g, c.b, .07 + .04 * ph))
-	else:
-		var q := t - MORPH_B
-		for i in 36:  # light bursting out from behind him
-			var an := i * TAU / 36 + .02 * sin(t * .1)
-			var d := Vector2(cos(an), sin(an))
-			var n := Vector2(-d.y, d.x) * (7 + 12 * hashf(i))
-			var far := minf(1, q / 10.0) * 900
-			draw_colored_polygon(PackedVector2Array([mid + d * 70, mid + d * far + n, mid + d * far - n]), cc(Color(c.r, c.g, c.b, .34) if i % 2 == 0 else Color(1, 1, 1, .13)))
-		for i in 3:
-			var z := (q - i * 7) * 24
-			if z > 0 and z < 900: ells(foot.x, foot.y - 8, z, z * .28, Color(c2.r, c2.g, c2.b, 1 - z / 900), 6)
-	ell(foot.x, foot.y, 120, 20, Color(0, 0, 0, .6))
-	ells(foot.x, foot.y, 130 + 8 * sin(t * .3), 24, Color(c.r, c.g, c.b, .8), 3)
-	morphWind(foot, t, c, ph, false)
-	# the man himself
-	var k := "morph_%d" % ph
-	if ph == 1 and t < MORPH_A + 16 and int(t / 3.0) % 2 == 0: k = "morph_0"  # the two looks flicker
-	var ab := kit_ab(k)
-	var j := Vector2(rnd(-3, 3), rnd(-2, 2)) if ph == 1 else Vector2.ZERO
-	var z := MORPH_S * push * (1.0 + .16 * maxf(0, 1 - (t - MORPH_B) / 9.0) if ph == 2 else 1.0)
-	xf(Transform2D(0, Vector2(z, z), 0, foot + j))
-	draw_texture(kit_tex(k), -ab, cc(Color(1.7, 1.7, 1.7) if ph == 1 and int(t / 2.0) % 4 == 0 else Color.WHITE))
-	xr()
-	# in front of him
-	morphWind(foot, t, c, ph, true)
-	if ph == 0:  # the belt lights up and gathers strength
-		var g := clampf((t - 14) / 50.0, 0, 1)
-		for i in 12:
-			var an := i * TAU / 12 + t * .09
-			var d := Vector2(cos(an), sin(an))
-			line(belt.x + d.x * 14, belt.y + d.y * 14, belt.x + d.x * (20 + 70 * g), belt.y + d.y * (20 + 70 * g), 1 + 3 * g, Color(c2.r, c2.g, c2.b, .8 * g))
-		circ(belt.x, belt.y, 6 + 20 * g + 3 * sin(t * .8), Color(c.r, c.g, c.b, .75 * g))
-		circ(belt.x, belt.y, 3 + 11 * g, Color(1, 1, 1, g))
-		for i in 26:  # specks sucked into it
-			var q := fmod(t * .022 + hashf(i), 1.0)
-			var an := hashf(i + 40) * TAU + q * 1.5
-			circ(belt.x + cos(an) * 330 * (1 - q), belt.y + sin(an) * 230 * (1 - q), 1.5 + 2.5 * q, Color(c2.r, c2.g, c2.b, q))
-	elif ph == 1:
-		var q := (t - MORPH_A) / (MORPH_B - MORPH_A)
-		for i in 5:  # lightning out of the belt
-			if hashf(i * 9 + fl(t / 2.0)) < .3: continue
-			var p := belt
-			var an := hashf(i * 3 + fl(t / 4.0)) * TAU
-			for n in 7:
-				var e := p + Vector2(cos(an), sin(an)) * 32 + Vector2(rnd(-15, 15), rnd(-15, 15))
-				line(p.x, p.y, e.x, e.y, 7, Color(c.r, c.g, c.b, .45))
-				line(p.x, p.y, e.x, e.y, 2.5, Color(1, 1, 1, .95))
-				p = e
-		for i in 34:  # pieces of the new armour flying in
-			var w := clampf((q - hashf(i) * .55) / .45, 0, 1)
-			if w <= 0 or w >= 1: continue
-			var an := hashf(i + 70) * TAU + w * 2.4
-			var o := mid + Vector2(cos(an) * 520, sin(an) * 330) * pow(1 - w, 1.4) + Vector2(rnd(-2, 2), 90 * (hashf(i + 9) - .5))
-			morphBit(o, an + t * .15, 13 + 11 * hashf(i + 5), i, F)
-		ells(belt.x, belt.y, 40 + 260 * q, 30 + 190 * q, Color(c2.r, c2.g, c2.b, 1 - q), 5)
-	# white flashes at both changes
-	for m in [[MORPH_A, 9.0], [MORPH_B, 14.0]]:
+	ga = clampf(minf(t / 8.0, cutin / 8.0), 0, 1)
+	var a := ga
+	rect(0, 0, W, H, Color(.012, .016, .03, .97 if t > 8 else .93))
+	var bars := 44.0
+	if t < MORPH_POSE: bars = morphEyes(t, c, c2)
+	elif t < MORPH_A: morphCharge(t, c, c2)
+	elif t < MORPH_DARK: morphArmour(t, F)
+	elif t < MORPH_B: morphDark(t, c, c2)
+	else: morphBurst(t, F)
+	for m in [[MORPH_POSE, 5.0, .7], [MORPH_A, 10.0, 1.0], [MORPH_B, 16.0, 1.0]]:  # white flashes at the cuts
 		var q: float = t - m[0]
-		if q >= -3 and q < m[1]: rect(0, 0, W, H, Color(1, 1, 1, .95 * (1 - maxf(0, q) / m[1])))
-	# cinema bars, and the name slamming in
-	var bh := 44 * minf(1, t / 14.0)
-	rect(0, 0, W, bh, Color(0, 0, 0, 1))
-	rect(0, H - bh, W, bh, Color(0, 0, 0, 1))
-	if ph == 0 and t > 20: stext("แปลงร่าง" + ".".repeat(clampi(int((t - 20) / 10.0), 0, 3)), 90, 130, 46, c2, "left")
-	if ph == 2:
-		var q := clampf((t - MORPH_B - 6) / 9.0, 0, 1)
-		if q > 0:
-			var hit_ := Vector2(rnd(-5, 5), rnd(-4, 4)) if t < MORPH_B + 24 else Vector2.ZERO
-			stext(F.nm, 60 + hit_.x, 200 + hit_.y, roundf(58 * (2.6 - 1.6 * q)), F.c1, "left")
-			ga = a * q
-			stext(String(SAVE.name), 64, 262, 32, "#ffffff", "left")
-			text(F.pt, 64, 300, 20, F.c2, "left")
+		if q >= 0 and q < m[1]: rect(0, 0, W, H, Color(1, 1, 1, m[2] * (1 - q / m[1])))
+	rect(0, 0, W, bars, Color(0, 0, 0, 1))
+	rect(0, H - bars, W, bars, Color(0, 0, 0, 1))
 	ga = a * .8
-	text("กด %s ข้าม" % kb_name("f"), W - 24, H - 22, 14, "#9fb4bc", "right")
+	text("กด %s ข้าม" % kb_name("f"), W - 24, H - 16, 14, "#9fb4bc", "right")
 	ga = oga
+
+# a large picture with its point p at the screen point o; rows y0..y1 only when given
+func morphPic(k: String, p: Vector2, o: Vector2, z: float, col := Color.WHITE, y0 := 0, y1 := 9999) -> void:
+	var tex := kit_tex(k)
+	y1 = mini(y1, tex.get_height())
+	xf(Transform2D(0, Vector2(z, z), 0, o))
+	draw_texture_rect_region(tex, Rect2(-p.x, y0 - p.y, tex.get_width(), y1 - y0), Rect2(0, y0, tex.get_width(), y1 - y0), cc(col))
+	xr()
+
+func morphStreaks(t: float, n: int, spd: float, c: Color) -> void:
+	for i in n:
+		var len_ := 120 + 260 * hashf(i + 3)
+		var x := W - fposmod(t * spd * (.6 + .8 * hashf(i + 11)) + hashf(i) * 1700, W + 500)
+		rect(x, 40 + hashf(i + 21) * (H - 80), len_, 2 + 4 * hashf(i + 31), Color(c.r, c.g, c.b, .12 + .3 * hashf(i + 41)))
+
+# a star of light with a long level flare
+func morphGlint(o: Vector2, s_: float, c: Color) -> void:
+	for q in [[1.0, .25], [.6, .5], [.3, 1.0]]:
+		var w: float = s_ * q[0]
+		var cl := c.lerp(Color.WHITE, q[1])
+		cl.a = q[1]
+		draw_colored_polygon(PackedVector2Array([o + Vector2(-w * 3, 0), o + Vector2(0, -w * .13), o + Vector2(w * 3, 0), o + Vector2(0, w * .13)]), cc(cl))
+		draw_colored_polygon(PackedVector2Array([o + Vector2(0, -w), o + Vector2(w * .13, 0), o + Vector2(0, w), o + Vector2(-w * .13, 0)]), cc(cl))
+
+func morphEyes(t: float, c: Color, c2: Color) -> float:
+	morphStreaks(t, 26, 26, c)
+	morphPic("morph_0", MORPH_EYES, Vector2(W / 2.0 + 30 - t * .9, H / 2.0), 4.6 + t * .012)
+	if t > 24 and t < 42: morphGlint(Vector2(W / 2.0 + 62 - t * .9, H / 2.0 - 10), 110 * sin((t - 24) / 18.0 * PI), c2)
+	return H / 2.0 - 112 * ease(clampf(t / 16.0, 0, 1), .25)  # the black opens to a slit
+
+func morphCharge(t: float, c: Color, c2: Color) -> void:
+	var q := t - MORPH_POSE
+	var near := ease(clampf((t - MORPH_BUCKLE) / (MORPH_A - MORPH_BUCKLE), 0, 1), 2.6)  # the dash into the buckle
+	var z := lerpf(1.0 + .0012 * q, 5.5, near)
+	var o := Vector2(W / 2.0, lerpf(H - 62 - 162 * z, H / 2.0, minf(1, near * 3)))
+	var g := clampf((q - 8) / 46.0, 0, 1)
+	for i in 3:  # a slow wheel of light behind him
+		var r := (118 + 58 * i) * (.7 + .3 * ease(minf(1, q / 18.0), .3)) * z
+		draw_arc(o - Vector2(0, 26), r, 0, TAU, 60, cc(Color(c.r, c.g, c.b, .5 - .12 * i)), 3)
+		for j in 12 + 8 * i:
+			var an := j * TAU / (12 + 8 * i) + t * (.012 if i % 2 else -.018)
+			var d := Vector2(cos(an), sin(an))
+			draw_line(o - Vector2(0, 26) + d * r, o - Vector2(0, 26) + d * (r + 16 * z), cc(Color(c2.r, c2.g, c2.b, .55)), 3)
+	var foot := o + Vector2(0, 162 * z)
+	ell(foot.x, foot.y, 130 * z, 20 * z, Color(0, 0, 0, .6))
+	if near < .05: morphWind(foot, t, c, 1, false)
+	morphPic("morph_0", MORPH_BELT, o + Vector2(rnd(-2, 2), rnd(-1, 1)) * g, z)
+	if near < .05: morphWind(foot, t, c, 1, true)
+	for i in 34:  # specks sucked into the belt
+		var w := fmod(t * .024 + hashf(i), 1.0)
+		var an := hashf(i + 40) * TAU + w * 1.5
+		circ(o.x + cos(an) * 420 * (1 - w), o.y + sin(an) * 300 * (1 - w), 1.5 + 3 * w, Color(c2.r, c2.g, c2.b, w))
+	for i in 14:
+		var an := i * TAU / 14 + t * .07
+		var d := Vector2(cos(an), sin(an))
+		var far := (24 + 90 * g + 14 * sin(t * .5 + i * 2)) * z
+		draw_colored_polygon(PackedVector2Array([o + d * 8 * z + Vector2(-d.y, d.x) * 4 * g * z, o + d * far, o + d * 8 * z - Vector2(-d.y, d.x) * 4 * g * z]), cc(Color(c2.r, c2.g, c2.b, .6 * g)))
+	circ(o.x, o.y, (8 + 20 * g + 2 * sin(t * .8)) * z, Color(c.r, c.g, c.b, .6 * g))
+	circ(o.x, o.y, (4 + 11 * g) * z, Color(1, 1, 1, g))
+	if near <= 0 and q > 20:
+		var w := clampf((q - 20) / 7.0, 0, 1)
+		stext("แปลง", 70, 190, roundf(76 * (2.2 - 1.2 * w)), c2, "left")
+		if q > 34: stext("ร่าง!!", 70, 290, roundf(92 * (2.2 - 1.2 * clampf((q - 34) / 7.0, 0, 1))), c, "left")
+
+func morphArmour(t: float, F: Dictionary) -> void:
+	var c := Color(F.c1)
+	var c2 := Color(F.c2)
+	var n := mini(2, int((t - MORPH_A) / MORPH_CUT))
+	var q := t - MORPH_A - n * MORPH_CUT
+	var pt: Array = MORPH_PARTS[n]
+	var on := q >= MORPH_HIT
+	var o := Vector2(W / 2.0 + (22 - q * 1.5) * (1 if n % 2 else -1), H / 2.0)
+	if on: o += Vector2(rnd(-9, 9), rnd(-7, 7)) * maxf(0, 1 - (q - MORPH_HIT) / 8.0)
+	var z: float = pt[1] * (1 + .004 * q + (.1 * maxf(0, 1 - (q - MORPH_HIT) / 6.0) if on else 0.0))
+	morphStreaks(t, 40, 44, c)
+	circ(o.x, o.y, 230 + 12 * sin(t * .4), Color(c.r, c.g, c.b, .13))
+	for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)]:
+		morphPic("morph_s", pt[0], o + d, z, Color(c.r, c.g, c.b, .55))
+	morphPic("morph_s", pt[0], o, z, c.lerp(Color.WHITE, .5 + .2 * sin(t * .9)))
+	for i in n: morphPic("morph_2", pt[0], o, z, Color.WHITE, MORPH_PARTS[i][2], MORPH_PARTS[i][3])
+	if on:
+		var w := maxf(0, 1 - (q - MORPH_HIT) / 7.0)
+		morphPic("morph_2", pt[0], o, z, Color(1 + 2 * w, 1 + 2 * w, 1 + 2 * w), pt[2], pt[3])
+		var k := q - MORPH_HIT
+		for i in 2: ells(o.x, o.y, 90 + k * (34 + 16 * i), 60 + k * (22 + 10 * i), Color(c2.r, c2.g, c2.b, maxf(0, 1 - k / 13.0)), 7)
+		for i in 26:  # sparks and loose pieces thrown off
+			var an := hashf(i + n * 50) * TAU
+			var d := Vector2(cos(an), sin(an) * .8)
+			var far := 90 + k * (10 + 22 * hashf(i + 7))
+			if i % 3 == 0: morphBit(o + d * far, an + k * .2, 13, i, F)
+			else: draw_line(o + d * far, o + d * (far + 30 * w + 4), cc(Color(1, 1, .85, 1 - k / 14.0)), 3)
+		if n == 2 and k > 4: morphGlint(o + (MORPH_VISOR - pt[0]) * z, 120 * sin(clampf((k - 4) / 11.0, 0, 1) * PI), c)
+	else:
+		for i in 30:  # pieces of the new armour rushing in
+			var w := clampf(q / MORPH_HIT * 1.25 - hashf(i) * .25, 0, 1)
+			var an := hashf(i + 70 + n * 31) * TAU + w * 1.3
+			var at := o + Vector2(cos(an) * 620, sin(an) * 420) * pow(1 - w, 1.3) + Vector2(hashf(i + 5) - .5, hashf(i + 9) - .5) * 170 * w
+			morphBit(at, an + t * .12, 16 + 14 * hashf(i + 5), i, F)
+	rect(0, 0, W, H, Color(1, 1, 1, .55 * maxf(0, 1 - absf(q - MORPH_HIT) / 3.0)))
+
+func morphDark(t: float, c: Color, c2: Color) -> void:
+	var q := t - MORPH_DARK
+	var foot := Vector2(W / 2.0, H - 62)
+	ga *= 1.0
+	rect(0, 0, W, H, Color(0, 0, 0, 1))
+	var ab := kit_ab("morph_2")
+	morphPic("morph_s", ab, foot + Vector2(-2, -2), 1.04, Color(c.r, c.g, c.b, .35 * minf(1, q / 14.0)))  # only the edge of him
+	morphPic("morph_2", ab, foot, 1.04, Color(.05, .06, .08))
+	var e := foot + (MORPH_VISOR - ab) * 1.04
+	var g := clampf((q - 8) / 8.0, 0, 1)
+	for sd in [-1, 1]:
+		var p := e + Vector2(sd * 19, -1)
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-15 * sd, 7), p + Vector2(13 * sd, -9), p + Vector2(11 * sd, 11)]), cc(Color(c.r, c.g, c.b, g)))
+		circ(p.x, p.y, 26, Color(c.r, c.g, c.b, .22 * g))
+	if q > 9: morphGlint(e, 150 * g * (.8 + .2 * sin(q)), c)
+	for i in 3:  # everything is drawn in, just before it bursts
+		var r := 520 * fposmod(1 - q / 20.0 + i / 3.0, 1.0)
+		draw_arc(foot - Vector2(0, 170), r, 0, TAU, 60, cc(Color(c2.r, c2.g, c2.b, .22 * (1 - r / 520))), 3)
+
+func morphBurst(t: float, F: Dictionary) -> void:
+	var c := Color(F.c1)
+	var c2 := Color(F.c2)
+	var q := t - MORPH_B
+	var foot := Vector2(W / 2.0 + 165.0 * ease(clampf((q - 10) / 18.0, 0, 1), .3), H - 62)
+	var mid := foot - Vector2(0, 200)
+	if q < 20: foot += Vector2(rnd(-7, 7), rnd(-5, 5)) * (1 - q / 20.0)
+	rect(0, 0, W, H, Color(c.r * .3, c.g * .3, c.b * .3, .5))
+	for i in 36:  # light bursting out from behind him
+		var an := i * TAU / 36 + .004 * t
+		var d := Vector2(cos(an), sin(an))
+		var n := Vector2(-d.y, d.x) * (9 + 16 * hashf(i))
+		var far := minf(1, q / 10.0) * 1000
+		draw_colored_polygon(PackedVector2Array([mid + d * 70, mid + d * far + n * 2, mid + d * far - n * 2]), cc(Color(c.r, c.g, c.b, .34) if i % 2 == 0 else Color(1, 1, 1, .13)))
+	for i in 4:
+		var z := (q - i * 6) * 26
+		if z > 0 and z < 900: ells(foot.x, foot.y - 8, z, z * .28, Color(c2.r, c2.g, c2.b, 1 - z / 900), 7)
+	if F.pw == "kick": morphWings(mid + Vector2(-6, 10), q, c)
+	ell(foot.x, foot.y, 130, 20, Color(0, 0, 0, .6))
+	ells(foot.x, foot.y, 140 + 8 * sin(t * .3), 24, Color(c.r, c.g, c.b, .8), 3)
+	morphWind(foot, t, c, 2, false)
+	var z1 := 1.06 + .0008 * q + .3 * maxf(0, 1 - q / 9.0)
+	morphPic("morph_s", kit_ab("morph_2"), foot + Vector2(-3, -2), z1, Color(c2.r, c2.g, c2.b, .8))
+	morphPic("morph_2", kit_ab("morph_2"), foot, z1)
+	if q > 20 and q < 40: morphGlint(foot + (MORPH_VISOR - kit_ab("morph_2")) * z1, 110 * sin((q - 20) / 20.0 * PI), c)
+	morphWind(foot, t, c, 2, true)
+	for i in 22:  # pieces drifting down, slowly
+		var x := hashf(i + 3) * W + 26 * sin(t * .05 + i)
+		var y := fposmod(hashf(i + 13) * 700 + q * (1.4 + 1.6 * hashf(i)), 640.0) - 50
+		morphBit(Vector2(x, y), sin(t * .05 + i) * .9 + i, 9 + 8 * hashf(i + 8), i, F)
+	var w := clampf((q - 14) / 9.0, 0, 1)
+	if w > 0:
+		var j := Vector2(rnd(-5, 5), rnd(-4, 4)) if q < 32 else Vector2.ZERO
+		stext(F.nm, 56 + j.x, 230 + j.y, roundf(62 * (2.6 - 1.6 * w)), F.c1, "left")
+		if q > 30:
+			stext(String(SAVE.name), 60, 292, 32, "#ffffff", "left")
+			text(F.pt, 60, 330, 20, F.c2, "left")
+
+# great wings of light opening behind him
+func morphWings(o: Vector2, q: float, c: Color) -> void:
+	var open := ease(clampf((q - 4) / 26.0, 0, 1), .22)
+	if open <= 0: return
+	for sd in [-1, 1]:
+		for layer in 2:
+			for i in 9:
+				var up := lerpf(-1.25, .5, i / 8.0)  # from almost straight up to a little below level
+				var an := lerpf(1.2, up, open) + .03 * sin(q * .12 + i * .4)
+				var d := Vector2(cos(an) * sd, sin(an))
+				var n := Vector2(-d.y, d.x)
+				var len_ := (330 - 21 * i) * (1.0 if layer == 0 else .56) * (.35 + .65 * open)
+				var r := 17.0 if layer == 0 else 15.0
+				var root := o + d * 26
+				var cl := (Color(.07, .08, .11, .95) if layer == 0 else Color(.94, .96, 1, .96))
+				var blade := PackedVector2Array([root, root + d * len_ * .3 + n * r, root + d * len_ * .8 + n * r * .8, root + d * len_, root + d * len_ * .8 - n * r * .7, root + d * len_ * .3 - n * r * .8])
+				draw_colored_polygon(blade, cc(cl))
+				blade.append(blade[0])
+				draw_polyline(blade, cc(Color(c.r, c.g, c.b, .85) if layer == 0 else Color(.6, .68, .75)), 2.5)
 
 # ribbons of wind turning round him, the far half behind and the near half in front
 func morphWind(foot: Vector2, t: float, c: Color, ph: int, front: bool) -> void:

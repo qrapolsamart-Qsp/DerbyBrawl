@@ -1,7 +1,7 @@
 """Cut the masked-rider transformation sheets into frames for the magpie kit.
 
 usage: python3 -I tools/cut_form_rider.py
-Reads  art/form/rider_{a,b,c,t}.jpg
+Reads  art/form/rider_{a,b,t}.jpg and the kit's own walk6 frames (rider_c, the walk sheet, is not used)
 Writes godot/assets/kits/4/form/<frame>.png + meta.json ({frame: [anchor x, base y]})
 and    godot/assets/kits/4/form/morph_{0,1,2}.png, the large pictures of the transformation scene.
 """
@@ -17,9 +17,12 @@ OUT = "godot/assets/kits/4/form"
 SHEETS = {
     "a": (3, .183, [("c_guard", 386), ("c_jab", 1206), ("c_cross", 2060), ("c_upper", 438), ("knee", 1250), ("kick_ext", 2040)]),
     "b": (3, .183, [("super", 386), ("release", 1206), ("block", 2042), ("jump", 428), ("jumpkick", 1230), ("hurt", 2098)]),
-    "c": (3, .183, [(f"walk6_{i}", x) for i, x in enumerate((419, 1268, 2104, 425, 1268, 2103))]),
     "t": (4, .2, [("morph_0", 325), ("morph_1", 1038), ("pose", 1706), ("beckon", 2372), ("run_0", 385), ("slide", 1010),
                   ("flykick", 1690), ("win", 2412)])}
+
+
+MORPH = .6  # size of the large pictures
+STEP_FR = (0, 1, 4, 5, 2)  # as in Game.gd
 
 
 def cells(path, cols, n):
@@ -68,6 +71,51 @@ def crop(im, box, belt):
     return im.crop((x.start, y.start, x.stop, y.stop)), belt - x.start
 
 
+def suit_legs(im):
+    """The legs of an ordinary walk frame as the rider's suit; also the row of the shirt's hem."""
+    q = np.array(im)
+    a = q[..., :3].astype(int)
+    on = q[..., 3] > 0
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    lum = a.mean(2)
+    skin = on & (r - b > 45) & (lum > 60)
+    h = im.height
+    rows = np.arange(h)[:, None]
+    white = on & (a.min(2) > 150) & (a.max(2) - a.min(2) < 50)
+    wide = white[:round(h * .85)].sum(1)
+    hem = max(i for i in range(round(h * .45), round(h * .72)) if wide[i] >= 3) + 1
+    leg = on & (rows >= hem)
+    suit = np.array([[14, 15, 20], [30, 31, 39], [47, 49, 60], [74, 77, 92]])
+    out = a.copy()
+
+    def tone(m, lo, hi):
+        k = np.clip((lum - lo) / (hi - lo) * 4, 0, 3).astype(int)
+        out[m] = suit[k[m]]
+
+    tone(leg & skin, 60, 215)
+    cloth = leg & ~skin
+    out[cloth] = np.clip(lum[cloth][:, None] * (.97, .98, 1.1) + (2, 2, 4), 0, 255)
+    tone(cloth & (rows > h * .72) & (lum > 85), 70, 290)  # the white shoes
+    # what is left of the red outline round the skin
+    out[leg & (r > b + 18) & (lum < 75)] = suit[0]
+    knees, n = nd.label(nd.binary_opening(leg & skin, iterations=1))
+    for i in range(1, n + 1):
+        m = knees == i
+        if m.sum() < 25:
+            continue
+        cy, cx = nd.center_of_mass(m)
+        yy, xx = np.mgrid[:h, :im.width]
+        d = np.hypot((xx - cx - 1) / 4.6, (yy - cy) / 5.2)
+        far = lum[m].mean() < 128
+        pad = leg & (d < 1)
+        out[pad] = (150, 156, 170) if far else (206, 212, 222)
+        out[pad & (np.hypot((xx - cx) / 4.6, (yy - cy + 1.5) / 5.2) < .62)] = (186, 192, 204) if far else (246, 248, 252)
+        out[leg & skin & (d >= 1) & (d < 1.28)] = suit[0]
+    q[..., :3] = out
+    q[~leg] = 0
+    return Image.fromarray(q.astype(np.uint8)), hem
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     pics = {}
@@ -86,38 +134,41 @@ def main():
         a = np.array(im).astype(int)
         col = a[:, max(0, bx - 60):bx + 60, :3]
         light = ((col.min(2) > 120) & (col.max(2) - col.min(2) < 40)).mean(1)
-        rows = [r for r in range(int(im.height * .45), int(im.height * .68)) if light[r] > .3]
-        return rows[0]
+        rows = [r for r in range(int(im.height * .45), int(im.height * .7)) if light[r] > .62]
+        return rows[0], rows[-1]
 
-    # the walk sheet drew the chest and beak a little differently: its legs get the upper body of the guard,
-    # and with the raised fists of the uppercut they also carry things
-    for torso, kind in (("c_guard", "walk6"), ("c_upper", "cwalk")):
-        top, tb, s = pics[torso]
-        ty = belt_top(top, tb)
-        for i in range(6):
-            legs, lb, _ = pics[f"walk6_{i}"]
-            if kind == "walk6":
-                legs = legs.copy()
-            ly = belt_top(legs, lb)
-            left = max(tb, lb)
-            im = Image.new("RGBA", (left + max(top.width - tb, legs.width - lb), ty + legs.height - ly))
-            low = legs.crop((0, ly, legs.width, legs.height))
-            up = top.crop((0, 0, top.width, ty + 4))
-            im.paste(low, (left - lb, ty), low)
-            im.paste(up, (left - tb, 0), up)
-            if kind == "walk6":
-                pics[f"_w{i}"] = (im, left, s)
-            elif i < 5:
-                save(f"cwalk_{i}", im, left, s)
-    for i in range(6):
-        pics[f"walk6_{i}"] = pics.pop(f"_w{i}")
     for n, (im, belt, s) in pics.items():
         if n.startswith("morph_") or n == "pose":
-            f = shrink(im, .3)  # drawn at twice this size in the scene
-            f.save(f"{OUT}/{n if n != 'pose' else 'morph_2'}.png")
-            meta[n if n != "pose" else "morph_2"] = [round(belt * .3), f.height]
+            f = shrink(im, MORPH)
+            m = n if n != "pose" else "morph_2"
+            f.save(f"{OUT}/{m}.png")
+            meta[m] = [round(belt * MORPH), f.height]
+            if m == "morph_2":  # the same figure as pure light, for the armour to land on
+                q = np.array(f)
+                q[..., :3] = 255
+                Image.fromarray(q).save(f"{OUT}/morph_s.png")
+                meta["morph_s"] = meta[m]
         if not n.startswith("morph_"):
             save(n, im, belt, s)
+    # The walk sheet keeps the same foot on the ground in every picture, which looks like limping. So the steps
+    # come from his ordinary walk, dressed in the suit, under the upper body of the guard (or raised fists, to carry).
+    base = json.load(open("godot/assets/kits/4/meta.json"))
+    for torso, kind, order in (("c_guard", "walk6", range(6)), ("c_upper", "cwalk", STEP_FR)):
+        top, tb, s = pics[torso]
+        ty = belt_top(top, tb)[1] + 6
+        up = shrink(top.crop((0, 0, top.width, ty)), s)  # down to the lower edge of the belt
+        for i, w in enumerate(order):
+            legs, hem = suit_legs(Image.open(f"godot/assets/kits/4/walk6_{w}.png").convert("RGBA"))
+            lb = base[f"walk6_{w}"][0]
+            ub = round(tb * s)
+            left = max(ub, lb)
+            dy = up.height - 3  # the belt covers the seam
+            im = Image.new("RGBA", (left + max(up.width - ub, legs.width - lb), dy + legs.height - hem))
+            low = legs.crop((0, hem, legs.width, legs.height))
+            im.paste(low, (left - lb, dy), low)
+            im.paste(up, (left - ub, 0), up)
+            im.save(f"{OUT}/{kind}_{i}.png")
+            meta[f"{kind}_{i}"] = [left, im.height]
     json.dump(meta, open(f"{OUT}/meta.json", "w"))
     print(len(meta), "frames")
 
