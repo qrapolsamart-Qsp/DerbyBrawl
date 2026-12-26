@@ -24,7 +24,7 @@ func _ready() -> void:
 	add_child(pad)
 
 func on() -> bool:  # the fight is running and it is his to play
-	return g.touch and g.mode == "play" and not g.paused and not g.setOpen and not g.helpOpen and g.cutin <= 0
+	return g.touch and g.mode == "play" and not g.tale.on() and not g.paused and not g.setOpen and not g.helpOpen and g.cutin <= 0
 
 func _process(_d: float) -> void:
 	if not on() and not held.is_empty(): let_go()

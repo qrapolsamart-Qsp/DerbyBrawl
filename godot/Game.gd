@@ -189,20 +189,20 @@ const EX_ACHE := ["โอ๊ย หลังง!!", "ขอยาหม่อง
 
 const STAGES := [
 	{name = "โรงละครแห่งฝันร้าย", hint = "สนามแมนยู", city = "แมนเชสเตอร์", boss = "บรูโน่ แฟนแน่นเดซ", ember = 1,
-		waves = [[0, 430, "ggk"], [0, 1190, "gdgs"], [0, 1950, "dtg"], [0, 2700, "sjggs"], [1, 430, "gsgsg"], [1, 1190, "hgsg"], [1, 1950, "stgg"], [1, 2700, "gjdgc"], [2, 430, "dhgsg"], [2, 1000, "Bgsg"]]},
-	{name = "ถิ่นเดอะค็อป", hint = "สนามลิเวอร์พูล", city = "ลิเวอร์พูล", boss = "เวอร์จิ้น แวนดิ้น", mini = "โม ซาลาด",
+		waves = [[0, 430, "ggsk"], [0, 1190, "gdgs"], [0, 1950, "dtgs"], [0, 2700, "sjggs"], [1, 430, "gsgsg"], [1, 1190, "hgsgs"], [1, 1950, "stggs"], [1, 2700, "gjdgc"], [2, 430, "dhgsg"], [2, 1000, "Bgsg"]]},
+	{name = "เมืองวงร็อกยุค 60", hint = "สนามลิเวอร์พูล", city = "ลิเวอร์พูล", boss = "เวอร์จิ้น แวนดิ้น", mini = "โม ซาลาด",
 		waves = [[0, 430, "gsgk"], [0, 1190, "ggsg"], [0, 1950, "sgsg"], [0, 2700, "ggbsc"], [1, 430, "gskg"], [1, 1190, "Mgs"], [1, 1950, "gsgxg"], [1, 2700, "ggsg"], [2, 430, "gsgks"], [2, 1000, "Bgsg"]]},
-	{name = "ป้อมปืนใหญ่ลอนดอนเหนือ", hint = "สนามอาร์เซน่อล", city = "ลอนดอนเหนือ", boss = "มิเกล อาเต๊ะท่า", mini = "ดีแคลน ไรซ์เบอร์รี่",
+	{name = "ป้อมทหารปืนใหญ่", hint = "สนามอาร์เซน่อล", city = "ลอนดอนเหนือ", boss = "มิเกล อาเต๊ะท่า", mini = "ดีแคลน ไรซ์เบอร์รี่",
 		waves = [[0, 430, "ssgg"], [0, 1190, "gskg"], [0, 1950, "ggsgc"], [0, 2700, "bgsg"], [1, 430, "ggsk"], [1, 1190, "sgsg"], [1, 1950, "Mggs"], [1, 2700, "ssgng"], [2, 430, "sgbsk"], [2, 1000, "Bssg"]]},
-	{name = "บ้านสิงห์ลอนดอนตะวันตก", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "น้องหนาว",
+	{name = "ปราสาทน้ำแข็งสิงโต", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "น้องหนาว",
 		waves = [[0, 430, "ggbs"], [0, 1190, "gskg"], [0, 1950, "sgsgc"], [0, 2700, "ggsg"], [1, 430, "sgsgs"], [1, 1190, "gbgs"], [1, 1950, "ggsk"], [1, 2700, "sgbga"], [2, 430, "gsgsgk"], [2, 1000, "Bbgs"]]},
 	{name = "เมืองถ่านหินสะพานยักษ์", hint = "สนามนิวคาสเซิล", city = "นิวคาสเซิล", boss = "แดน ตัวเบิ้ม",
 		waves = [[0, 430, "gsgk"], [0, 1190, "ssgg"], [0, 1950, "gtsg"], [0, 2700, "sgsgc"], [1, 430, "gsbg"], [1, 1190, "sgskg"], [1, 1950, "gtsgs"], [1, 2700, "bgsgx"], [2, 430, "sgsgsk"], [2, 1000, "Bsgs"]]},
 	{name = "คฤหาสน์วายร้าย", hint = "สนามวิลล่า", city = "เบอร์มิงแฮม", boss = "จอห์น แม็กก้น",
 		waves = [[0, 430, "gsgk"], [0, 1190, "sgsg"], [0, 1950, "ggsgc"], [0, 2700, "sbsg"], [1, 430, "gsgsn"], [1, 1190, "sgsgs"], [1, 1950, "bgsa"], [1, 2700, "gsgsgk"], [2, 430, "sgbs"], [2, 1000, "Bsgs"]]},
 	{name = "โรงงานลูกอมริมท่าเรือ", hint = "สนามเอฟเวอร์ตัน", city = "ลิเวอร์พูล", boss = "เจมส์ ทาร์โคตรโหด",
-		waves = [[0, 430, "gsgk"], [0, 1190, "sgsg"], [0, 1950, "ggsgc"], [0, 2700, "bsgg"], [1, 430, "sgskg"], [1, 1190, "ggsgs"], [1, 1950, "sbsgx"], [1, 2700, "gsgsgk"], [2, 430, "gbsg"], [2, 1000, "Bgsg"]]},
-	{name = "ถ้ำแมวดำ", hint = "สนามซันเดอร์แลนด์", city = "ซันเดอร์แลนด์", boss = "แกรนิต หัวหิน",
+		waves = [[0, 430, "ggk"], [0, 1190, "sgsg"], [0, 1950, "ggsgc"], [0, 2700, "bsgg"], [1, 430, "sgskg"], [1, 1190, "ggsgs"], [1, 1950, "sbsgx"], [1, 2700, "gsgsgk"], [2, 430, "gbsg"], [2, 1000, "Bgsg"]]},
+	{name = "ตรอกแมวดำผีสิง", hint = "สนามซันเดอร์แลนด์", city = "ซันเดอร์แลนด์", boss = "แกรนิต หัวหิน",
 		waves = [[0, 430, "gsgk"], [0, 1190, "gsgs"], [0, 1950, "sggsc"], [0, 2700, "gbsg"], [1, 430, "sgsgk"], [1, 1190, "ggsgs"], [1, 1950, "gsbgn"], [1, 2700, "gsgsgk"], [2, 430, "sgbgs"], [2, 1000, "Bgsg"]]},
 	{name = "สังเวียนไก่ทอง", hint = "สนามสเปอร์ส", city = "ลอนดอนเหนือ", boss = "มิคกี้ ฟาน เดอ วิ่ง",
 		waves = [[0, 430, "gsgk"], [0, 1190, "sggs"], [0, 1950, "gsgsc"], [0, 2700, "bgsg"], [1, 430, "gsgsk"], [1, 1190, "ggsgs"], [1, 1950, "sbgsx"], [1, 2700, "gsgsgk"], [2, 430, "gbsgs"], [2, 1000, "Bgsg"]]},
@@ -212,7 +212,7 @@ const STAGES := [
 # Which teams make up each chapter, in playing order. A team keeps its number (its place in STAGES and TEAMS)
 # whatever chapter it is in, so moving one is only a change here. Numbers without a STAGES entry
 # (or with an empty one) are still to come; ready_at() tells.
-const CHAPTERS := [[0, 1, 2, 3], [6, 4, 7], [5, 8, 9]]
+const CHAPTERS := [[6, 1, 4, 7], [5, 2, 8, 3], [9, 0]]
 
 # Stage select. at: the ground on assets/map_england.jpg (tools/make_map.py prints these from the real coordinates;
 # the London grounds are inside the magnifier). head: where the pin's head stands from there (neighbours lean apart).
@@ -225,7 +225,7 @@ const TEAMS := [
 	{t = "นิวคาสเซิล", col = "#3a3f46", at = Vector2(319, 94), head = Vector2(-12, -24), nm = "left", name = "รังสาลิกา"},
 	{t = "วิลล่า", col = "#7b1f3f", at = Vector2(306, 301), head = Vector2(0, -25), nm = "right", name = "คฤหาสน์วิลล่า"},
 	{t = "เอฟเวอร์ตัน", col = "#1f4fb0", at = Vector2(249, 226), head = Vector2(-20, 14), nm = "left", name = "ท่าเรือลูกอมสีน้ำเงิน"},
-	{t = "ซันเดอร์แลนด์", col = "#e0453a", at = Vector2(331, 99), head = Vector2(20, -14), nm = "right", name = "ถ้ำแมวดำ"},
+	{t = "ซันเดอร์แลนด์", col = "#e0453a", at = Vector2(331, 99), head = Vector2(20, -14), nm = "right", name = "ตรอกแมวดำผีสิง"},
 	{t = "สเปอร์ส", col = "#1c2a55", at = Vector2(564, 112), head = Vector2(5, -20), nm = "top", name = "รังไก่เดือยทอง"},
 	{t = "ซิตี้", col = "#4fa3dc", at = Vector2(290, 219), head = Vector2(24, -20), nm = "right", name = "ฟ้าแมนเชสเตอร์ตะวันออก"}]
 const MAP_CARD := Rect2(640, 70, 290, 390)
@@ -255,10 +255,9 @@ const OBJC := {cone = ["#ff7a1a", "#ffffff"], chair = ["#d0182b", "#8e0f1c", "#7
 	barrier = ["#d0202a", "#f2f2f2", "#e8c020"], pipe = ["#9aa0a6", "#6e747a", "#c8ccd0"],
 	mon = ["#20242c", "#5fd0ff", "#d8f4ff", "#8a929c"], tv = ["#20242c", "#5fd0ff", "#ffffff", "#ff5468"]}
 
-const TITLE_M := ["บอลแพ้! ขอระบาย", "เริ่มเกม", "แต่งตัวเอก", "เลือกด่าน", "วิธีเล่น", "ตั้งค่า", "ออกจากเกม"]
+const TITLE_M := ["บอลแพ้! ขอระบาย", "โหมดเนื้อเรื่อง", "เริ่มเกมใหม่", "แต่งตัวเอก", "เลือกด่าน", "วิธีเล่น", "ตั้งค่า", "ออกจากเกม"]
 # ---------------------------------------------------------------- vent mode ("บอลแพ้! ขอระบาย")
 const LOSS_T := ["แมนยู", "ลิเวอร์พูล", "อาร์เซน่อล", "เชลซี", "ทีมอื่น", "ทีมตัวเองนั่นแหละ!"]
-const OWN_STAGE := {1: 0, 3: 3, 4: 4}  # kit -> its own ground, for "my own team"
 const VENT_SHORT := [1, 3, 7]  # waves cut down to two men so a vent run stays short
 const TEASE := ["แพ้อีกแล้วเหรอ~", "กลับไปดูไฮไลต์ไป๊", "ปีหน้าค่อยว่ากันนะ~", "โดนไปกี่ลูกนะ?", "ร้องไห้ยัง~", "ซื้อเสื้อมาทำไมเนี่ย~", "แบบนี้ทุกปีเลย~"]
 const SORRY := ["โอ๊ย! ขอโทษคร้าบ", "ไม่แซวแล้ววว", "ล้อเล่นน่า!!", "พอแล้วๆๆ", "แม่จ๋าาา"]
@@ -333,6 +332,10 @@ var formSeen := false
 var morphT := 0.0  # clock of the full transformation scene
 var morph: Node2D  # draws it (Morph.gd)
 var oni: Node2D  # ... and the horned armour's (OniMorph.gd)
+const Story := preload("res://Story.gd")
+var tale := Story.new()  # the talking scenes
+var story := false  # this run is the story, not a single ground picked off the map
+var custNew := false  # the name and shirt screen is the first step of a new story
 var goldm: Node2D  # ... and the golden hair's (GoldMorph.gd)
 var cutTex: ImageTexture  # the picture on screen when the blade went through it
 var poseT := 0  # frames he holds the pose after it
@@ -447,7 +450,8 @@ var bcutSeen := false
 var swell := 0.0
 var SAVE := {cleared = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], best = 0, name = "ออยนิว", kit = 4,  # default kit: สาลิกาดง
 	v_music = 8, v_fight = 8, v_voice = 8, mute = false, rumble = true, tips = {},
-	full = false, calm = false, last = 0}
+	full = false, calm = false, last = 6,  # last: the ground last played, by team
+	story = -1}  # how many grounds the story has behind it; -1 = never begun
 
 var keys := {}
 var pressed := {}
@@ -629,6 +633,7 @@ func _ready() -> void:
 	oni = OniMorph.new()
 	add_child(oni)
 	oni.setup(self)
+	tale.g = self
 	goldm = GoldMorph.new()
 	add_child(goldm)
 	goldm.setup(self)
@@ -717,8 +722,9 @@ func load_game() -> void:
 		SAVE.rumble = bool(cf.get_value("save", "rumble", true))
 		SAVE.full = bool(cf.get_value("save", "full", false))
 		SAVE.calm = bool(cf.get_value("save", "calm", false))
-		SAVE.last = int(cf.get_value("save", "last", 0))
-		if not ready_at(SAVE.last): SAVE.last = 0
+		SAVE.last = int(cf.get_value("save", "last", 6))
+		if not ready_at(SAVE.last): SAVE.last = 6
+		SAVE.story = clampi(int(cf.get_value("save", "story", -1)), -1, run_order().size())
 		SAVE.tips = cf.get_value("save", "tips", {})
 		SAVE.mute = bool(cf.get_value("save", "mute", false))
 		muted = SAVE.mute
@@ -1247,7 +1253,7 @@ func crowdTick() -> void:
 	musicTick()
 
 func musicTick() -> void:
-	var want := music_want if (mode in ["play", "clear", "over"] and not muted) else ""
+	var want := music_want if (mode in ["play", "clear", "over"] and not muted and not tale.place in ["home", "odd"]) else ""  # the living room is quiet
 	if setOpen and want == "" and not muted:
 		want = "stage1"  # something to set the music level by
 	if want != "" and (musicP.stream != MUSIC[want] or not musicP.playing):
@@ -1328,7 +1334,7 @@ func _input(ev: InputEvent) -> void:
 		elif ev.axis == JOY_AXIS_TRIGGER_RIGHT:
 			_axis("", "s", ev.axis_value)
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-		if touch and mode == "play" and not paused: return  # Touch.gd has this finger
+		if touch and mode == "play" and not paused and not tale.on(): return  # Touch.gd has this finger
 		if Time.get_ticks_msec() - focusMs < 250 and paused:
 			return  # the click that brought the window back is not a choice
 		var m: Vector2 = make_input_local(ev).position  # not the mouse cursor: a phone has none
@@ -1372,7 +1378,7 @@ func padChanged(dev: int, on: bool) -> void:
 
 # the player has gone: hold the fight until he is back
 func autoPause() -> void:
-	if mode == "play" and not paused and not autotest:
+	if mode == "play" and not paused and not autotest and not tale.on():
 		paused = true
 		pauseI = 0
 		pauseArm = -1
@@ -1394,6 +1400,9 @@ func backN() -> String:
 func blink(n: float) -> bool:
 	return SAVE.calm or fl(G / n) % 2 == 1
 
+func _title_rect(i: int) -> Rect2:
+	return Rect2(70, 150 + i * 41, 400, 38)
+
 func _back_rect() -> Rect2:
 	return Rect2(W / 2.0 - 80, 486, 160, 40)
 
@@ -1406,6 +1415,9 @@ func drawBtn(q: Rect2, s: String) -> void:
 	text(s, q.get_center().x, q.get_center().y, 17, "#ffffff")
 
 func pointer(x: float, y: float) -> void:
+	if tale.on():
+		tale.tap(Vector2(x, y))
+		return
 	if helpOpen:
 		helpOpen = false
 		return
@@ -1420,13 +1432,17 @@ func pointer(x: float, y: float) -> void:
 					setAct(i, 0)
 		return
 	if mode == "title":
-		var i := fl((y - 160) / 46.0)
-		if x >= 70 and x <= 470 and i >= 0 and i < TITLE_M.size() and y - 160 - i * 46 <= 42:
-			menuI = i
-			menuAct(i)
+		for i in TITLE_M.size():
+			if _title_rect(i).has_point(Vector2(x, y)):
+				menuI = i
+				menuAct(i)
+				return
 		return
 	if mode == "cust":
 		if Rect2(70, 462, 180, 46).has_point(Vector2(x, y)):
+			closeCust(true)
+			return
+		if custNew and Rect2(264, 462, 110, 46).has_point(Vector2(x, y)):
 			closeCust()
 			return
 		for j in KIT_ON.size():
@@ -1486,8 +1502,9 @@ func pointer(x: float, y: float) -> void:
 	pressed["e"] = true
 
 # ---------------------------------------------------------------- game flow
-func startGame(v := false) -> void:
+func startGame(v := false, st := false) -> void:
 	vent = v
+	story = st
 	score = 0
 	meter = 100 if vent else 0
 	sp = 100.0 if vent else 0.0
@@ -1507,6 +1524,7 @@ func startGame(v := false) -> void:
 			if a.begins_with("--stage="):
 				ss = int(a.substr(8)) - 1
 				if not ready_at(ss): ss = 0
+		if story and not vent: SAVE.story = run_order().find(ss)
 	startStage(ss)
 
 func room_start(r: int) -> float:
@@ -3775,7 +3793,7 @@ func upFoe(e: Ent) -> void:
 	elif e.mouthy and e.say == "" and sayCd <= 0 and absf(e.x - cam - W / 2.0) < W / 2.0 - 60 and e.state in ["idle", "walk"] and intro == null:
 		var own: Array = VO_OWN.get(foeKey(e), [])
 		quip(e, own if not own.is_empty() and randf() < .4 else VO_TEASE, TEASE, 130)
-		sayCd = 200
+		sayCd = 110 if story and tale.is_rival(si) else 200  # a rival's fans never shut up
 	var pdx := P.x - e.x
 	var pdy := P.y - e.y
 	var adx := absf(pdx)
@@ -4614,6 +4632,7 @@ func stepStage() -> void:
 			intro = {e = e, t = 0, boss = q.k == "B"}
 			if q.k == "B":
 				music_want = "boss"
+				if story: tale.play(tale.before(si))
 			whistle()
 			P.inv = maxi(P.inv, 70)
 			for o in foes:
@@ -4631,7 +4650,10 @@ func stepStage() -> void:
 			roar(.9)
 			SAVE.cleared[si] = 1
 			SAVE.best = maxi(int(SAVE.best), score)
-			if not vent: SAVE.last = next_team(si) if next_team(si) >= 0 else maxi(0, next_chapter(si))
+			if not vent: SAVE.last = next_team(si) if next_team(si) >= 0 else (next_chapter(si) if next_chapter(si) >= 0 else si)
+			if story:
+				SAVE.story = maxi(int(SAVE.story), stage_no(si))
+				tale.play(tale.after(si))
 			save_game()
 			mode = "chapter" if next_team(si) < 0 and not vent else "clear"
 			ventI = 0
@@ -4986,25 +5008,52 @@ func upProps() -> void:
 # ---------------------------------------------------------------- menus
 func menuAct(i: int) -> void:
 	snd(660, .06, "triangle", .04)
-	i -= 1
-	if i == -1:
+	if i == 0:
 		mode = "loss"
 		lossStep = 0
-	elif i == 0:
-		ss = int(SAVE.last)
-		startGame()
 	elif i == 1:
-		openCust()
+		if storyLeft():
+			ss = run_order()[int(SAVE.story)]
+			startGame(false, true)
+		else:
+			openCust(true)
 	elif i == 2:
-		mode = "stages"
-		ss = clampi(ss, 0, TEAMS.size() - 1)
-		mapT = 0
+		openCust(true)
 	elif i == 3:
-		mode = "help"
+		openCust()
 	elif i == 4:
+		mode = "stages"
+		ss = int(SAVE.last)
+		mapT = 0
+	elif i == 5:
+		mode = "help"
+	elif i == 6:
 		openSettings()
 	elif not autotest:
 		get_tree().quit()
+
+# ---------------------------------------------------------------- the story
+func run_order() -> Array:
+	var l := []
+	for c in CHAPTERS: l.append_array(c)
+	return l
+
+# begun and not finished: there is something to go on with
+func storyLeft() -> bool:
+	return int(SAVE.story) >= 0 and int(SAVE.story) < run_order().size()
+
+func storySub() -> String:
+	if not storyLeft(): return "ตามหาคลิป VAR ที่หายไป" if int(SAVE.story) < 0 else "ได้คลิปครบแล้ว เล่นใหม่ได้"
+	return "ต่อด่าน %d %s" % [int(SAVE.story) + 1, STAGES[run_order()[int(SAVE.story)]].name]
+
+# from the top: only the road travelled is forgotten. Name, shirt, best score and settings stay
+func newStory() -> void:
+	SAVE.story = 0
+	SAVE.cleared.fill(0)
+	save_game()
+	ss = run_order()[0]
+	startGame(false, true)
+	tale.play(Story.PROLOGUE)
 
 func openSettings() -> void:
 	setOpen = true
@@ -5069,26 +5118,31 @@ func drawSettings() -> void:
 			text(str(v), q.end.x - 18, q.position.y + 23, 18, "#1b1b1b" if on else "#ffffff", "right")
 	text(("แตะที่แถบเพื่อปรับ" if touch else "↑ ↓ เลือก · ← → ปรับ · %s ตกลง · %s กลับ · คลิกที่แถบก็ได้" % [okN(), backN()]), W / 2.0, 508, 15, "#bcd6c8", "center", 500)
 
-func openCust() -> void:
+func openCust(fresh := false) -> void:
 	mode = "cust"
+	custNew = fresh
 	le.text = SAVE.name
 	le.visible = true
 
-func closeCust() -> void:
+# go: he is done here (and with a new story, sets off)
+func closeCust(go_on := false) -> void:
 	if SAVE.name == "":
 		SAVE.name = "ออยนิว"
 	save_game()
 	le.release_focus()
 	le.visible = false
 	mode = "title"
+	if go_on and custNew: newStory()
 
 func stepCust() -> void:
 	if pressed.get("l") or pressed.get("u"):
 		kit_step(-1)
 	if pressed.get("r") or pressed.get("d"):
 		kit_step(1)
-	if pressed.get("e") or pressed.get("a") or pressed.get("p") or pressed.get("b"):
+	if pressed.get("p") or pressed.get("b"):
 		closeCust()
+	elif pressed.get("e") or pressed.get("a"):
+		closeCust(true)
 
 func stepTitle() -> void:
 	titleFxStep()
@@ -5189,7 +5243,7 @@ func stepStages() -> void:
 		mode = "title"
 
 func lossList() -> Array:
-	return range(6 if OWN_STAGE.has(int(SAVE.kit)) else 5)
+	return range(6 if Story.HOME_OF.has(int(SAVE.kit)) else 5)
 
 func stepLoss() -> void:
 	var n := lossList().size()
@@ -5214,7 +5268,7 @@ func lossGo() -> void:
 	if lossStep == 0:
 		lossStep = 1
 		return
-	ss = lossI if lossI < 4 else (ready_list().pick_random() if lossI == 4 else int(OWN_STAGE.get(int(SAVE.kit), 0)))
+	ss = lossI if lossI < 4 else (ready_list().pick_random() if lossI == 4 else int(Story.HOME_OF.get(int(SAVE.kit), 0)))
 	startGame(true)
 
 func _loss_rect(i: int) -> Rect2:
@@ -5273,7 +5327,7 @@ func pauseAct(i: int) -> void:
 		restartStage()
 	elif i == 4:
 		mode = "title"
-		menuI = 0
+		menuI = 1 if story else 0
 
 # result screens: a mashed button must not close them. Ready once the screen has been up for a while
 # and the buttons have been quiet for a moment (or after a longer wait, for the impatient)
@@ -5359,6 +5413,10 @@ func step() -> void:
 		crowdTick()
 	if pressed.get("j") and (mode != "play" or paused):
 		pressed["e"] = true  # Space confirms in menus
+	if tale.on():  # the world waits while they talk
+		tale.step()
+		clearPressed()
+		return
 	if helpOpen:
 		if pressed.get("e") or pressed.get("a") or pressed.get("k") or pressed.get("p") or pressed.get("b"): helpOpen = false
 		clearPressed()
@@ -5527,6 +5585,10 @@ func step() -> void:
 # ---------------------------------------------------------------- autotest bot
 var bot_phase := 0
 func _bot() -> void:
+	if tale.on():
+		if shots and tale.t % 10 == 9 and tale.shown() >= tale.words.length(): _snap("tale_s%d_%s_%d" % [si + 1, mode, tale.i])
+		if tale.t % 10 == 9: pressed["e"] = true
+		return
 	for k in ["l", "r", "u", "d", "a"]:
 		keys[k] = false
 	if shots and bot_phase % 20 == 10 and mode in ["title", "cust", "stages", "help", "loss"]:
@@ -5543,7 +5605,7 @@ func _bot() -> void:
 			mode = "loss"
 			return
 		# visit every menu once so their draw code runs, then start
-		if bot_phase == 20: openCust()
+		if bot_phase == 20: openCust(true)
 		return
 	if mode == "loss":
 		bot_phase += 1
@@ -5568,7 +5630,9 @@ func _bot() -> void:
 		if bot_phase == 78: setOpen = false
 		if bot_phase == 80:
 			ss = 0
-			startGame(OS.get_cmdline_user_args().has("--vent"))
+			var v := OS.get_cmdline_user_args().has("--vent")
+			startGame(v, not v)
+			if story: tale.play(Story.PROLOGUE)
 		return
 	if mode == "clear":
 		if vent and si == 3 and mt > 160:  # vent runs loop: stop after stage 4
@@ -7488,9 +7552,10 @@ func drawMenu() -> void:
 	if mode == "title":
 		stext("ดาร์บี้บรอว์ล", 70, 78, 62, "#ffd23f", "left")
 		text("บุกถิ่นศัตรู %d สนาม ทั่วอังกฤษ" % ready_list().size(), 74, 128, 20, "#e7f1ea", "left", 600)
-		var subs := ["วันนี้แพ้ใครมา?", ("ต่อด่าน %d " if int(SAVE.last) > 0 else "ด่าน %d ") % stage_no(int(SAVE.last)) + STAGES[int(SAVE.last)].name, SAVE.name + " · " + KITS[int(SAVE.kit)].n, "แผนที่อังกฤษ เล่นได้แล้ว %d ด่าน" % ready_list().size(), "ปุ่มและท่าต่างๆ", "ปิดเสียงอยู่" if muted else "เสียง จอ และจอย", ""]
+		var subs := ["วันนี้แพ้ใครมา?", storySub(), "ตั้งชื่อ เลือกเสื้อ แล้วเริ่มเรื่องจากต้น", SAVE.name + " · " + KITS[int(SAVE.kit)].n, "แผนที่อังกฤษ เล่นได้แล้ว %d ด่าน" % ready_list().size(), "ปุ่มและท่าต่างๆ", "ปิดเสียงอยู่" if muted else "เสียง จอ และจอย", ""]
 		for i in TITLE_M.size():
-			menuItem(TITLE_M[i], 70, 160 + i * 46, 400, i == menuI, subs[i], 42)
+			var q := _title_rect(i)
+			menuItem(TITLE_M[i], q.position.x, q.position.y, q.size.x, i == menuI, subs[i], q.size.y)
 		if int(SAVE.best) > 0:
 			var nc := 0
 			for v in SAVE.cleared:
@@ -7501,12 +7566,14 @@ func drawMenu() -> void:
 	elif mode == "loss":
 		drawLoss()
 	elif mode == "cust":
-		stext("แต่งตัวเอก", 70, 74, 46, "#ffd23f", "left")
+		stext("เริ่มเรื่องใหม่" if custNew else "แต่งตัวเอก", 70, 74, 46, "#ffd23f", "left")
 		var K: Dictionary = KITS[int(SAVE.kit)]
 		stext(SAVE.name if SAVE.name != "" else "ออยนิว", 70, 150, 40, "#ffffff", "left")
-		text("เสื้อ: " + K.n, 72, 196, 22, "#e7f1ea", "left", 600)
+		text("เสื้อ: " + K.n, 72, 190, 22, "#e7f1ea", "left", 600)
+		var foe: Array = Story.RIVALS.get(int(SAVE.kit), []).map(func(i): return TEAMS[i].t)
+		if not foe.is_empty(): text("บ้านเรา %s · คู่ปรับ %s" % [TEAMS[Story.HOME_OF[int(SAVE.kit)]].t, " กับ ".join(foe)], 72, 218, 16, "#ffd23f", "left", 600)
 		text(("แตะช่องด้านล่างเพื่อพิมพ์ชื่อ (ไม่เกิน 12 ตัว)" if touch else "คลิกช่องด้านล่างเพื่อพิมพ์ชื่อ (ไม่เกิน 12 ตัว)"), 72, 250, 16, "#bcd6c8", "left", 500)
-		text(("แตะสีเสื้อเพื่อเปลี่ยน" if touch else "← → เปลี่ยนเสื้อ · คลิกสีเสื้อ · %s เสร็จแล้ว" % okN()), 72, 280, 16, "#bcd6c8", "left", 500)
+		text(("แตะสีเสื้อเพื่อเปลี่ยน" if touch else "← → เปลี่ยนเสื้อ · คลิกสีเสื้อ · %s %s" % [okN(), "ออกเดินทาง" if custNew else "เสร็จแล้ว"]), 72, 280, 16, "#bcd6c8", "left", 500)
 		for j in KIT_ON.size():
 			var i: int = KIT_ON[j]
 			var r := _swatch_rect(j)
@@ -7521,7 +7588,10 @@ func drawMenu() -> void:
 			if i == int(SAVE.kit):
 				rrs(r.position.x - 3, r.position.y - 3, r.size.x + 6, r.size.y + 6, 8, "#ffd23f", 3)
 		rr(70, 462, 180, 46, 12, Color(1, 210 / 255.0, 63 / 255.0, .95))
-		text("เสร็จแล้ว", 160, 486, 22, "#1b1b1b")
+		text("ออกเดินทาง!" if custNew else "เสร็จแล้ว", 160, 486, 22, "#1b1b1b")
+		if custNew:
+			drawBtn(Rect2(264, 462, 110, 46), "กลับ" if touch else "กลับ (%s)" % backN())
+			if int(SAVE.story) > 0: text("เรื่องที่เล่นค้างไว้ถึงด่าน %d จะเริ่มนับใหม่" % mini(int(SAVE.story) + 1, run_order().size()), 72, 440, 15, "#ff9a8a", "left", 600)
 		var fr := ["c_guard", "c_cross", "win"]
 		for i in 3:
 			drawSprite(fr[i], [575, 705, 885][i], 470, 1, 1.5 if i == 1 else 1.35)
@@ -7540,7 +7610,7 @@ func drawMap() -> void:
 	hgrad(560, W, 0, H, Color(.02, .05, .08, 0), Color(.02, .05, .08, .75))
 	stext("เลือกด่าน", 24, 40, 38, "#ffd23f", "left")
 	var ch: Array = CHAPTERS[chapter_of(ss)]
-	text("บทที่ %d · %d ทีม" % [chapter_of(ss) + 1, ch.size()], 26, 72, 16, "#e7f1ea", "left", 600)
+	text("บทที่ %d %s · %d ทีม" % [chapter_of(ss) + 1, Story.CH[chapter_of(ss)], ch.size()], 26, 72, 16, "#e7f1ea", "left", 600)
 	stext("ลอนดอน", 526, 284, 16, "#ffd23f")
 	# this chapter's tour, dotted from ground to ground in playing order
 	for i in ch.size() - 1:
@@ -7938,11 +8008,14 @@ func _draw() -> void:
 	T = Transform2D.IDENTITY
 	xr()
 	if flashT > 0: rect(0, 0, W, H, Color(flashC.r, flashC.g, flashC.b, minf(.45, flashT * .055) * (.25 if SAVE.calm else 1.0)))
+	if tale.on():
+		tale.draw()
+		return
 	drawHUD()
 	if banner > 0:
 		ga = minf(1, minf(banner / 20.0, (170 - banner) / 12.0))
 		rect(0, H / 2.0 - 78, W, 150, Color(0, 0, 0, .55))
-		stext("ด่าน %d" % stage_no(si), W / 2.0, H / 2.0 - 40, 34, "#ffd23f")
+		stext(("บทที่ %d %s · " % [chapter_of(si) + 1, Story.CH[chapter_of(si)]] if story else "") + "ด่าน %d" % stage_no(si), W / 2.0, H / 2.0 - 40, 26 if story else 34, "#ffd23f")
 		stext(S.name, W / 2.0, H / 2.0 + 6, 46, "#ffffff")
 		text("อัดอั้นมา 90 นาที กด %s ระเบิดเลย!!" % kb_name("s") if vent else S.hint + " · บอส " + S.boss, W / 2.0, H / 2.0 + 50, 18, "#e7f1ea", "center", 500)
 		ga = 1
@@ -8021,7 +8094,7 @@ func _draw() -> void:
 		drawGrade()
 		drawReceipt(170, 288)
 		var nx := next_chapter(si)
-		text("บทต่อไป: " + STAGES[nx].name + " (%s)" % TEAMS[nx].t if nx >= 0 else "ด่านต่อไปเร็วๆ นี้!", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)
+		text("บทต่อไป: " + STAGES[nx].name + " (%s)" % TEAMS[nx].t if nx >= 0 else "ตอนจบในห้อง VAR เร็วๆ นี้!", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)
 		if mt > resGate() and blink(30):
 			text(tapTo("ไปบทต่อไป" if nx >= 0 else "กลับเมนู", okN()), W / 2.0, H / 2.0 + 192, 18, "#ffd23f")
 	if paused:
