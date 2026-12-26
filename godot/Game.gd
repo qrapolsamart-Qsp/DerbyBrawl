@@ -112,7 +112,8 @@ const SUPERS := {
 	5: {nm = "สายฟ้าดำทอง!!", c1 = "#fff27a", c2 = "#ffd23f", kind = "bolt"}}
 # a transformed hero's own super move, once its pictures (need) have been drawn; face: his portrait in the cut-in; the other forms keep the shirt's
 const FORM_SUPERS := {4: {nm = "ไรเดอร์คิก!!", c1 = "#4dff9a", c2 = "#ffffff", kind = "rider", need = "flykick", face = "morph_2", crop = Rect2(0, 0, 589, 484)},
-	1: {nm = "ดาบผ่าจอ!!", c1 = "#ff5a2a", c2 = "#ffd27a", kind = "blade", need = "x_slash", face = "close_1", crop = Rect2(60, 0, 1380, 882)}}
+	1: {nm = "ดาบผ่าจอ!!", c1 = "#ff5a2a", c2 = "#ffd27a", kind = "blade", need = "x_slash", face = "close_1", crop = Rect2(60, 0, 1380, 882)},
+	3: {nm = "คำรามสิงห์!!", c1 = "#ffd23f", c2 = "#ffffff", kind = "beam", need = "pose", face = "t_2", crop = Rect2(0, 0, 482, 396)}}
 # what the hero turns into on the transform button while he has SP: one look and one power for each kit
 const SP_DRAIN := .14  # SP used per frame while transformed: a full bar lasts 12 seconds
 const SP_MIN := 30.0  # SP needed to transform
@@ -332,6 +333,7 @@ var formSeen := false
 var morphT := 0.0  # clock of the full transformation scene
 var morph: Node2D  # draws it (Morph.gd)
 var oni: Node2D  # ... and the horned armour's (OniMorph.gd)
+var goldm: Node2D  # ... and the golden hair's (GoldMorph.gd)
 var cutTex: ImageTexture  # the picture on screen when the blade went through it
 var poseT := 0  # frames he holds the pose after it
 var stillN := 0  # frames he has been standing about while transformed
@@ -627,6 +629,9 @@ func _ready() -> void:
 	oni = OniMorph.new()
 	add_child(oni)
 	oni.setup(self)
+	goldm = GoldMorph.new()
+	add_child(goldm)
+	goldm.setup(self)
 	# the map has twice the game's resolution: its own node, drawn behind everything, for smooth filtering
 	map_spr = Sprite2D.new()
 	map_spr.texture = load("res://assets/map_england.jpg")
@@ -891,12 +896,46 @@ func drawQuick(e: Ent, front: bool) -> void:
 # the sounds of the full transformation scene; Morph.gd has its pictures and its clock
 const Morph := preload("res://Morph.gd")
 const OniMorph := preload("res://OniMorph.gd")
+const GoldMorph := preload("res://GoldMorph.gd")
 
 func hasScene() -> bool:
-	return formHas("t_7") if int(SAVE.kit) == 1 else formHas("step_5")
+	return formHas({1: "t_7", 3: "t_3"}.get(int(SAVE.kit), "step_5"))
 
 func sceneLen() -> int:
-	return OniMorph.LAST if int(SAVE.kit) == 1 else Morph.END
+	return {1: OniMorph.LAST, 3: GoldMorph.LAST}.get(int(SAVE.kit), Morph.END)
+
+func goldStep() -> void:
+	var was := morphT
+	morphT = GoldMorph.LAST - cutin
+	var at := func(t: float) -> bool: return was < t and morphT >= t
+	if at.call(3.0): snd(55, 1.4, "sawtooth", .05)
+	if at.call(30.0): snd(70, 1.2, "sawtooth", .06)
+	if at.call(float(GoldMorph.RAGE)):
+		roar(.7)
+		snd(82, 1.4, "sawtooth", .07)
+	for i in GoldMorph.FLICK.size():
+		if at.call(float(GoldMorph.FLICK[i][0])):
+			whoosh(1.2 + .2 * i)
+			snd(220 * pow(1.26, i), .3, "sawtooth", .05)
+			snd(1400 + 200 * i, .12, "square", .03)
+			thud(.7)
+			rumble(.4 + .1 * i, .12)
+	if at.call(GoldMorph.HUSH + 3.0): snd(1760, .5, "triangle", .06)
+	if at.call(float(GoldMorph.BURST)):
+		thud(1.6)
+		roar(1.0)
+		whoosh(2.2)
+		snd(48, 1.4, "sawtooth", .1)
+		snd(880, .6, "triangle", .06)
+		rumble(1.0, .7)
+	for i in 4:
+		if at.call(GoldMorph.BURST + 18.0 + 20 * i): snd(60 + 6 * i, .7, "sawtooth", .06)
+	if at.call(GoldMorph.EYE + 10.0): snd(1320, .6, "triangle", .07)
+	if at.call(float(GoldMorph.LAST_POSE)):
+		whoosh(1.8)
+		thud(1.3)
+		rumble(.7, .25)
+	if at.call(GoldMorph.LAST_POSE + 20.0): thud(1.0)
 
 func oniStep() -> void:
 	var was := morphT
@@ -2941,7 +2980,7 @@ func superOf() -> Dictionary:
 
 # the wind-up pose holds this many frames after the cut-in before the move plays out
 const SP_LEAD := 12
-const SP_LEN := {rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
+const SP_LEN := {beam = 136, rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
 const GOLD_BEATS := [8, 24, 42]
 
 func spLen() -> int:
@@ -3118,6 +3157,99 @@ func bladeSuper(p: Ent, t: int) -> void:
 				if e.state == "down": setst(e, "hurt")
 				hit(p, e, 58, true, sg1(e.x - (blX.x + blX.y) / 2) * 9)
 
+# the roaring wave: he gathers light until the ground shakes, then lets it all go down the street
+const BM_FIRE := 40
+const BM_END := 98
+func beamSuper(p: Ent, t: int) -> void:
+	if t == 0:
+		var side := 0  # towards the thicker crowd
+		for e in foes:
+			if onScreen(e): side += 1 if e.x > p.x else -1
+		if side != 0: p.face = 1 if side > 0 else -1
+		snd(65, 1.0, "sawtooth", .06)
+	if t < BM_FIRE:
+		if t % 8 == 0: snd(200 + t * 14, .16, "sawtooth", .03)
+		shake = maxf(shake, t * .12)
+		for e in foes:  # the pull of it holds them in the street
+			if onScreen(e) and e.inv <= 0 and not e.state in ["groggy", "enrage", "down"] and not is_boss(e):
+				if not e.state in ["hurt", "dizzy"]: setst(e, "hurt")
+				e.t = mini(e.t, 5)
+				e.vx = 0
+				e.y += clampf((p.y - e.y) * .06, -3, 3)
+	if t == BM_FIRE:
+		flash("#fff2c0", 8)
+		roar(1.0)
+		thud(1.5)
+		whoosh(2.2)
+		snd(52, 1.5, "sawtooth", .1)
+		rumble(1.0, .9)
+		mark("crack", p.x, p.y, 120)
+		for i in 5: fx.append({k = "dust", x = p.x - p.face * i * 22, y = p.y, t = -i * 2})
+		for e in foes:  # those on the ground are swept up into it
+			if onScreen(e) and e.state == "down" and not is_boss(e) and (e.x - p.x) * p.face > 0:
+				e.inv = 0
+				setst(e, "hurt")
+		for e in foes.duplicate():  # nobody stays behind his back either
+			if onScreen(e) and (e.x - p.x) * p.face < 0 and absf(e.x - p.x) < 200 and absf(e.y - p.y) < 90: hit(p, e, 26, true, -p.face * 9)
+	if t >= BM_FIRE and t < BM_END:
+		shake = maxf(shake, 5)
+		p.x -= p.face * .35  # it pushes him back
+		for e in foes.duplicate():
+			if not onScreen(e) or (e.x - p.x) * p.face < 0 or absf(e.y - p.y) > 78 or e.state in ["groggy", "enrage"]: continue
+			if not is_boss(e): e.x += p.face * 2.2
+			if t % 9 == 4:
+				if e.state == "down": continue
+				hit(p, e, 5, false, 0)
+				burst(e.x, e.y, 70, 4, ["#ffd23f", "#ffffff"], 7.0)
+	if t == BM_END:
+		superBang("#fff0b0")
+		for i in 5: anim("sun", p.x + p.face * (150 + i * 150), p.y - 70, 26, 1.1, -i * 3)
+		mark("scorch", p.x + p.face * 300, p.y, 200)
+		for e in foes.duplicate():
+			if onScreen(e) and (e.x - p.x) * p.face > 0 and absf(e.y - p.y) < 130 and not e.state in ["groggy", "enrage", "dead"]:
+				e.inv = 0
+				if e.state == "down": setst(e, "hurt")
+				hit(p, e, 30, true, p.face * 14)
+
+func drawBeam(e: Ent) -> void:
+	var t := e.t - SP_LEAD
+	var c := Color(superOf().c1)
+	var o := Vector2(e.x + e.face * 72, e.y - 82)
+	if t < BM_FIRE:
+		var k := clampf(t / float(BM_FIRE), 0, 1)
+		o = Vector2(e.x + e.face * 30, e.y - 66)
+		for i in 16:  # light streams in from all sides
+			var q := fposmod(t * .045 + hashf(i), 1.0)
+			var an := hashf(i + 9) * TAU
+			glowPic("streak", o + Vector2(cos(an), sin(an) * .8) * 190 * (1 - q), Vector2(.22, .4) * k, Color(c.r, c.g, c.b, q), an)
+		glowPic("glow", o, Vector2(1.5, 1.5) * k, Color(c.r, c.g, c.b, .8))
+		glowPic("glow", o, Vector2(.6, .6) * k * (1 + .15 * sin(G * .9)), Color(1, 1, .9, 1))
+		return
+	if t >= BM_END + 12: return
+	var al := 1.0 if t < BM_END else 1 - (t - BM_END) / 12.0
+	var h := 40.0 * minf(1, (t - BM_FIRE + 2) / 5.0) * (1 + .07 * sin(G * 1.3)) * (1.0 if t < BM_END else .3 + .7 * al)
+	var far := minf(1100, (t - BM_FIRE + 1) * 130.0)
+	ell(e.x + e.face * (70 + far / 2), e.y + 4, far / 2, 17, Color(1, .8, .3, .32 * al))
+	for q in [[1.35, Color(1, .5, .08, .4)], [1.0, Color(1, .78, .2, .85)], [.66, Color(1, .95, .6, .95)], [.36, Color(1, 1, 1, 1)]]:
+		var up := PackedVector2Array()
+		var dn := PackedVector2Array()
+		for i in 29:
+			var u := i / 28.0
+			var x := o.x + e.face * far * u
+			var w: float = h * q[0] * (1 - pow(1 - minf(1, u * 11), 2) * .75) * (1 + .13 * sin(u * 46 - G * 1.5) + .1 * (hashf(i + fl(G / 2.0) * 3) - .5))
+			if far < 1100: w *= sqrt(maxf(.02, 1 - pow(u, 8)))
+			up.append(Vector2(x, o.y - w))
+			dn.append(Vector2(x, o.y + w))
+		dn.reverse()
+		up.append_array(dn)
+		draw_colored_polygon(up, cc(Color(q[1].r, q[1].g, q[1].b, q[1].a * al)))
+	for i in 5:  # rings running along it
+		var u := fposmod(G * .05 + i * .2, 1.0)
+		if u * 1100 > far: continue
+		ells(o.x + e.face * u * 1100, o.y, 11, h * (1.35 + .3 * u), Color(1, .95, .7, .75 * al * (1 - u * .5)), 3)
+	glowPic("glow", o, Vector2(1.9, 1.9), Color(1, .85, .4, .8 * al))
+	glowPic("flare", o, Vector2(.9, .8) * (1 + .2 * sin(G * 1.1)), Color(1, 1, .9, al))
+
 func grabScreen() -> void:
 	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
@@ -3190,6 +3322,9 @@ func superStep(p: Ent) -> void:
 			return
 		"blade":
 			bladeSuper(p, t)
+			return
+		"beam":
+			beamSuper(p, t)
 			return
 		"storm":  # the wind picks everyone up, spins them round, then flings them and the street's junk away
 			var cx := p.x + p.face * 80
@@ -5276,8 +5411,10 @@ func step() -> void:
 				if cutForm and pressed.get("f", false) and cutin < sceneLen() - 12: cutin = mini(cutin, 1)
 				cutin = maxi(0, cutin - (2 if supSeen and not cutForm else 1))
 				if cutForm and hasScene():
-					if int(SAVE.kit) == 1: oniStep()
-					else: morphStep()
+					match int(SAVE.kit):
+						1: oniStep()
+						3: goldStep()
+						_: morphStep()
 				if cutin == 0:
 					if cutForm: formBlast()
 					else: supSeen = true
@@ -5718,6 +5855,7 @@ func tumFrame(e: Ent) -> String:
 			var kind: String = superOf().kind
 			var R: int = {storm = 54, fire = 44}.get(kind, 16)
 			t -= SP_LEAD
+			if kind == "beam": return "super" if t < BM_FIRE else ("release" if t < BM_END + 6 else "pose")
 			if kind == "blade":
 				if t < BL_DRAW: return "x_ready"
 				if t < BL_DASH: return "x_draw"
@@ -6022,6 +6160,13 @@ func drawForm(e: Ent, front: bool) -> void:
 	match F.pw:
 		"burn", "speed":  # flames; the golden ones shoot straight up, sharp and fast
 			var gold: bool = F.pw == "speed"
+			if gold and formHas("aura_a_0"):
+				if front: return
+				var n := "aura_a_%d" % (G / 4 % 8)
+				xf(Transform2D(0, Vector2(e.face, 1.0) * .8, 0, Vector2(e.x, y0 + 4)))
+				draw_texture(kit_tex(n), -kit_ab(n), cc(Color(1, 1, 1, .62 * a)))
+				xr()
+				return
 			for i in (9 if front else 26):
 				var q := fmod(G * (.055 if gold else .035) + hashf(i + (50 if front else 0)), 1.0)
 				var side := (hashf(i * 3 + 1) - .5) * 2
@@ -6089,6 +6234,7 @@ func drawTum(e: Ent) -> void:
 	if e.state == "sp" and superOf().kind == "blade": drawBlade(e)
 	if e.state == "morph": drawQuick(e, false)
 	drawHero(k, e.x + e.face * lie + jit, e.y - e.z - air, e.face, e.hf > 0 or (e.state == "charge" and e.t > 18 and chargeLv(e) == 3 and G % 8 < 2), breath)
+	if e.state == "sp" and superOf().kind == "beam": drawBeam(e)
 	if e.state in ["charge", "cpunch"]: drawCharge(e, true)
 	if e.state == "morph": drawQuick(e, true)
 	if hotT > 0: drawForm(e, true)
@@ -7632,7 +7778,7 @@ func drawGrade() -> void:
 # Super move cut-in: a dark band slides over the screen with the hero's art and the move name.
 func drawCutin() -> void:
 	if cutForm and hasScene():
-		(oni if int(SAVE.kit) == 1 else morph).show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
+		({1: oni, 3: goldm}.get(int(SAVE.kit), morph)).show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
 		return
 	var t := CUTIN_T - cutin
 	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)
@@ -7695,6 +7841,7 @@ func _draw() -> void:
 		cut_spr.visible = false
 		morph.visible = false
 		oni.visible = false
+		goldm.visible = false
 	if title_fx:
 		var on := mode == "title" and not setOpen
 		title_fx.visible = on

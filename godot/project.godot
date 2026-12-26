@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="DerbyBrawl"
-config/version="0.66"
+config/version="0.67"
 config/description="ดาร์บี้บรอว์ล บทที่ 1 (Godot port)"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")

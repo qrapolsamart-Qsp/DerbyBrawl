@@ -493,7 +493,8 @@ team("super", "ไม้ตายของร่างแปลง อีก 2 �
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"manu", "liverpool", "everton", "newcastle"}
 KEEP = {"newcastle-1-quay"}
-DONE_IDS = {"villa-boss", "villa-minion-a", "villa-minion-b", "spurs-boss", "spurs-minion-a", "spurs-minion-b", "city-boss", "city-minion-a", "city-minion-b",
+DONE_IDS = {"form-gold-a", "form-gold-b", "form-gold-d", "scene-gold-e", "scene-gold-f", "scene-gold-g", "super-gold",  # the scene and the super are made from the form sheets
+            "villa-boss", "villa-minion-a", "villa-minion-b", "spurs-boss", "spurs-minion-a", "spurs-minion-b", "city-boss", "city-minion-a", "city-minion-b",
             "sunderland-boss", "sunderland-minion-a", "sunderland-minion-b",
             "form-oni-a", "form-oni-b", "form-oni-d", "scene-oni-e", "scene-oni-f", "scene-oni-g", "down-oni", "super-oni",
             "form-rider-a", "form-rider-b", "form-rider-c", "form-rider-d", "extra-celebrity-fan", "extra-news-anchor", "extra-ex-player", "extra-tv-uncle", "extra-tv-stand", "extra-tv-set", "extra-stats-guru", "extra-stats-stand",
