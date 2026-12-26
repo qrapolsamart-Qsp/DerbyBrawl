@@ -113,7 +113,11 @@ const SUPERS := {
 # a transformed hero's own super move, once its pictures (need) have been drawn; face: his portrait in the cut-in; the other forms keep the shirt's
 const FORM_SUPERS := {4: {nm = "ไรเดอร์คิก!!", c1 = "#4dff9a", c2 = "#ffffff", kind = "rider", need = "flykick", face = "morph_2", crop = Rect2(0, 0, 589, 484)},
 	1: {nm = "ดาบผ่าจอ!!", c1 = "#ff5a2a", c2 = "#ffd27a", kind = "blade", need = "x_slash", face = "close_1", crop = Rect2(60, 0, 1380, 882)},
-	3: {nm = "คำรามสิงห์!!", c1 = "#ffd23f", c2 = "#ffffff", kind = "beam", need = "pose", face = "t_2", crop = Rect2(0, 0, 482, 396)}}
+	3: {nm = "คำรามสิงห์!!", c1 = "#ffd23f", c2 = "#ffffff", kind = "beam", need = "pose", face = "t_2", crop = Rect2(0, 0, 482, 396)},
+	# pose: which frame from when; from: where the beam leaves him; hue: its layers from the rim to the core
+	2: {nm = "คลื่นเปิดอก!!", c1 = "#38e0d0", c2 = "#b8fff2", kind = "beam", need = "x_3", face = "open", crop = Rect2(0, 0, 611, 440),
+		pose = [[0, "x_0"], [12, "x_1"], [25, "x_2"], [40, "x_3"], [98, "x_4"], [114, "x_5"]], from = Vector2(8, 80),
+		hue = ["#0a5a9c", "#1cb8c8", "#8af5e6", "#ffffff"]}}
 # what the hero turns into on the transform button while he has SP: one look and one power for each kit
 const SP_DRAIN := .14  # SP used per frame while transformed: a full bar lasts 12 seconds
 const SP_MIN := 30.0  # SP needed to transform
@@ -235,7 +239,7 @@ const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "�
 	b8 = ["ต่อยไปเหอะ เจ็บมือเอง!!", "หัวผมหินแท้!!", "ขยับให้ดูก็ได้..."], b9 = ["เร็วกว่านี้มีอีกมั้ย!!", "เอ้กอี๊เอ้กเอ้ก!!", "ตามทันก็มาดิ!!"], b10 = ["โอมมม...", "กินตับดิบมาแล้ว!!", "ฮ่าๆๆๆ อีก! อีก!!"],
 	m3 = ["ใจเย็นๆ!!", "คุมเกมไว้!!", "ฟรีคิกมาแน่!!"], b3 = ["เชื่อในกระบวนการ!!", "ไฟต์!!", "ใครทำทีมผมพัง!!"], b4 = ["หนาวจัง~", "ใจเย็นๆ", "ชิลๆ"]}
 
-const OBJ := {
+var OBJ := {
 	cone = {name = "กรวยจราจร", hp = 1, carry = 1, dmg = 16, w = 20},
 	chair = {name = "เก้าอี้พลาสติก", hp = 1, carry = 1, dmg = 20, w = 26},
 	bin = {name = "ถังขยะ", hp = 2, carry = 1, dmg = 26, w = 28, drop = .1},
@@ -334,9 +338,12 @@ var morph: Node2D  # draws it (Morph.gd)
 var oni: Node2D  # ... and the horned armour's (OniMorph.gd)
 const Story := preload("res://Story.gd")
 var tale := Story.new()  # the talking scenes
+const Odd := preload("res://Odd.gd")
+var odd := Odd.new()  # the strange things to pick up
 var story := false  # this run is the story, not a single ground picked off the map
 var custNew := false  # the name and shirt screen is the first step of a new story
 var goldm: Node2D  # ... and the golden hair's (GoldMorph.gd)
+var biom: Node2D  # ... and the living armour's (BioMorph.gd)
 var cutTex: ImageTexture  # the picture on screen when the blade went through it
 var poseT := 0  # frames he holds the pose after it
 var stillN := 0  # frames he has been standing about while transformed
@@ -585,9 +592,11 @@ func _ready() -> void:
 		FS[key] = {}
 		for fr in META.foes[key].base:
 			FS[key][fr] = load("res://assets/foes/%s/%s.png" % [key, fr])
+	OBJ.merge(Odd.things())
+	odd.setup(self)
 	for k in OBJ:
 		if OBJ[k].get("drawn", 0): continue
-		OIMG[k] = load("res://assets/props/%s.png" % k)
+		OIMG[k] = load("res://assets/props/%s.png" % OBJ[k].get("pic", k))
 	for k in ITEM_KINDS:
 		ITEMT[k] = load("res://assets/items/%s.png" % k)
 	for i in ROOM_IMG.size():
@@ -637,6 +646,9 @@ func _ready() -> void:
 	goldm = GoldMorph.new()
 	add_child(goldm)
 	goldm.setup(self)
+	biom = BioMorph.new()
+	add_child(biom)
+	biom.setup(self)
 	# the map has twice the game's resolution: its own node, drawn behind everything, for smooth filtering
 	map_spr = Sprite2D.new()
 	map_spr.texture = load("res://assets/map_england.jpg")
@@ -829,7 +841,7 @@ func startForm() -> void:
 		cutForm = true
 		morphT = 0
 		cutin = sceneLen() if hasScene() else CUTIN_T
-	if P.wpn != null and formHas("c_guard") and not formHas("p_ready"): dropWpn(false)  # nobody has drawn him with the pipe
+	if piped(P) and formHas("c_guard") and not formHas("p_ready"): dropWpn(false)  # nobody has drawn him with the pipe
 	roar(1.0)
 	snd(110, .7, "sawtooth", .06)
 	snd(330, .6, "triangle", .06)
@@ -903,12 +915,13 @@ func drawQuick(e: Ent, front: bool) -> void:
 const Morph := preload("res://Morph.gd")
 const OniMorph := preload("res://OniMorph.gd")
 const GoldMorph := preload("res://GoldMorph.gd")
+const BioMorph := preload("res://BioMorph.gd")
 
 func hasScene() -> bool:
-	return formHas({1: "t_7", 3: "t_3"}.get(int(SAVE.kit), "step_5"))
+	return formHas({1: "t_7", 2: "last", 3: "t_3"}.get(int(SAVE.kit), "step_5"))
 
 func sceneLen() -> int:
-	return {1: OniMorph.LAST, 3: GoldMorph.LAST}.get(int(SAVE.kit), Morph.END)
+	return {1: OniMorph.LAST, 2: BioMorph.LAST, 3: GoldMorph.LAST}.get(int(SAVE.kit), Morph.END)
 
 func goldStep() -> void:
 	var was := morphT
@@ -942,6 +955,57 @@ func goldStep() -> void:
 		thud(1.3)
 		rumble(.7, .25)
 	if at.call(GoldMorph.LAST_POSE + 20.0): thud(1.0)
+
+func bioStep() -> void:
+	var was := morphT
+	morphT = BioMorph.LAST - cutin
+	var at := func(t: float) -> bool: return was < t and morphT >= t
+	if at.call(3.0): snd(58, 1.2, "sawtooth", .05)
+	if at.call(16.0): whoosh(1.5)
+	for i in 3:
+		if at.call(BioMorph.EGG + 4.0 + i * 9):  # it beats like a heart
+			snd(52, .22, "triangle", .12)
+			thud(.5)
+	if at.call(float(BioMorph.SPREAD)):
+		roar(.8)
+		snd(170, .7, "sawtooth", .06)
+		whoosh(1.4)
+	if at.call(BioMorph.LUNGE + 2.0): whoosh(2.0)
+	if at.call(float(BioMorph.SLAM)):
+		thud(1.5)
+		snd(70, .6, "sawtooth", .08)
+		rumble(.9, .3)
+	for i in 3:
+		if at.call(BioMorph.SLAM + 10.0 + i * 9): whoosh(1.0 + .2 * i)
+	if at.call(float(BioMorph.ARM)):
+		thud(.9)
+		snd(140, .8, "sawtooth", .05)
+	if at.call(float(BioMorph.WRAP)):
+		roar(.8)
+		thud(1.0)
+	if at.call(float(BioMorph.SKIN)): snd(90, .7, "sawtooth", .06)
+	if at.call(float(BioMorph.FACE)):
+		thud(1.0)
+		snd(210, .6, "sawtooth", .05)
+	for i in 2:
+		if at.call(BioMorph.STILL + 5.0 + i * 13): snd(48, .3, "triangle", .14)
+	if at.call(float(BioMorph.HATCH)):
+		matSnd("pipe", .8)
+		thud(1.5)
+		whoosh(2.0)
+		rumble(1.0, .5)
+	for i in 4:
+		if at.call(BioMorph.HATCH + 7.0 + i * 6): matSnd("pipe", .45)
+	if at.call(float(BioMorph.BEAST)):
+		thud(1.2)
+		roar(1.0)
+		snd(62, 1.0, "sawtooth", .09)
+	if at.call(BioMorph.BEAST + 10.0): snd(1180, .5, "triangle", .07)
+	if at.call(float(BioMorph.LAST_POSE)):
+		whoosh(1.8)
+		thud(1.4)
+		rumble(.8, .3)
+	if at.call(BioMorph.LAST_POSE + 20.0): thud(1.0)
 
 func oniStep() -> void:
 	var was := morphT
@@ -1135,7 +1199,8 @@ func punch(v := 1.0) -> void:
 
 # the sound an object makes when it hits something, by what it is made of
 const MAT := {bin = "clang", cone = "clack", chair = "clack", cooler = "clack", crate = "knock", board = "knock",
-	tyre = "knock", keg = "clang", ballbag = "knock", barrier = "clack", pipe = "clang"}
+	tyre = "knock", keg = "clang", ballbag = "knock", barrier = "clack", pipe = "clang",
+	redcard = "clack", whistle = "clack", flipflop = "clack", toffee = "clang", trident = "clang", cannonball = "clang", bomb = "clang"}
 func matSnd(ty: String, v := 1.0) -> void:
 	var m: String = MAT.get(ty, "knock")
 	play(SFX[m + pick(["1", "2"])], v, rnd(.94, 1.08))
@@ -1560,6 +1625,7 @@ func startStage(i: int) -> void:
 	haz = []
 	chant = 0
 	props = mkProps(i)
+	odd.clear()
 	balls = []
 	items = []
 	fx = []
@@ -2793,9 +2859,12 @@ func upPlayer() -> void:
 			var smash := p.combo == 2
 			if p.t >= 7 and p.t <= 11:
 				var before := p.hs.size()
-				strikeP(p, h.reach + 34, h.dmg * (2.2 if smash else 1.6), smash)
+				strikeP(p, h.reach + (34 if p.wpn == null else p.wpn.o.get("reach", 34)), h.dmg * (2.2 if smash else 1.6) * (1.0 if p.wpn == null else p.wpn.o.get("mul", 1.6) / 1.6), smash)
 				if p.hs.size() > before:
 					matSnd("pipe", .4)  # under the punch, not over it
+					if p.wpn != null and p.wpn.ty == "guitar":  # a chord with every blow
+						for q in [[147, 220, 294], [165, 247, 330], [110, 165, 220]][p.combo]: snd(q, .35, "sawtooth", .03)
+					if p.wpn != null and p.wpn.o.has("odd"): odd.count(p.wpn.ty)
 					p.wuse -= 1
 					if p.wuse <= 0:
 						dropWpn(true)
@@ -3195,7 +3264,7 @@ func beamSuper(p: Ent, t: int) -> void:
 				e.vx = 0
 				e.y += clampf((p.y - e.y) * .06, -3, 3)
 	if t == BM_FIRE:
-		flash("#fff2c0", 8)
+		flash(superOf().c2, 8)
 		roar(1.0)
 		thud(1.5)
 		whoosh(2.2)
@@ -3218,10 +3287,15 @@ func beamSuper(p: Ent, t: int) -> void:
 			if t % 9 == 4:
 				if e.state == "down": continue
 				hit(p, e, 5, false, 0)
-				burst(e.x, e.y, 70, 4, ["#ffd23f", "#ffffff"], 7.0)
+				burst(e.x, e.y, 70, 4, [superOf().c1, "#ffffff"], 7.0)
 	if t == BM_END:
-		superBang("#fff0b0")
-		for i in 5: anim("sun", p.x + p.face * (150 + i * 150), p.y - 70, 26, 1.1, -i * 3)
+		superBang(superOf().c2)
+		if superOf().has("hue"):
+			for i in 5:
+				fx.append({k = "ring", x = p.x + p.face * (150 + i * 150), y = p.y, t = -i * 3, s = 1.1, col = "#38e0d0"})
+				burst(p.x + p.face * (150 + i * 150), p.y, 60, 9, ["#38e0d0", "#b8fff2", "#1c7ab8"], 9.0)
+		else:
+			for i in 5: anim("sun", p.x + p.face * (150 + i * 150), p.y - 70, 26, 1.1, -i * 3)
 		mark("scorch", p.x + p.face * 300, p.y, 200)
 		for e in foes.duplicate():
 			if onScreen(e) and (e.x - p.x) * p.face > 0 and absf(e.y - p.y) < 130 and not e.state in ["groggy", "enrage", "dead"]:
@@ -3232,23 +3306,28 @@ func beamSuper(p: Ent, t: int) -> void:
 func drawBeam(e: Ent) -> void:
 	var t := e.t - SP_LEAD
 	var c := Color(superOf().c1)
-	var o := Vector2(e.x + e.face * 72, e.y - 82)
+	var S := superOf()
+	var chest: bool = S.has("hue")
+	var hue: Array = S.hue.map(func(q): return Color(q)) if chest else [Color(1, .5, .08), Color(1, .78, .2), Color(1, .95, .6), Color.WHITE]
+	var from: Vector2 = S.get("from", Vector2(72, 82))
+	var o := Vector2(e.x + e.face * from.x, e.y - from.y)
 	if t < BM_FIRE:
 		var k := clampf(t / float(BM_FIRE), 0, 1)
-		o = Vector2(e.x + e.face * 30, e.y - 66)
+		if not chest: o = Vector2(e.x + e.face * 30, e.y - 66)
+		elif t < 14: return  # the chest is still shut
 		for i in 16:  # light streams in from all sides
 			var q := fposmod(t * .045 + hashf(i), 1.0)
 			var an := hashf(i + 9) * TAU
 			glowPic("streak", o + Vector2(cos(an), sin(an) * .8) * 190 * (1 - q), Vector2(.22, .4) * k, Color(c.r, c.g, c.b, q), an)
-		glowPic("glow", o, Vector2(1.5, 1.5) * k, Color(c.r, c.g, c.b, .8))
-		glowPic("glow", o, Vector2(.6, .6) * k * (1 + .15 * sin(G * .9)), Color(1, 1, .9, 1))
+		glowPic("glow", o, Vector2(1.5, 1.5) * k * (.7 if chest else 1.0), Color(c.r, c.g, c.b, .8))
+		glowPic("glow", o, Vector2(.6, .6) * k * (1 + .15 * sin(G * .9)), Color(1, 1, .9, 1) if not chest else Color(.8, 1, .97, 1))
 		return
 	if t >= BM_END + 12: return
 	var al := 1.0 if t < BM_END else 1 - (t - BM_END) / 12.0
 	var h := 40.0 * minf(1, (t - BM_FIRE + 2) / 5.0) * (1 + .07 * sin(G * 1.3)) * (1.0 if t < BM_END else .3 + .7 * al)
 	var far := minf(1100, (t - BM_FIRE + 1) * 130.0)
-	ell(e.x + e.face * (70 + far / 2), e.y + 4, far / 2, 17, Color(1, .8, .3, .32 * al))
-	for q in [[1.35, Color(1, .5, .08, .4)], [1.0, Color(1, .78, .2, .85)], [.66, Color(1, .95, .6, .95)], [.36, Color(1, 1, 1, 1)]]:
+	ell(e.x + e.face * (70 + far / 2), e.y + 4, far / 2, 17, Color(hue[1].r, hue[1].g, hue[1].b, .32 * al))
+	for q in [[1.35, hue[0], .4], [1.0, hue[1], .85], [.66, hue[2], .95], [.36, hue[3], 1.0]]:
 		var up := PackedVector2Array()
 		var dn := PackedVector2Array()
 		for i in 29:
@@ -3260,12 +3339,22 @@ func drawBeam(e: Ent) -> void:
 			dn.append(Vector2(x, o.y + w))
 		dn.reverse()
 		up.append_array(dn)
-		draw_colored_polygon(up, cc(Color(q[1].r, q[1].g, q[1].b, q[1].a * al)))
+		draw_colored_polygon(up, cc(Color(q[1].r, q[1].g, q[1].b, q[2] * al)))
+	if chest:  # two currents winding round it, and bubbles
+		for sd in [-1, 1]:
+			var ps := PackedVector2Array()
+			for i in 61:
+				var u := i / 60.0
+				ps.append(Vector2(o.x + e.face * far * u, o.y + sd * h * 1.25 * minf(1, u * 9) * sin(u * 30 - G * .55)))
+			draw_polyline(ps, cc(Color(.75, 1, .95, .8 * al)), 4, true)
+		for i in 26:
+			var u := fposmod(G * (.012 + .012 * hashf(i)) + hashf(i + 4), 1.0)
+			if u * 1100 < far: ells(o.x + e.face * u * 1100, o.y + (hashf(i + 60) - .5) * h * 3.2 - u * 26, 3 + 5 * hashf(i + 8), 3 + 5 * hashf(i + 8), Color(.8, 1, .97, .8 * al), 2)
 	for i in 5:  # rings running along it
 		var u := fposmod(G * .05 + i * .2, 1.0)
 		if u * 1100 > far: continue
-		ells(o.x + e.face * u * 1100, o.y, 11, h * (1.35 + .3 * u), Color(1, .95, .7, .75 * al * (1 - u * .5)), 3)
-	glowPic("glow", o, Vector2(1.9, 1.9), Color(1, .85, .4, .8 * al))
+		ells(o.x + e.face * u * 1100, o.y, 11, h * (1.35 + .3 * u), Color(hue[2].r, hue[2].g, hue[2].b, .75 * al * (1 - u * .5)), 3)
+	glowPic("glow", o, Vector2(1.9, 1.9), Color(c.r, c.g, c.b, .8 * al) if chest else Color(1, .85, .4, .8 * al))
 	glowPic("flare", o, Vector2(.9, .8) * (1 + .2 * sin(G * 1.1)), Color(1, 1, .9, al))
 
 func grabScreen() -> void:
@@ -4788,6 +4877,9 @@ func mkProps(i: int) -> Array:
 		n += 1
 	for q in [[1.0, 0], [.62, 1]]:  # a VAR screen by the touchline in the first two rooms
 		out.append(mkProp("mon", room_start(q[1]) + RW * q[0] + 40, TOP + 10))
+	for o in odd.place(i):  # nothing else lies on top of them
+		out = out.filter(func(q): return absf(q.x - o.x) > 90 or q.ty == "mon")
+		out.append(o)
 	if vent:
 		out.append(mkProp("tv", 330, 430))
 	return out
@@ -4839,12 +4931,12 @@ func tryPick(p: Ent) -> bool:
 	var o = pickTgt(p)
 	if o == null:
 		return false
-	if o.o.get("weapon", 0) == 1 and formHas("c_guard") and not formHas("p_ready"): return false
+	if o.ty == "pipe" and formHas("c_guard") and not formHas("p_ready"): return false
 	o.held = true
 	play(SFX.pick1, .8, rnd(.95, 1.05))
 	if o.o.get("weapon", 0) == 1:
 		p.wpn = o
-		p.wuse = 10
+		p.wuse = o.o.get("uses", 10)
 		matSnd(o.ty, .5)
 		return true
 	p.carry = o
@@ -4866,7 +4958,7 @@ func dropWpn(broken: bool) -> void:
 	o.vz = 4
 	o.thrown = false
 	if broken:
-		fx.append({k = "txt", s = "ท่อพัง!", x = P.x, y = P.y, z = 150.0, t = 0})
+		fx.append({k = "txt", s = o.o.get("bust", "ท่อพัง!"), x = P.x, y = P.y, z = 150.0, t = 0})
 		breakObj(o)
 
 func throwWpn(p: Ent) -> void:
@@ -4889,10 +4981,14 @@ func dropObj() -> void:
 	o.thrown = false
 	P.carry = null
 
+func piped(e: Ent) -> bool:  # the steel pipe is painted into his pictures; the other weapons are laid over them
+	return e.wpn != null and e.wpn.ty == "pipe"
+
 func throwObj(p: Ent) -> void:
 	var o = p.carry
 	if o == null:
 		return
+	if o.o.has("odd") and odd.use(p, o): return
 	p.carry = null
 	o.held = false
 	o.st = "fly"
@@ -4921,7 +5017,7 @@ func breakObj(o: Ent) -> void:
 	shake = maxf(shake, 6)
 	play(SFX[pick(["crash1", "crash2"])], .9, rnd(.92, 1.08))
 	matSnd(o.ty, .6)
-	var cols: Array = OBJC[o.ty]
+	var cols: Array = o.o.get("cols", OBJC.get(o.ty, []))
 	for i in 14:
 		fx.append({k = "cf", x = o.x, y = o.y, z = o.z + 20, vx = rnd(-4, 4), vz = rnd(3, 8), col = pick(cols), t = 0})
 	if randf() < o.o.get("drop", 0.0):
@@ -4929,7 +5025,7 @@ func breakObj(o: Ent) -> void:
 
 func propHit(a: Ent, reach: float, yr := 26.0) -> void:
 	for o in props:
-		if o.st != "ground" or o.held or a.hs.has(o):
+		if o.st != "ground" or o.held or a.hs.has(o) or o.o.has("odd"):
 			continue
 		var dx: float = (o.x - a.x) * a.face
 		if dx < -12 or dx > reach + o.o.w / 2.0 or absf(o.y - a.y) > yr:
@@ -4968,7 +5064,8 @@ func upProps() -> void:
 	for o in props:
 		if o.hf > 0:
 			o.hf -= 1
-		if o.st == "fly":
+		if o.st == "odd": odd.step(o)
+		elif o.st == "fly":
 			o.x += o.vx
 			o.z += o.vz
 			o.vz -= .5
@@ -4978,11 +5075,12 @@ func upProps() -> void:
 						continue
 					if absf(e.x - o.x) < maxf(28, o.o.w) and absf(e.y - o.y) < 24 and o.z < 110:
 						prop_hit = true
-						var landed := hit(P, e, o.o.dmg * (1 + si * .05), true, sg1(o.vx) * 6)
+						var landed := hit(P, e, o.o.get("dmg", 12) * (1 + si * .05), o.ty != "snowball", sg1(o.vx) * 6)
 						prop_hit = false
 						if landed:
 							o.hs[e] = true
 							matSnd(o.ty, .5 if MAT.get(o.ty, "") == "clang" else .8)
+							if o.o.has("odd"): odd.on_hit(o, e)
 							fx.append({k = "hit", x = e.x, y = e.y, z = 60.0, t = 0})
 				for q in props:
 					if q == o or q.st != "ground" or q.held or q.o.carry:
@@ -4991,10 +5089,11 @@ func upProps() -> void:
 						q.hp = 0
 						breakObj(q)
 						o.vx *= .4
-			if o.z <= 0:
+			if o.st == "fly" and o.z <= 0:
 				o.z = 0
 				o.x = clampf(o.x, room_x0() + 20, room_x0() + room_w() - 20)
-				if o.thrown and (o.ty == "chair" or o.ty == "bin" or absf(o.vx) > 6):
+				if o.thrown and o.o.has("odd") and odd.on_land(o): pass
+				elif o.thrown and (o.ty == "chair" or o.ty == "bin" or absf(o.vx) > 6):
 					breakObj(o)
 				else:
 					if o.thrown or absf(o.vx) > 2:
@@ -5471,6 +5570,7 @@ func step() -> void:
 				if cutForm and hasScene():
 					match int(SAVE.kit):
 						1: oniStep()
+						2: bioStep()
 						3: goldStep()
 						_: morphStep()
 				if cutin == 0:
@@ -5489,8 +5589,10 @@ func step() -> void:
 				pressed = pp
 			else:
 				upPlayer()
+			odd.before()
 			for e in foes.duplicate():
 				upFoe(e)
+			odd.after()
 			foes = foes.filter(func(e): return not e.gone)
 			stepTips()
 			trioStep()
@@ -5888,6 +5990,7 @@ func tumFrame(e: Ent) -> String:
 		"parry": return "c_guard" if e.pp else "block"
 		"throw": return "lift" if t < 6 else "othrow"
 		"patk":
+			if not piped(e): return ("c_guard" if e.wpn == null or e.wpn.ty == "trident" else "c_upper") if t < 7 else ("c_cross" if t < 18 else "c_guard")
 			if t < 7: return "p_wind"
 			if e.combo == 2: return "p_smash" if t < 22 else "p_ready"
 			return "p_swing" if t < 18 else "p_ready"
@@ -5901,7 +6004,7 @@ func tumFrame(e: Ent) -> String:
 		"walk":
 			if e.carry != null:
 				return "cwalk_%d" % stepFrame()
-			if e.wpn != null:
+			if piped(e):
 				return "pwalk_%d" % stepFrame()
 			return gfr("walk6_%d" % STEP_FR[stepFrame()])
 		"atk":
@@ -5919,6 +6022,11 @@ func tumFrame(e: Ent) -> String:
 			var kind: String = superOf().kind
 			var R: int = {storm = 54, fire = 44}.get(kind, 16)
 			t -= SP_LEAD
+			var k0 := ""
+			if superOf().has("pose"):
+				for q in superOf().pose:
+					if t >= q[0] or k0 == "": k0 = q[1]
+				return k0
 			if kind == "beam": return "super" if t < BM_FIRE else ("release" if t < BM_END + 6 else "pose")
 			if kind == "blade":
 				if t < BL_DRAW: return "x_ready"
@@ -5945,7 +6053,7 @@ func tumFrame(e: Ent) -> String:
 		"win": return gfr("win_%d" % e.wv)
 	if e.carry != null:
 		return "lift"
-	if e.wpn != null:
+	if piped(e):
 		return "p_ready"
 	if e.stun > 0: return "rise" if formHas("rise") else gfr("hurt_back")  # dazed
 	if poseT > 0 and formHas("pose"): return "pose"
@@ -6298,6 +6406,7 @@ func drawTum(e: Ent) -> void:
 	if e.state == "sp" and superOf().kind == "blade": drawBlade(e)
 	if e.state == "morph": drawQuick(e, false)
 	drawHero(k, e.x + e.face * lie + jit, e.y - e.z - air, e.face, e.hf > 0 or (e.state == "charge" and e.t > 18 and chargeLv(e) == 3 and G % 8 < 2), breath)
+	if e.wpn != null and not piped(e): odd.drawArm(e, k)
 	if e.state == "sp" and superOf().kind == "beam": drawBeam(e)
 	if e.state in ["charge", "cpunch"]: drawCharge(e, true)
 	if e.state == "morph": drawQuick(e, true)
@@ -7022,7 +7131,7 @@ func drawFS(e: Ent, key: String) -> void:
 			ell(P.x, P.y, 70, 20, Color(1, .15, .1, .22 + .1 * (e.t - 50) / 30.0))
 	if e.state == "order" and key == "g4d" and e.t < 22: stext("วิ้ง~", e.x, e.y - 150, 18, "#ffffff")
 	if e.state == "order" and e.t >= 22 and e.t < 56 and e.say == "": stext("ลุยมัน!!", e.x, e.y - 150, 22, "#ffd23f")
-	if e.state == "dizzy" and e.t < 46: stext("มึนนน~", e.x, e.y - 178, 22, "#ffd23f")
+	if e.state == "dizzy" and e.t < 46: stext("???" if odd.hushT > 0 else "มึนนน~", e.x, e.y - 178, 22, "#ffd23f")
 	if e.state == "call" and e.t < 50: stext("ยิงปืนใหญ่!!", e.x, e.y - 205, 22, "#ffd23f")
 	if e.state == "chill" and e.t < 56: stext("บรื๋ออ~ ใจเย็นๆ", e.x, e.y - 205, 22, "#bfe9ff")
 	if e.state == "slam" and e.t < 30: stext("ฮึบ!!", e.x, e.y - e.z - 205, 22, "#ffffff")
@@ -7051,10 +7160,16 @@ func drawEnt(e: Ent) -> void:
 	rr(e.x - 14, e.y - e.z - 90, 28, 90, 8, "#d0182b")
 
 func drawObj(o: Ent, x: float, y: float, held: bool) -> void:
+	if o.st == "odd":
+		odd.draw(o)
+		return
 	var flash := o.hf > 0 and o.hf % 2 == 1
 	if not held:
 		xf(Transform2D(0, Vector2(roundf(x), roundf(y))))
 		ell(0, o.z, o.o.w * .9, 5, Color(0, 0, 0, .3))
+		if o.o.has("odd") and o.st == "ground":
+			xr()
+			odd.twinkle(o, x, y)
 	xf(Transform2D(0, Vector2(roundf(x), roundf(y))))
 	if o.o.get("drawn", 0):
 		drawScreen(o, flash)
@@ -7848,7 +7963,7 @@ func drawGrade() -> void:
 # Super move cut-in: a dark band slides over the screen with the hero's art and the move name.
 func drawCutin() -> void:
 	if cutForm and hasScene():
-		({1: oni, 3: goldm}.get(int(SAVE.kit), morph)).show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
+		({1: oni, 2: biom, 3: goldm}.get(int(SAVE.kit), morph)).show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
 		return
 	var t := CUTIN_T - cutin
 	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)
@@ -7912,6 +8027,7 @@ func _draw() -> void:
 		morph.visible = false
 		oni.visible = false
 		goldm.visible = false
+		biom.visible = false
 	if title_fx:
 		var on := mode == "title" and not setOpen
 		title_fx.visible = on
@@ -7958,6 +8074,8 @@ func _draw() -> void:
 		drawItem(it)
 	for h in haz:
 		drawHaz(h)
+	for z in odd.zones:
+		odd.drawZone(z)
 	var dl: Array = foes.duplicate()
 	if mode != "chapter" and (mode != "clear" or vent):  # the result screens draw him in front instead
 		dl.append(P)
@@ -7994,7 +8112,9 @@ func _draw() -> void:
 		if dn != null:
 			stext(kb_name("a") + " กระทืบ!", dn.x, dn.y - 62, 18, "#ffd23f")
 		elif o != null:
-			stext(kb_name("a") + " หยิบ", o.x, o.y - o.o.w * 2 - 30, 18, "#ffd23f")
+			stext(kb_name("a") + " หยิบ" + (o.o.name if o.o.has("odd") else ""), o.x, o.y - (75 if o.o.has("odd") else o.o.w * 2 + 30), 18, "#ffd23f")
+	if P.carry != null and P.carry.o.has("odd") and P.state in ["idle", "walk"]:
+		stext(kb_name("a") + " " + P.carry.o.get("verb", "ขว้าง"), P.x, P.y - P.z - 196, 18, "#ffd23f")
 	# lost behind someone: an arrow over his head
 	if mode == "play" and P.hp > 0 and foes.any(func(e): return e.y > P.y and e.y - P.y < 50 and absf(e.x - P.x) < 28 and not e.state in ["down", "dead"]):
 		var top := Vector2(P.x, P.y - P.z - 142 + 3 * sin(G * .15))

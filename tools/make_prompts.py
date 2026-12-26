@@ -527,6 +527,20 @@ team("super", "ไม้ตายของร่างแปลง อีกร�
      _PLAIN + "\n" + FORM_SUPER[key][1] + "\nDo not draw any flames, beams, balls of light or energy: they are added in the game.")
     for key, th, ref, *_ in SCENES + [("gold", "ร่างผมทอง", "hero-3.jpg")]])
 
+# strange things lying in the street: what he does with each is code, only the thing itself is drawn
+_THING = ("in the same detailed 16-bit pixel-art style and line thickness as the attached picture (use it ONLY for the style). Pure white background, no text, "
+          "no letters, no numbers, no logos, no brand marks, no shadows, no glow or effects, no people, no hands. Everything seen from the side, well separated "
+          "with plenty of white space, nothing touching its neighbour, ")
+team("items", "ของแปลกที่เก็บมาใช้ได้", "แนบภาพของเดิมในเกมที่ให้ไว้ เป็นตัวอย่างสไตล์", "#7a4bc9", [
+    ("things", "ของแปลก", "ของแปลก แผ่น 1 ของ 12 ชิ้น", "props.jpg", "Pixel-art object sheet for a 2D side-scrolling beat 'em up, " + _THING + """each object about the same size in its cell. Layout: 4 columns x 3 rows, 12 objects:
+Row 1: 1) a plain blank red card, slightly tilted, standing upright  2) a shiny golden referee whistle on a short black cord  3) one worn blue-and-white rubber flip-flop sandal  4) a big spiky green durian fruit with its stalk
+Row 2: 5) a black iron pot on short legs, overflowing with thick sticky golden-brown toffee  6) a red-and-white electric guitar lying diagonally, neck up to the right  7) a jagged lump of black coal with glowing orange cracks  8) a round black cartoon bomb with a short rope fuse
+Row 3: 9) a heavy dark iron cannonball  10) a big round snowball with a few chunks of ice in it  11) a bulging brown cloth sack tied at the top, gold coins spilling out  12) a dark red iron trident, lying diagonally, points up to the right"""),
+    ("animals", "ของแปลก", "ของแปลก แผ่น 2 แมวดำ กับ ไก่", "props.jpg", "Pixel-art animation sheet for a 2D side-scrolling beat 'em up, " + _THING + """both animals FACING RIGHT in every pose and exactly the same size from pose to pose. Layout: 4 columns x 3 rows, 12 poses:
+Row 1, a scruffy angry black cat with yellow eyes, running cycle: 1) all four legs stretched far out  2) front paws landing  3) all four legs gathered under the body  4) pushing off with the back legs
+Row 2, an angry white rooster with a red comb and golden tail feathers, running cycle on its two legs: 5) right leg forward  6) legs passing each other, body up  7) left leg forward, clearly the opposite of pose 5  8) legs passing each other, body up, wings half open
+Row 3: 9) the cat leaping with its claws out, hissing  10) the cat sitting calmly, tail round its feet  11) the rooster pecking forward, neck stretched to the right, wings spread  12) the rooster standing proudly, chest out""")])
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"manu", "liverpool", "everton", "newcastle"}
@@ -535,11 +549,12 @@ DONE_IDS = {"form-gold-a", "form-gold-b", "form-gold-d", "scene-gold-e", "scene-
             "villa-boss", "villa-minion-a", "villa-minion-b", "spurs-boss", "spurs-minion-a", "spurs-minion-b", "city-boss", "city-minion-a", "city-minion-b",
             "sunderland-boss", "sunderland-minion-a", "sunderland-minion-b",
             "form-oni-a", "form-oni-b", "form-oni-d", "scene-oni-e", "scene-oni-f", "scene-oni-g", "down-oni", "super-oni",
+            "form-bio-a", "form-bio-b", "form-bio-d", "scene-bio-e", "scene-bio-f", "scene-bio-g", "down-bio", "super-bio",
             "form-rider-a", "form-rider-b", "form-rider-c", "form-rider-d", "extra-celebrity-fan", "extra-news-anchor", "extra-ex-player", "extra-tv-uncle", "extra-tv-stand", "extra-tv-set", "extra-stats-guru", "extra-stats-stand",
             "sunderland-1-alley", "sunderland-2-shrine", "sunderland-3-pitch", "villa-1-garden", "villa-2-hall", "villa-3-pitch",
             "spurs-1-farm", "spurs-2-coop", "spurs-3-ring", "city-1-harbour", "city-2-cabin", "city-3-deck",
             "belt-a", "belt-b", "belt-c", "form-oni-c", "form-bio-c", "form-gold-c",  # walks are made from the ordinary ones
-            "extra-keyboard-troll", "extra-keyboard-coach"}  # finished one by one
+            "extra-keyboard-troll", "extra-keyboard-coach", "down-gold", "items-things", "items-animals"}  # finished one by one
 
 
 def main(out):
@@ -560,7 +575,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["gold", "oni", "bio"].index(i["id"].split("-")[1]) if t["key"] in ("form", "super", "scene", "down") else 0)

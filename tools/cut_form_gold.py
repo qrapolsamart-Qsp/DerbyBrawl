@@ -1,13 +1,13 @@
 """Cut the golden-hair sheets into frames for the blue kit's transformed look.
 
 usage: python3 -I tools/cut_form_gold.py   (replaces the recoloured frames of the former make_gold_hair.py)
-Reads  art/form/gold_{a,b,d,x}.jpg and the kit's own frames
+Reads  art/form/gold_{a,b,d,x,down}.jpg and the kit's own frames
 Writes godot/assets/kits/3/form/<frame>.png + meta.json ({frame: [anchor x, base y]})
 and    godot/assets/kits/3/form/{t_0-4,aura_*}.png, the large pictures of the transformation scene (GoldMorph.gd).
-The walk is the new upper body on the legs of the ordinary walk. Poses nobody has drawn yet (falling, lying, carrying,
-the pipe) are the ordinary frames with the new hair laid on, turned with the head.
+The walk is the new upper body on the legs of the ordinary walk. Poses nobody has drawn yet (carrying, the pipe) are the ordinary frames with the new hair laid on, turned with the head.
 """
 import glob
+import io
 import json
 import os
 import sys
@@ -27,14 +27,16 @@ BIG = 2  # as in cut_form_oni
 # sheet: (columns, [(frames, x of the middle of his hips)])
 SHEETS = {
     "a": (3, [("c_guard br2", 160), ("c_jab", 575), ("c_cross", 1045), ("c_upper", 175), ("knee g_knee stomp", 605), ("kick_ext", 1012)]),
-    "b": (3, [("super", 160), ("release othrow", 575), ("block", 1045), ("jump", 197), ("jumpkick", 615), ("hurt hurt_hi", 1080)]),
+    "b": (3, [("super", 160), ("release othrow", 575), ("block", 1045), ("jump", 197), ("jumpkick", 615), ("hurt", 1080)]),
     "d": (4, [("_0", 160), ("_1", 487), ("pose", 802), ("beckon", 1172), ("run_0", 182), ("slide", 500), ("flykick", 825), ("win win_1", 1182)]),
-    "x": (6, [("", 0), ("getup land", 340), ("", 0), ("", 0), ("", 0), ("", 0),
-              ("g_hold", 137), ("run_1", 350), ("", 0), ("", 0), ("win_0 win_2", 1018), ("rise hurt_back caught", 1228)])}
+    "x": (6, [("", 0), ("", 0), ("", 0), ("", 0), ("", 0), ("", 0),
+              ("g_hold", 137), ("run_1", 350), ("", 0), ("", 0), ("win_0 win_2", 1018), ("hurt_back caught", 1228)]),
+    # drawn twice as large; read at half size
+    "down": (3, [("hurt_hi", 215), ("fall", 588), ("fall_low", 968), ("lie", 215), ("getup land", 590), ("rise", 955)])}
 # the scene and the quick change: he screams in his own clothes, the hair turns, the power bursts out, he poses
 SCENE = {"_0": "t_0", "_1": "t_1", "super": "t_2", "pose": "t_3", "win": "t_4"}
 CHANGE = {"_0": ("sbelt_1", "sbelt_2"), "_1": ("sbelt_3", "sbelt_5"), "super": ("sstep_0", "sstep_1", "sstep_2", "sstep_3"), "pose": ("sstep_4", "sstep_5")}
-OLD = ["fall", "lie", "lift", "throw", "g_throw", "cwalk1", "cwalk2", "p_ready", "p_wind", "p_swing", "p_smash"] \
+OLD = ["lift", "throw", "g_throw", "cwalk1", "cwalk2", "p_ready", "p_wind", "p_swing", "p_smash"] \
     + [f"{k}walk_{i}" for k in "cp" for i in range(5)]
 # paper closed in between arm and body, too small for cells() to see: (sheet, x, y)
 POCKETS = {"win": (1132, 564), "c_guard": (240, 143)}
@@ -75,6 +77,15 @@ def tidy(im, name):
 def crop(im):
     x0, y0, x1, y1 = im.getchannel("A").getbbox()
     return im.crop((x0, y0, x1, y1)), x0
+
+
+def sheet(k):
+    path = f"art/form/gold_{k}.jpg"
+    if k != "down":
+        return path
+    im, f = Image.open(path), io.BytesIO()
+    im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(f, "PNG")
+    return f
 
 
 def largest(m):
@@ -169,7 +180,7 @@ def main():
         os.remove(f)
     old, meta, whole = json.load(open(SRC + "/meta.json")), {}, {}
     for k, (cols, names) in SHEETS.items():
-        for (im, box), (n, hip) in zip(cells(f"art/form/gold_{k}.jpg", cols, len(names), 250, 40), names):
+        for (im, box), (n, hip) in zip(cells(sheet(k), cols, len(names), 250, 40), names):
             if not n:
                 continue
             first = n.split()[0]
@@ -228,7 +239,7 @@ def main():
         if k not in old:
             continue
         im = Image.open(f"{SRC}/{k}.png").convert("RGBA")
-        f, P = golden(im, Image.fromarray(t), at, {"lie": 84, "fall": 28, "throw": 14, "g_throw": 14}.get(k, 0), k == "p_wind")
+        f, P = golden(im, Image.fromarray(t), at, {"throw": 14, "g_throw": 14}.get(k, 0), k == "p_wind")
         x0, y0, x1, y1 = f.getbbox()
         f.crop((x0, y0, x1, y1)).save(f"{OUT}/{k}.png")
         meta[k] = [old[k][0] + P - x0, old[k][1] + P - y0]
