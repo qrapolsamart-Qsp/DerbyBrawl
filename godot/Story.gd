@@ -3,12 +3,13 @@ extends RefCounted
 # it calls play() with a list of lines, sends the presses here while on(), and draws the scene on top of the world.
 # {me} is the player's own name and {team} the shirt he wears. A line is [who, words] or [who, words, place]:
 # who: me, boss, tv (the commentator), pree (Mr Preed), mob (a beaten fan), note (narration)
-# place: "" the fight behind them, "home" the living room, "odd" the grounds turning strange, "var" the VAR room
+# place: "" the fight behind them, "home" the living room, "odd" the grounds turning strange, "var" the VAR room,
+# "clip" the lost clip on the big screen, "calm" the living room when it is all over
 
 const HOME_OF := {1: 0, 2: 9, 3: 3, 4: 4}  # shirt -> its own team
 const RIVALS := {1: [1, 9], 2: [0], 3: [8, 2], 4: [7]}
 
-const CH := ["บุกแดนเหนือ", "บุกลงใต้", "ศึกแมนเชสเตอร์"]
+const CH := ["บุกแดนเหนือ", "บุกลงใต้", "ศึกแมนเชสเตอร์", "ปิดเกม ห้อง VAR"]
 
 const PROLOGUE := [
 	["tv", "นาทีสุดท้ายแล้วครับ {team} ได้ลุ้น... ยิงเข้าไปแล้วววว!!", "home"],
@@ -32,8 +33,14 @@ const BEFORE := {
 	8: [["boss", "จับให้ได้ก่อน แล้วค่อยคุย!"], ["me", "วิ่งเร็วขนาดนี้ ทำไมตู้ถ้วยยังโล่งอ่ะ"], ["boss", "...แตะเรื่องถ้วยอีกที มีเจ็บ"]],
 	3: [["boss", "บรื๋อ มาทำไมดึกๆ คนจะนอน"], ["me", "ส่งคลิปมา แล้วจะห่มผ้าให้"], ["boss", "ไม่ต้องห่ม เดี๋ยวพี่ก็หนาวเหมือนกัน"]],
 	9: [["boss", "ขึ้นเรือต้องซื้อตั๋ว ใบละห้าร้อยล้าน"], ["me", "แพงขนาดนี้ แถมข้อหาด้วยป่ะ"], ["boss", "...โยนมันลงจากเรือ!!"]],
+	10: [["pree", "ในที่สุดก็มา ผมดูคุณอยู่ทุกมุมกล้อง", "var"], ["me", "ดูทุกมุม แต่ลูกนั้นบอกไม่เห็นเนี่ยนะ!!"],
+		["boss", "คำตัดสินถือเป็นที่สุด ปี๊ดดด!!", ""]],
 	0: [["boss", "กรรมการ!! มันยืนหายใจใส่ผม!!"], ["me", "ยังไม่ได้ทำอะไรเลย"], ["boss", "ในนรกนี้ ผมล้มเมื่อไหร่ก็จุดโทษเมื่อนั้น"]]}
 const AFTER := {
+	10: [["boss", "แว่นผม... ภาพเบลอหมดแล้ว"], ["me", "เอาล่ะ ต่อคลิปครบแล้ว มาดูกันว่าใครผิด"],
+		["note", "คลิปเล่นช้าๆ เส้นล้ำหน้าลากผ่านจอ... ล้ำไปหนึ่งหัวแม่เท้า", "clip"], ["me", "..."], ["me", "...อ้าว ล้ำจริงนี่หว่า"],
+		["me", "แล้วลบคลิปทำไมเนี่ย!!", ""], ["boss", "ผมกดผิดปุ่ม... แล้วอาย ไม่กล้าบอกใคร"], ["me", "..."], ["me", "ช่างมัน สะใจแล้ว กลับบ้าน"],
+		["note", "ทุกสนามกลับเป็นปกติ {me} กลับถึงบ้าน เปิดทีวี", "calm"]],
 	6: [["boss", "โอย ฟันหลุด... เอาไป มันติดอยู่ก้นหม้อ"], ["me", "เหนียวเชียว... เห็นแต่หญ้ากับรองเท้าข้างเดียว"]],
 	1: [["boss", "สายขาด... ทั้งกีตาร์ ทั้งเอว"], ["me", "ชิ้นนี้เห็นคนยืนในเขตโทษแล้ว แต่ใครวะ ภาพโคตรแตก"]],
 	4: [["boss", "ล้มทีสะเทือนทั้งเมือง... คลิปอยู่ในหมวก"], ["me", "มีเงาคนนั่งในห้องมืด ข้างหลังเป็นจอเต็มเลย"]],
@@ -45,9 +52,7 @@ const AFTER := {
 	3: [["boss", "อุ่นแล้ว... หน้าร้อนเลย"], ["me", "อ่านได้ครบแล้ว \"มิสเตอร์ปรี๊ด\"!!"],
 		["pree", "ปี๊ด! คุณ {me} เล่นนอกเกมแล้วนะครับ"], ["me", "แกตัดคลิปทำไม!!"], ["pree", "อยากรู้ก็มาแมนเชสเตอร์ เตรียมใบแดงไว้ให้ทั้งปึก"]],
 	9: [["boss", "ฮาไม่ออกแล้ว..."], ["me", "เหลืออีกชิ้นเดียว อยู่ข้างล่างโน่น ทำไมมันมีควันขึ้นวะ"]],
-	0: [["boss", "รอบนี้... เจ็บจริง ไม่ได้พุ่ง"], ["me", "ครบสิบชิ้นแล้ว! เอ๊ะ หลังรูปปั้นมีประตู เขียนว่า \"ห้าม {me} เข้า\""],
-		["pree", "ในที่สุดก็มา ผมดูคุณอยู่ทุกมุมกล้อง", "var"], ["me", "ดูทุกมุม แต่ลูกนั้นบอกไม่เห็นเนี่ยนะ!!"],
-		["pree", "คำตัดสินถือเป็นที่สุด ปี๊ดดด!!"], ["note", "โปรดติดตามตอนจบ ศึกในห้อง VAR"]]}
+	0: [["boss", "รอบนี้... เจ็บจริง ไม่ได้พุ่ง"], ["me", "ครบสิบชิ้นแล้ว! เอ๊ะ หลังรูปปั้นมีประตู เขียนว่า \"ห้าม {me} เข้า\""]]}
 
 # at his own team's ground the boss is under the VAR room's spell: these take the place of the usual words
 const SPELL := ["note", "บอสทีมตัวเองโดนคลื่นจากห้อง VAR สะกดจิต ส่วนพวกข้างนอกคือแฟนตัวปลอม งานนี้มากู้บ้านคืน"]
@@ -63,6 +68,13 @@ const OWN_AFTER := {  # his first words after the fight
 const RIVAL := {4: {7: "...นก แมวกินนก"}, 1: {1: "เสื้อแดงผิดเฉดนะน้อง ของแท้อยู่ทางนี้", 9: "เพื่อนบ้านเสียงดังมาแล้ว อ้าว เดี๋ยวนี้เงียบนี่"},
 	2: {0: "เพื่อนบ้านมาเยี่ยม กรรมการ! มันฟ้าเกินไป!!"}, 3: {8: "สิงโตเหรอ ที่นี่ไก่ใหญ่กว่า", 2: "แผนวันนี้มีหน้าเดียว ไล่สิงโต"}}
 
+# the last words of all, back in front of the set, by shirt
+const ENDING := {
+	4: [["tv", "สาลิกาดงยิงนำแล้วครับ!"], ["me", "...อย่าเพิ่งดีใจ รอ VAR ก่อน"]],
+	1: [["tv", "ปีศาจแดงเปลี่ยนโค้ชอีกแล้วครับ"], ["me", "เดี๋ยว คลิปนี้ก็ต้องลบด้วยป่ะ"]],
+	2: [["tv", "เรือใบฟ้าชนะห้าศูนย์ครับ"], ["me", "เห็นมั้ย ไม่ต้องบุกก็ได้นี่หว่า"]],
+	3: [["tv", "สิงห์บลูซื้อนักเตะใหม่อีกสิบคนครับ"], ["me", "...จำชื่อไม่ทันแล้วโว้ย"]]}
+
 const BOX := Rect2(40, 366, 880, 142)
 const PIC := Vector2(270, 196)
 const SKIP := Rect2(960 - 150, 14, 136, 40)
@@ -73,6 +85,7 @@ var lines: Array = []
 var i := 0
 var t := 0
 var place := ""
+var placeT := 0  # frames since the scene moved there
 var words := ""  # the line being said, with the names filled in and broken to fit
 var then := Callable()
 
@@ -97,6 +110,7 @@ func before(team: int) -> Array:
 func after(team: int) -> Array:
 	var l: Array = AFTER[team].duplicate()
 	if is_home(team): l[0] = ["boss", OWN_AFTER[team]]
+	if team == g.Preed.TEAM: l.append_array(ENDING.get(int(g.SAVE.kit), ENDING[4]))
 	return l
 
 func play(l: Array, done := Callable()) -> void:
@@ -113,7 +127,9 @@ func _next() -> void:
 		stop()
 		return
 	var l: Array = lines[i]
-	if l.size() > 2: place = l[2]
+	if l.size() > 2:
+		place = l[2]
+		placeT = 0
 	words = _fit(String(l[1]).format({me = g.SAVE.name, team = g.KITS[int(g.SAVE.kit)].n}))
 	if l[0] in ["pree", "static"]: g.whistle()
 	else: g.snd({me = 520, boss = 210, mob = 260, note = 880}.get(l[0], 390), .05, "triangle", .03)
@@ -142,6 +158,7 @@ func shown() -> int:  # letters on screen so far
 
 func step() -> void:
 	t += 1
+	placeT += 1
 	var p: Dictionary = g.pressed
 	if p.get("p") and t > 8:
 		stop()
@@ -177,16 +194,17 @@ func _col(who: String) -> Color:
 func draw() -> void:
 	var who: String = lines[i][0]
 	match place:
-		"home": _home(who)
+		"home", "calm": _home(who)
+		"clip": _clip()
 		"odd": _odd()
 		"var": _var_room()
 		_: g.rect(0, 0, g.W, g.H, Color(.01, .02, .05, .5))
 	g.rect(0, 0, g.W, 8, Color.BLACK)
 	g.rect(0, g.H - 8, g.W, 8, Color.BLACK)
-	if place != "odd":
+	if place != "odd" and not (place == "clip" and who == "note"):
 		var other := _other(who)
 		_me(who == "me")
-		if other != "" and not (place == "home" or place == "var"): _panel(other, who == other)
+		if other != "" and not place in ["home", "calm", "var", "clip"]: _panel(other, who == other)
 	_box(who)
 
 # whoever he is talking to: the last one to speak, or the next
@@ -276,6 +294,58 @@ func _var_room() -> void:
 	g.rect(0, 0, g.W, g.H, Color(.01, .02, .06, .15))
 	_shadow(690, BOX.position.y + 12, 1.55)
 
+# a boot seen from the side, its toe at (x, y) pointing right, the leg out of the top of the picture
+func _boot(x: float, y: float, z: float, sock: Color, boot: Color) -> void:
+	for q in [[4.0, Color("#12151b")], [0.0, boot]]:
+		var o: float = q[0]
+		var leg: Color = Color("#12151b") if o > 0 else sock
+		g.draw_colored_polygon(PackedVector2Array([Vector2(x - 150 * z - o, 18), Vector2(x - 78 * z + o, 18), Vector2(x - 84 * z + o, y - 50 * z), Vector2(x - 146 * z - o, y - 50 * z)]), leg)
+		g.draw_colored_polygon(PackedVector2Array([Vector2(x - 152 * z - o, y - 72 * z - o), Vector2(x - 80 * z + o, y - 76 * z - o), Vector2(x - 52 * z, y - 48 * z - o),
+			Vector2(x - 14 * z + o, y - 36 * z - o), Vector2(x + o, y - 18 * z), Vector2(x - 4 * z + o, y + o), Vector2(x - 150 * z - o, y + o)]), q[1])
+	g.rect(x - 148 * z, y - 7 * z, 144 * z, 7 * z, "#e9edf2")
+	for k in 5: g.rect(x - (138 - k * 28) * z, y, 10 * z, 8 * z, "#c9ced6")
+	for k in 3: g.line(x - (66 - k * 13) * z, y - (52 - k * 5) * z, x - (56 - k * 13) * z, y - (38 - k * 4) * z, 4 * z, "#f4f4f4")
+
+# the lost clip: two boots, very slowly, and then the lines
+func _clip() -> void:
+	g.rect(0, 0, g.W, g.H, "#10141c")
+	var q := Rect2(24, 18, g.W - 48, 336)
+	g.rr(q.position.x - 8, q.position.y - 8, q.size.x + 16, q.size.y + 16, 8, "#2b3140")
+	g.rect(q.position.x, q.position.y, q.size.x, q.size.y, "#17334a")
+	for k in 60: g.circ(q.position.x + 14 + fmod(k * 73.0, q.size.x - 28), q.position.y + 16 + fmod(k * 37.0, 120.0), 7, Color(.3 + .3 * g.hashf(k), .35, .5, .5))
+	g.rect(q.position.x, 170, q.size.x, 184, "#2f8a4a")
+	for k in 6: g.rect(q.position.x + k * 156, 170, 78, 184, "#359752")
+	var u := smoothstep(0.0, 1.0, minf(1, placeT / 60.0))
+	var K: Dictionary = g.KITS[int(g.SAVE.kit)]
+	var his := Color(K.sh) if String(K.sh) != "" else Color("#d8232f")
+	_boot(560, 238, .72, Color("#f2efe6"), Color("#d8a92a"))  # the last defender
+	_boot(lerpf(470, 588, u), 316, .95, his, Color("#23272f"))  # our man, nearer the camera
+	g.circ(lerpf(270, 400, u), 318, 24, "#12151b")
+	g.circ(lerpf(270, 400, u), 318, 21, "#ffffff")
+	g.circ(lerpf(270, 400, u) - 3, 316, 7, "#23272f")
+	var a := clampf((placeT - 66) / 24.0, 0, 1)
+	if a > 0:
+		for l in [[560.0, Color("#5ab4ff")], [588.0, Color("#ff4438")]]:
+			var x: float = lerpf(q.end.x - 10, l[0], a)
+			g.rect(x - 1.5, q.position.y, 3, q.size.y, l[1])
+	if placeT > 96:
+		var z := minf(1, (placeT - 96) / 12.0)
+		var c := Vector2(770, 150)
+		g.line(588, 300, c.x - 60, c.y + 60, 3, "#ffd23f")
+		g.circ(c.x, c.y, 104 * z, "#ffd23f")
+		g.circ(c.x, c.y, 98 * z, "#35975a")
+		if z >= 1:  # one big toe
+			g.rect(c.x - 30, c.y - 90, 5, 180, "#5ab4ff")
+			g.rect(c.x + 26, c.y - 90, 5, 180, "#ff4438")
+			for o in [[4.0, Color("#12151b")], [0.0, Color("#23272f")]]:
+				g.ell(c.x - 22, c.y + 24, 48 + o[0], 28 + o[0], o[1])
+				g.rect(c.x - 84 - o[0], c.y - 4 - o[0], 62, 56 + o[0] * 2, o[1])
+			g.ell(c.x - 6, c.y + 14, 16, 6, Color(1, 1, 1, .25))
+			g.stext("1 หัวแม่เท้า", c.x, c.y - 48, 24, "#ffffff")
+	g.rr(q.position.x + 14, q.position.y + 12, 150, 32, 6, Color(0, 0, 0, .65))
+	g.text("◀◀ ช้า x0.1", q.position.x + 89, q.position.y + 28, 17, "#ffffff")
+	for k in int(q.size.y / 6): g.rect(q.position.x, q.position.y + k * 6, q.size.x, 1.5, Color(0, 0, .05, .16))
+
 func _odd() -> void:
 	var pick := [6, 1, 0]
 	for k in 3:
@@ -286,7 +356,8 @@ func _odd() -> void:
 
 # the living room at night, lit by the set
 func _home(who: String) -> void:
-	var bad: bool = who == "static" or i > 6
+	var over := place == "calm"  # the last scene: a quiet evening
+	var bad: bool = not over and (who == "static" or i > 6)
 	var fl := .8 + .2 * sin(g.G * (.9 if bad else .13)) * (.3 if g.SAVE.calm else 1.0)
 	var glow := Color(1, .3, .35) if bad else Color(.45, .75, 1)
 	g.rect(0, 0, g.W, g.H, Color("#141a2c"))
@@ -309,8 +380,8 @@ func _home(who: String) -> void:
 	g.rr(498, 352, 284, 60, 6, "#3a2618")
 	g.rect(498, 352, 284, 7, Color("#5c3d26"))
 	var pic: String = "static" if bad else ("talk" if who == "tv" and t / 12 % 2 == 0 else "calm")
-	if who == "me" and i == 1: pic = "cheer"
-	if i == 4 and not bad: pic = "shame"
+	if who == "me" and i == 1 and not over: pic = "cheer"
+	if i == 4 and not bad and not over: pic = "shame"
 	var tex: Texture2D = g.FS["tv"][pic]
 	var z := 3.0
 	var jx: int = (g.G / 2 % 2) * 3 if bad and not g.SAVE.calm else 0

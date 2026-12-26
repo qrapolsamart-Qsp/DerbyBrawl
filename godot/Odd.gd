@@ -19,7 +19,7 @@ const THINGS := {
 	cat = {name = "แมวดำ", carry = 1, w = 18, pic = "cat_sit", verb = "ปล่อยแมว", cols = ["#222222", "#ffd23f"]},
 	cock = {name = "ไก่เดือย", carry = 1, w = 22, pic = "cock_sit", verb = "ปล่อยไก่", cols = ["#f6efdc", "#d8342c", "#d89a2a"]}}
 const ANYWHERE := ["redcard", "whistle", "flipflop", "durian"]
-const HOME := ["trident", "guitar", "cannonball", "snowball", "coal", "bomb", "toffee", "cat", "cock", "gold"]  # by ground (STAGES)
+const HOME := ["trident", "guitar", "cannonball", "snowball", "coal", "bomb", "toffee", "cat", "cock", "gold", "redcard"]  # by ground (STAGES)
 const FREE := ["idle", "walk"]  # a foe who can be drawn off or driven off
 const FUSE := 48
 const BAG_T := 330  # how long they squabble over the gold

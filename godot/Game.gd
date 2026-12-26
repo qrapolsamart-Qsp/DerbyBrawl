@@ -170,7 +170,7 @@ const FOES := {
 # grunts of stages 2 and 3 with a job of their own (recoloured by tools/make_foe_variants.py)
 const LOOK_NM := {g2b = "แบ็กสายสไลด์", g2c = "ต้นเสียงอัฒจันทร์", g3b = "นายทวารหมัดเหล็ก", g3c = "โค้ชกระดานแผน",
 	g5 = "ลุงคนงานเหมือง", g5b = "หนุ่มไม่กลัวหนาว", g6 = "บอดี้การ์ดคอหาย", g6b = "พ่อบ้านหน้านิ่ง", g7 = "คนงานอมยิ้ม", g7b = "เด็กส่งลูกอม",
-	g8 = "แฟนบอลหูแมว", g8b = "ป้าทาสแมว", g9 = "แฟนบอลหงอนไก่", g9b = "คนเลี้ยงไก่", g10 = "ลูกเรือเศรษฐี", g10b = "กะลาสีถือไม้พาย"}
+	g8 = "แฟนบอลหูแมว", g8b = "ป้าทาสแมว", g9 = "แฟนบอลหงอนไก่", g9b = "คนเลี้ยงไก่", g10 = "ลูกเรือเศรษฐี", g10b = "กะลาสีถือไม้พาย", g11 = "ผู้ช่วยผู้ตัดสิน", g11b = "ช่างห้อง VAR"}
 
 const CROWD := 5  # most foes on their feet at once: the rest of a wave comes in as places open up
 const COACH_ORDER := ["บุกสิวะ!!", "เพรสซิ่งสูงๆ!!", "เปลี่ยนแผน! รุมมัน!!", "ผมคุมในเกมได้แชมป์มาแล้ว!!"]
@@ -211,12 +211,14 @@ const STAGES := [
 	{name = "สังเวียนไก่ทอง", hint = "สนามสเปอร์ส", city = "ลอนดอนเหนือ", boss = "มิคกี้ ฟาน เดอ วิ่ง",
 		waves = [[0, 430, "gsgk"], [0, 1190, "sggs"], [0, 1950, "gsgsc"], [0, 2700, "bgsg"], [1, 430, "gsgsk"], [1, 1190, "ggsgs"], [1, 1950, "sbgsx"], [1, 2700, "gsgsgk"], [2, 430, "gbsgs"], [2, 1000, "Bgsg"]]},
 	{name = "เรือทองลอยฟ้า", hint = "สนามซิตี้", city = "แมนเชสเตอร์", boss = "เออร์ลิ่ง ฮาลั่น",
-		waves = [[0, 430, "gsgk"], [0, 1190, "gsgs"], [0, 1950, "sgsgc"], [0, 2700, "sbgs"], [1, 430, "gsgsn"], [1, 1190, "sgsgs"], [1, 1950, "gbsga"], [1, 2700, "gsgsgk"], [2, 430, "sbgsg"], [2, 1000, "Bsgs"]]}]
+		waves = [[0, 430, "gsgk"], [0, 1190, "gsgs"], [0, 1950, "sgsgc"], [0, 2700, "sbgs"], [1, 430, "gsgsn"], [1, 1190, "sgsgs"], [1, 1950, "gbsga"], [1, 2700, "gsgsgk"], [2, 430, "sbgsg"], [2, 1000, "Bsgs"]]},
+	{name = "ห้องลับ VAR", hint = "ด่านสุดท้าย", city = "ห้อง VAR", boss = "มิสเตอร์ปรี๊ด",  # one long room; see Preed.gd
+		waves = [[0, 430, "gsgsk"], [0, 1000, "sgsgn"], [0, 1570, "gsgcs"], [0, 2140, "sgxgs"], [0, 2700, "Bgsg"]]}]
 
 # Which teams make up each chapter, in playing order. A team keeps its number (its place in STAGES and TEAMS)
 # whatever chapter it is in, so moving one is only a change here. Numbers without a STAGES entry
 # (or with an empty one) are still to come; ready_at() tells.
-const CHAPTERS := [[6, 1, 4, 7], [5, 2, 8, 3], [9, 0]]
+const CHAPTERS := [[6, 1, 4, 7], [5, 2, 8, 3], [9, 0], [10]]
 
 # Stage select. at: the ground on assets/map_england.jpg (tools/make_map.py prints these from the real coordinates;
 # the London grounds are inside the magnifier). head: where the pin's head stands from there (neighbours lean apart).
@@ -231,13 +233,14 @@ const TEAMS := [
 	{t = "เอฟเวอร์ตัน", col = "#1f4fb0", at = Vector2(249, 226), head = Vector2(-20, 14), nm = "left", name = "ท่าเรือลูกอมสีน้ำเงิน"},
 	{t = "ซันเดอร์แลนด์", col = "#e0453a", at = Vector2(331, 99), head = Vector2(20, -14), nm = "right", name = "ตรอกแมวดำผีสิง"},
 	{t = "สเปอร์ส", col = "#1c2a55", at = Vector2(564, 112), head = Vector2(5, -20), nm = "top", name = "รังไก่เดือยทอง"},
-	{t = "ซิตี้", col = "#4fa3dc", at = Vector2(290, 219), head = Vector2(24, -20), nm = "right", name = "ฟ้าแมนเชสเตอร์ตะวันออก"}]
+	{t = "ซิตี้", col = "#4fa3dc", at = Vector2(290, 219), head = Vector2(24, -20), nm = "right", name = "ฟ้าแมนเชสเตอร์ตะวันออก"},
+	{t = "ห้อง VAR", col = "#2b2f3a", at = Vector2(172, 160), head = Vector2(0, -26), nm = "top", name = "เกาะลับห้อง VAR"}]
 const MAP_CARD := Rect2(640, 70, 290, 390)
 
 const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "มาเลย!!", "ง่ายไป!!"], m2 = ["ชู่ว~", "เงียบไปเลย!!", "ซ้ายเข้าใน!!"],
 	b5 = ["ใครอยู่ข้างล่างอ่ะ~", "ตัวแค่นี้เองเหรอ!!", "มองไม่เห็นเลย~"], b6 = ["ชมก้นได้ ฟรี!!", "ซ้อมมาทั้งชีวิต!!", "หลบก้นพ้นเหรอ!!"], b7 = ["ฮ่าๆๆ หวานหมู!!", "มากินลูกอมมา!!", "ติดหนึบแน่!!"],
 	b8 = ["ต่อยไปเหอะ เจ็บมือเอง!!", "หัวผมหินแท้!!", "ขยับให้ดูก็ได้..."], b9 = ["เร็วกว่านี้มีอีกมั้ย!!", "เอ้กอี๊เอ้กเอ้ก!!", "ตามทันก็มาดิ!!"], b10 = ["โอมมม...", "กินตับดิบมาแล้ว!!", "ฮ่าๆๆๆ อีก! อีก!!"],
-	m3 = ["ใจเย็นๆ!!", "คุมเกมไว้!!", "ฟรีคิกมาแน่!!"], b3 = ["เชื่อในกระบวนการ!!", "ไฟต์!!", "ใครทำทีมผมพัง!!"], b4 = ["หนาวจัง~", "ใจเย็นๆ", "ชิลๆ"]}
+	m3 = ["ใจเย็นๆ!!", "คุมเกมไว้!!", "ฟรีคิกมาแน่!!"], b11 = ["ภาพช้าว่าผมถูก!!", "คำตัดสินเป็นที่สุด!!", "ปี๊ดดด! พูดมาก!!"], b3 = ["เชื่อในกระบวนการ!!", "ไฟต์!!", "ใครทำทีมผมพัง!!"], b4 = ["หนาวจัง~", "ใจเย็นๆ", "ชิลๆ"]}
 
 var OBJ := {
 	cone = {name = "กรวยจราจร", hp = 1, carry = 1, dmg = 16, w = 20},
@@ -339,6 +342,8 @@ var oni: Node2D  # ... and the horned armour's (OniMorph.gd)
 const Story := preload("res://Story.gd")
 var tale := Story.new()  # the talking scenes
 const Odd := preload("res://Odd.gd")
+const Preed := preload("res://Preed.gd")
+var preed := Preed.new()  # the last boss
 var odd := Odd.new()  # the strange things to pick up
 var story := false  # this run is the story, not a single ground picked off the map
 var custNew := false  # the name and shirt screen is the first step of a new story
@@ -455,7 +460,7 @@ var goX := 0.0
 var supSeen := false  # cut-ins already shown in full this stage
 var bcutSeen := false
 var swell := 0.0
-var SAVE := {cleared = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], best = 0, name = "ออยนิว", kit = 4,  # default kit: สาลิกาดง
+var SAVE := {cleared = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], best = 0, name = "ออยนิว", kit = 4,  # default kit: สาลิกาดง
 	v_music = 8, v_fight = 8, v_voice = 8, mute = false, rumble = true, tips = {},
 	full = false, calm = false, last = 6,  # last: the ground last played, by team
 	story = -1}  # how many grounds the story has behind it; -1 = never begun
@@ -479,7 +484,7 @@ const ROOM_IMG := [["stage1_bg", "stage1_tunnel", "stage1_goal"], ["stage2_bg1",
 	["stage3_bg1", "stage3_bg2", "stage3_bg3"], ["stage4_bg1", "stage4_bg2", "stage4_bg3"],
 	["stage5_bg1", "stage5_bg2", "stage5_bg3"], ["stage6_bg1", "stage6_bg2", "stage6_bg3"],
 	["stage7_bg1", "stage7_bg2", "stage7_bg3"], ["stage8_bg1", "stage8_bg2", "stage8_bg3"],
-	["stage9_bg1", "stage9_bg2", "stage9_bg3"], ["stage10_bg1", "stage10_bg2", "stage10_bg3"]]  # painted ones may still be locked (see STAGES)
+	["stage9_bg1", "stage9_bg2", "stage9_bg3"], ["stage10_bg1", "stage10_bg2", "stage10_bg3"], ["stage11_bg1"]]  # painted ones may still be locked (see STAGES)
 const RW := 1672.0  # room width in world px (= picture width)
 const ROOM_N := [2, 2, 1]  # each room is this many pictures wide (every other one mirrored, so they join up)
 const CUT_T := 44  # frames of the black cut between rooms
@@ -643,6 +648,7 @@ func _ready() -> void:
 	add_child(oni)
 	oni.setup(self)
 	tale.g = self
+	preed.g = self
 	goldm = GoldMorph.new()
 	add_child(goldm)
 	goldm.setup(self)
@@ -1626,10 +1632,11 @@ func startStage(i: int) -> void:
 	chant = 0
 	props = mkProps(i)
 	odd.clear()
+	preed.clear()
 	balls = []
 	items = []
 	fx = []
-	music_want = "stage%d" % (i + 1)
+	music_want = "stage%d" % (i + 1) if i < 10 else "stage4"
 	st_combo = 0
 	nSw = 0
 	nLand = 0
@@ -1964,12 +1971,16 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 	elif t == P and not broken and (hotT > 0 or armoured(P)) and P.state != "down":  # too angry to flinch
 		thud(.75)
 		shake = maxf(shake, 3)
+	elif t.state == "rewind" and a == P and preed.holds(t):  # it takes a few to break off the check
+		thud(.8)
+		hitstop = 4
 	elif t.state == "header" and a == P:  # too hard-headed to be stopped by a light punch
 		thud(.75)
 	elif t.state == "trio" and not trio_ready:  # the trio shrugs off light hits while closing in
 		t.hf = 6
 		thud(.75)
 	else:
+		if t.state == "rewind": preed.spoil(t)
 		setst(t, "hurt")
 		t.vx = kb
 		shake = maxf(shake, 3)
@@ -3622,15 +3633,16 @@ func _boss_special(e: Ent, adx: float, ady: float) -> bool:
 	if si == 9:
 		setst(e, "shout" if (adx < 230 and ady < 40 and randf() < .6) else "header")
 		return true
+	if si == Preed.TEAM: return preed.special(e, adx, ady)
 	return false
 
 # phase 2: colour of the aura and what the boss shouts
 const BCUT_T := 46
-const ULT_NM := ["ฟรีคิกเพลิงแค้น!!", "กำแพงถล่มปฐพี!!", "ระดมยิงปืนใหญ่!!", "หนาวสะท้านโลก!!", "แผ่นดินเหล็กไหว!!", "ก้นเด้งล้างบาง!!", "พายุทอฟฟี่เดือด!!", "ภูผาถล่มเมือง!!", "เดือยทองสายฟ้า!!", "คำรามสะเทือนฟ้า!!"]
+const ULT_NM := ["ฟรีคิกเพลิงแค้น!!", "กำแพงถล่มปฐพี!!", "ระดมยิงปืนใหญ่!!", "หนาวสะท้านโลก!!", "แผ่นดินเหล็กไหว!!", "ก้นเด้งล้างบาง!!", "พายุทอฟฟี่เดือด!!", "ภูผาถล่มเมือง!!", "เดือยทองสายฟ้า!!", "คำรามสะเทือนฟ้า!!", "ล้ำหน้าทั้งสนาม!!"]
 const PH2 := [{c = "#ff3a2a", s = "กรรมการ!! พอกันที!!"}, {c = "#ffb03a", s = "กำแพงนี้ไม่มีวันล้ม!!"},
 	{c = "#ff4a6a", s = "ขั้นสุดท้ายของกระบวนการ!!"}, {c = "#7fd4ff", s = "ทีนี้หนาวจริงแล้วนะ!!"},
 	{c = "#ff8a3a", s = "เหยียบให้จมดินเลย!!"}, {c = "#ff5a9a", s = "ก้นนี้ประกันไว้ร้อยล้าน!!"}, {c = "#ffc23f", s = "เคี้ยวให้แหลกเลย!!"}, {c = "#ff7a5a", s = "แตกแล้ว... ยิ่งแข็ง!!"},
-	{c = "#ffd23f", s = "เอ้กอี๊เอ้กเอ้กกก!!"}, {c = "#6fd0ff", s = "โอดินนน!! ขอพลัง!!"}]
+	{c = "#ffd23f", s = "เอ้กอี๊เอ้กเอ้กกก!!"}, {c = "#6fd0ff", s = "โอดินนน!! ขอพลัง!!"}, {c = "#ff4438", s = "ปี๊ดดด!! ไล่ออกให้หมด!!"}]
 var phase_t := 0  # frames left of the phase 2 banner
 var phase_nm := ""
 
@@ -3742,6 +3754,7 @@ func _boss_ult(e: Ent) -> void:
 					haz.append({x = e.x, y = e.y, t = 0, src = e, done = false, kind = "wave"})
 					for d in [0, 1, -1]: haz.append({x = clampf(P.x + d * 170, cam + 30, cam + W - 30), y = P.y, t = -absi(d) * 8, src = e, done = false, kind = "bolt"})
 			done = e.t >= 176
+		Preed.TEAM: done = preed.ult(e)
 		_:
 			done = true
 	if done:
@@ -3760,8 +3773,9 @@ func bossBlast(e: Ent) -> void:
 			6: burst(x, e.y, 20, 9, GOO_COLS, 8.0)
 			8: burst(x, e.y, 20, 10, ["#ffd23f", "#ffffff", "#ff8a2a"], 10.0)
 			9: anim("bolt", x, e.y + 4, 26, 1.0, -absi(i - 2) * 4, Color(.7, .9, 1))
+			10: burst(x, e.y, 30, 9, ["#e8352e", "#ffd23f", "#ffffff"], 10.0)
 			3: anim("ice", x, e.y + 4, 44, 1.7 - absf(i - 2) * .3, -absi(i - 2) * 3)
-	mark({0: "scorch", 1: "crack", 2: "scorch", 3: "frost", 4: "crack", 5: "crack", 6: "goo", 7: "crack", 8: "crack", 9: "scorch"}[si], e.x, e.y, 150)
+	mark({0: "scorch", 1: "crack", 2: "scorch", 3: "frost", 4: "crack", 5: "crack", 6: "goo", 7: "crack", 8: "crack", 9: "scorch", 10: "crack"}[si], e.x, e.y, 150)
 
 # เจมส์'s toffee: flies in an arc to where the player was, then lies there and holds his feet
 func flingGoo(e: Ent, x: float, y: float) -> void:
@@ -3876,6 +3890,7 @@ func upFoe(e: Ent) -> void:
 				if o != e and o.burn <= 0 and e.burn > 60 and absf(o.x - e.x) < 44 and absf(o.y - e.y) < 18:
 					setBurn(o, e.burn - 40)
 	if stand_on(e): upStand(e)
+	if si == Preed.TEAM and e.k == "B": preed.tick(e)
 	if e.sayT > 0:
 		e.sayT -= 1
 		if e.sayT == 0: e.say = ""
@@ -3902,7 +3917,7 @@ func upFoe(e: Ent) -> void:
 					setst(e, "slam" if si == 1 else "ult")
 					bcut = BCUT_T
 					bcutE = e
-					dimT = {0: 115, 1: 200, 2: 130, 3: 130, 4: 160, 5: 220, 6: 140, 7: 170, 8: 270, 9: 180}[si]
+					dimT = {0: 115, 1: 200, 2: 130, 3: 130, 4: 160, 5: 220, 6: 140, 7: 170, 8: 270, 9: 180, 10: 190}[si]
 					snd(90, .5, "sawtooth", .07)
 					roar(.7)
 				elif e.k == "B" and si == 0 and e.cd <= 0 and adx < 380 and randf() < .02:
@@ -3986,6 +4001,7 @@ func upFoe(e: Ent) -> void:
 				e.ucd = 60
 		"ult":
 			_boss_ult(e)
+		"blow", "deal", "offside", "rewind": preed.step(e)
 		"atk":
 			var at := 12 if boss else hitAt()
 			if e.t >= at and e.t <= at + 3:
@@ -4093,7 +4109,7 @@ func upFoe(e: Ent) -> void:
 				e.face = 1 if pdx > 0 else -1
 			if e.t == 28: whoosh(1.3)
 			if e.t >= 30 and e.t <= 34:
-				strike(e, [P], {gcel = 74.0, gnews = 132.0, gex = 88.0}.get(e.look, 100.0), e.dmg * (1.2 if e.look == "gnews" else 1.5), true, 16.0 if e.look == "gnews" else 24.0)
+				strike(e, [P], {gcel = 74.0, gnews = 132.0, g11b = 132.0, gex = 88.0}.get(e.look, 100.0), e.dmg * (1.2 if e.look in ["gnews", "g11b"] else 1.5), true, 16.0 if e.look in ["gnews", "g11b"] else 24.0)
 			if e.t == 31 and e.look == "g7":
 				shake = maxf(shake, 5)
 				thud(1.0)
@@ -4574,6 +4590,9 @@ func upBalls() -> void:
 				if b.has("cat"):
 					burst(P.x, P.y, 80, 8, ["#ff5468", "#ffffff"], 5.0)
 					fx.append({k = "txt", s = "แง้ว!! ข่วน!!", x = P.x, y = P.y, z = 165.0, t = 0})
+				if b.has("card"):
+					burst(P.x, P.y, 80, 8, ["#e8352e", "#ffffff"], 5.0)
+					fx.append({k = "txt", s = "โดนใบแดง!!", x = P.x, y = P.y, z = 165.0, t = 0})
 				if b.has("coin"): burst(P.x, P.y, 60, 6, ["#ffd23f", "#fff2a8"], 5.0)
 				if b.has("fire"):
 					anim("fire", P.x, P.y + 3, 30, .8 * b.fire)
@@ -4659,6 +4678,7 @@ func upHaz() -> void:
 				burst(h.x, h.y, 10, 10, ["#ffffff", "#9fe3ff", "#ffd23f"], 8.0)
 				mark("scorch", h.x, h.y, 56)
 				if P.hp > 0 and absf(P.x - h.x) < 50 and absf(P.y - h.y) < 24 and P.z < 60: hit(h.src, P, 12, true, sg1(P.x - h.x) * 4)
+		elif kind == "line": preed.step_line(h)
 		elif kind == "rock":
 			if h.t == 52:
 				h.done = true
@@ -6556,6 +6576,14 @@ func _aura_kind(e: Ent, g: float) -> void:
 				var x := e.x + cos(q) * (60 + 8 * sin(G * .1 + i)) * g
 				var y := e.y - 60 + sin(q) * 56 * g
 				rect(x - 2.5, y - 2.5, 5, 5, Color(1, .85, .35, .9))
+		10:  # red and yellow cards circle him
+			for i in 8:
+				var q := i * TAU / 8 + G * .045
+				var sd := cos(q)
+				xf(Transform2D(sd * .3, Vector2(.35 + .65 * absf(sin(q)), 1), 0, Vector2(e.x + sd * 74 * g, e.y - 78 + sin(q) * 20 + 14 * sin(G * .05 + i))))
+				draw_rect(Rect2(-9, -13, 18, 26), cc(Color("#1c0a0a")))
+				draw_rect(Rect2(-7, -11, 14, 22), cc(Color("#ffd23f" if i % 2 else "#e8352e")))
+				xr()
 		8:  # golden feathers whirl round him
 			for i in 9:
 				var q := i * TAU / 9 + G * .06
@@ -6743,6 +6771,19 @@ func _fan_special(e: Ent, adx: float, ady: float) -> bool:
 		"g10b":
 			if adx > 40 and adx < 104 and ady < 16 and busy() < 2 and randf() < .05:
 				setst(e, "smash")
+				return true
+		"g11":  # flag down on his head, or up in the air: the others come running
+			if adx > 40 and adx < 104 and ady < 16 and busy() < 2 and randf() < .05:
+				setst(e, "smash")
+				return true
+			if randf() < .012 and foes.any(func(o): return o != e and o.hp > 0 and not is_boss(o)) and not foes.any(func(o): return o.state == "order"):
+				setst(e, "order")
+				talk(e, pick(["ล้ำหน้า! จับมัน!!", "ธงขึ้นแล้ว!!", "ฟาวล์ครับ ฟาวล์!!"]), 70)
+				return true
+		"g11b":  # cracks his cable from a long way off
+			if adx > 60 and adx < 138 and ady < 16 and busy() < 2 and randf() < .05:
+				setst(e, "smash")
+				talk(e, pick(["สายหลุดครับพี่!!", "ขอรีเซ็ตเครื่องแป๊บ!!", "ภาพค้างอยู่!!"]), 60)
 				return true
 		"g7b":
 			if adx > 150 and adx < 420 and ady < 30 and randf() < .03 and not foes.any(func(o): return o.state == "toss"):
@@ -6962,6 +7003,7 @@ func foeFrame(e: Ent, key: String) -> String:
 			if key == "gex": return "stance" if t < 10 else ("getup" if t < 50 else "ache")
 			return "rise" if FS[key].has("rise") else ("stance" if t < 10 else "getup")
 		"order":
+			if key == "g11": return "prep"
 			if not FS[key].has("point"): return "stance"
 			if key == "gkc": return "preen" if t < 22 else "point"
 			return "glint" if t < 22 else "point"
@@ -6975,7 +7017,9 @@ func foeFrame(e: Ent, key: String) -> String:
 		"curl": return "stance" if e.t < 16 else "atk"
 		"groggy": return "hurt"
 		"chill", "enrage": return "rage" if FS[key].has("rage") else "taunt"
+		"blow", "deal", "offside", "rewind": return preed.frame(e)
 		"ult":
+			if key == "b11": return preed.frame(e)
 			if key == "b5": return "lift" if t < 24 or (t < 120 and (t - 24) % 32 > 13) else "stomp"
 			if key == "b6": return "prep" if t < 26 else "hip"
 			if key == "b8": return "raise" if t < 28 or (t < 130 and (t - 28) % 34 > 15) else "shield"
@@ -7085,6 +7129,7 @@ func drawFS(e: Ent, key: String) -> void:
 	var s := footScale(e, key)
 	ell(e.x, e.y, (24.0 if key[0] == "g" else 28.0) * s * maxf(.5, 1 - e.z / 220), 8, Color(0, 0, 0, .5))
 	drawAura(e)
+	if key == "b11": preed.under(e)
 	if key == "gst": drawStand(e)
 	elif key == "gtv": drawTv(e)
 	if FS[key].has(k):
@@ -7099,6 +7144,7 @@ func drawFS(e: Ent, key: String) -> void:
 		xf(Transform2D(lean * e.face, Vector2(-e.face * s * sq, s * (2 - sq)), 0, Vector2(roundf(e.x), roundf(e.y - e.z + low))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(foeTint(e)))
 		xr()
+	if key == "b11": preed.over(e)
 	if e.state == "shield" and not FS[key].has("shield"):
 		if key == "g3c": drawBoard(e)
 		else: drawShield(e)
@@ -7221,6 +7267,13 @@ func drawBall(b: Dictionary) -> void:
 		ell(0, 0, 12.5, 9.5, "#4a3a2a")
 		ell(0, 0, 10.5, 7.5, "#fff6e4")
 		ell(-3, -2, 4, 2.4, "#ffffff")
+		xr()
+		return
+	if b.has("card"):  # spins on its way
+		xf(Transform2D(b.r * 2.2 + b.card, Vector2(1, .5 + .5 * absf(cos(b.r * 1.5 + b.card))), 0, c))
+		draw_rect(Rect2(-11, -15, 22, 30), cc(Color("#2a0a0a")))
+		draw_rect(Rect2(-9, -13, 18, 26), cc(Color("#e8352e")))
+		draw_rect(Rect2(-7, -11, 4, 22), cc(Color("#ff8a80")))
 		xr()
 		return
 	if b.has("heart"):  # beats as it flies
@@ -7410,6 +7463,9 @@ func drawHaz(h: Dictionary) -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(x - w, y), Vector2(x - w * .2, y - hh), Vector2(x + w, y)]), cc(Color("#1c1712")))
 			draw_colored_polygon(PackedVector2Array([Vector2(x - w + 3, y - 1), Vector2(x - w * .2, y - hh + 5), Vector2(x + w - 3, y - 1)]), cc(col))
 			draw_colored_polygon(PackedVector2Array([Vector2(x - w + 3, y - 1), Vector2(x - w * .2, y - hh + 5), Vector2(x, y - 1)]), cc(col.lightened(.25)))
+		return
+	if kind == "line":
+		preed.draw_line(h)
 		return
 	if kind == "goo":
 		if h.t < GOO_FLY:  # the lump on its way, and the ring where it will land
@@ -7725,7 +7781,7 @@ func drawMap() -> void:
 	hgrad(560, W, 0, H, Color(.02, .05, .08, 0), Color(.02, .05, .08, .75))
 	stext("เลือกด่าน", 24, 40, 38, "#ffd23f", "left")
 	var ch: Array = CHAPTERS[chapter_of(ss)]
-	text("บทที่ %d %s · %d ทีม" % [chapter_of(ss) + 1, Story.CH[chapter_of(ss)], ch.size()], 26, 72, 16, "#e7f1ea", "left", 600)
+	text("บทที่ %d %s" % [chapter_of(ss) + 1, Story.CH[chapter_of(ss)]] + (" · %d ทีม" % ch.size() if ch.size() > 1 else ""), 26, 72, 16, "#e7f1ea", "left", 600)
 	stext("ลอนดอน", 526, 284, 16, "#ffd23f")
 	# this chapter's tour, dotted from ground to ground in playing order
 	for i in ch.size() - 1:
@@ -8208,13 +8264,14 @@ func _draw() -> void:
 			ov("หมดแรงแล้ว!", "ฟื้นครบ %d ครั้งแล้ว ตั้งหลักใหม่ แล้วกลับไปเอาคืน" % REVIVES, tapTo("เริ่มด่านนี้ใหม่", okN()), "#ff5468")
 	if mode == "chapter":
 		rect(0, 0, W, H, Color(0, 0, 0, .7))
-		stext("จบบทที่ %d!" % (chapter_of(si) + 1), W / 2.0, H / 2.0 - 110, 64, "#ffd23f")
-		text("ล้มบอสครบ %d สนาม · แต้ม " % CHAPTERS[chapter_of(si)].filter(ready_at).size() + fmt(score), W / 2.0, H / 2.0 - 44, 22, "#ffffff")
+		var fin := si == Preed.TEAM
+		stext("จบบริบูรณ์!" if fin else "จบบทที่ %d!" % (chapter_of(si) + 1), W / 2.0, H / 2.0 - 110, 64, "#ffd23f")
+		text("ทวงความยุติธรรมสำเร็จ! แต้ม " + fmt(score) if fin else "ล้มบอสครบ %d สนาม · แต้ม " % CHAPTERS[chapter_of(si)].filter(ready_at).size() + fmt(score), W / 2.0, H / 2.0 - 44, 22, "#ffffff")
 		drawSprite(gfr("win_%d" % P.wv), W / 2.0, H / 2.0 + 124, 1, 1.0)  # small enough to clear the score line
 		drawGrade()
 		drawReceipt(170, 288)
 		var nx := next_chapter(si)
-		text("บทต่อไป: " + STAGES[nx].name + " (%s)" % TEAMS[nx].t if nx >= 0 else "ตอนจบในห้อง VAR เร็วๆ นี้!", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)
+		text("บทต่อไป: " + STAGES[nx].name + " (%s)" % TEAMS[nx].t if nx >= 0 else "ขอบคุณที่ระบายไปด้วยกัน!", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)
 		if mt > resGate() and blink(30):
 			text(tapTo("ไปบทต่อไป" if nx >= 0 else "กลับเมนู", okN()), W / 2.0, H / 2.0 + 192, 18, "#ffd23f")
 	if paused:
