@@ -644,6 +644,92 @@ Art style: bold arcade fighting-game key art that clearly belongs to the same ga
 
 No text, no letters, no numbers, no logos, no crests, no watermark.""")])
 
+# the all-red shirt: armour that hatches out of an iron box as a bird of fire
+_C7 = "hero-7.jpg"
+BIRD = ("Fire bird armour, heroic and elegant: polished crimson metal with thick gold edges, every plate shaped like layered broad feathers. Shoulder guards of "
+        "three overlapping feather plates that sweep up and back, a chest plate like two folded wings meeting at a round amber gem, forearm guards with a fan of three "
+        "short gold feathers at the elbow, a waist guard of hanging red feather plates, crimson shin guards with small gold talons over the shoes, plain black cloth "
+        "under the armour. An open-faced gold tiara-like helmet with a crest of three tall red feathers, his own face in full view. Two folded metal wings on his "
+        "back, half as long as his arms, and two long thin tail feathers of gold metal hanging behind his legs. No robot parts, no weapon, no cape.")
+BIRD_KEEP = "Keep from the attached picture: his face, angry thick eyebrows, the red headband tails and the cream scarf flying behind him."
+_KID7 = "red headband with two tails, cream scarf flying behind him, plain red football shirt, red shorts, red socks, white shoes"
+IRONBOX = ("The box (the same in every picture): a heavy square iron box about as big as his chest, blackened old iron with worn red paint, gold corner pieces, a simple "
+           "raised picture of a sleeping bird on the front, two leather shoulder straps and a thick iron chain with a ring handle hanging from its lid. An original design.")
+
+
+def bird_form(n):
+    t = form(BIRD, BIRD_KEEP, n)
+    return t.replace("feet wide apart, one arm thrown up diagonally to the right with a flat hand, the other fist at his belt, shouting",
+                     "feet wide apart, one fist raised straight up, the other arm pulled back hard as if he has just torn on a chain, shouting")
+
+
+team("bird", "ชุดหงแดง ร่างเกราะนกไฟ", "ทำแผ่น 1 ก่อน แล้วแผ่นอื่นแนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 ที่ได้มา จากนั้น gen พร้อมกันได้หมด", "#c8102e", [
+    ("form-a", "ร่างแปลง", "เกราะนกไฟ แผ่น 1 ท่าต่อสู้ (ทำแผ่นนี้ก่อน)", _C7, bird_form("a")),
+    ("form-b", "ร่างแปลง", "เกราะนกไฟ แผ่น 2 ท่าพิเศษ แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C7, bird_form("b")),
+    ("form-d", "ร่างแปลง", "เกราะนกไฟ แผ่น 3 แปลงร่างและท่าวิ่ง แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C7, bird_form("d")),
+    ("down", "ท่าล้ม", "เกราะนกไฟ แผ่น 4 โดนตี ล้ม นอน ฟื้น แนบแผ่น 1", _C7, _REF + "draw 6 more poses of him, always in the full transformed look, " + _PLAIN + """
+1) hit hard in the face, head snapped back, leaning backwards, one foot off the ground
+2) knocked off his feet, falling backwards through the air, arms and legs trailing
+3) lying flat on his back on the ground, knocked out, HEAD ON THE LEFT, feet on the right, wings folded under him
+4) getting up: down on one knee, one fist on the ground, looking to the right
+5) curled up kneeling, arms round his knees, head down, both metal wings closed in front of him like an egg
+6) rising out of that egg: standing on his toes, chest out, arms and both metal wings thrown wide open, shouting at the sky"""),
+    ("super", "ไม้ตาย", "เกราะนกไฟ แผ่น 5 ไม้ตาย กลายเป็นนกไฟโฉบ แนบแผ่น 1", _C7, _REF + "draw 6 more poses of his special move, always wearing the full transformed look, " +
+     _PLAIN + """
+1) crouched low, both arms crossed in front of his chest, wings folded tight, eyes closed
+2) leaping straight up, one fist raised, wings half open, legs together
+3) hovering high in the air, seen from the front, arms and wings spread as wide as possible, legs together
+4) diving steeply down to the right, fist first, body stretched straight, wings swept back
+5) flying level to the right close to the ground, both arms swept back, wings spread flat, chest forward
+6) landed: down on one knee, back arched, one arm swept out behind him, wings slowly folding, calm face
+Do not draw any fire or feathers in the air: they are added in the game."""),
+    ("scene-e", "ฉากแปลงร่าง", "เกราะนกไฟ แผ่น 6 ดึงโซ่ เปิดกล่อง สวมเกราะ 8 ท่า แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C7, _TWO +
+     "Draw how the armour flies onto him, in 8 poses, in exactly the same pixel-art style, size and scale as the attached pictures. Pure white background, no text, "
+     "no logos, no shadows, NO fire, sparks, light or glow. Layout: 4 columns x 2 rows, full body, exactly the same size and scale in every cell, well separated with plenty "
+     "of white space, nothing touching the neighbouring pose:\n"
+     "1) normal clothes: standing facing right, the iron box on his back by its straps, thumbs under the straps, head low, eyes in shadow\n"
+     "2) normal clothes, no box: down on one knee, one arm stretched back and down, his fist closed round the ring of a short piece of iron chain\n"
+     "3) normal clothes, no box: standing up fast, tearing the chain up over his head with one arm, shouting\n"
+     "4) normal clothes: floating just off the ground, seen from the front, arms spread wide, head back, eyes closed, hair and scarf blown upwards\n"
+     "5) floating, seen from the front, black cloth and the shin guards on, the rest still normal, looking down at his legs\n"
+     "6) floating, seen from the front, shin guards, waist guard and chest plate on, one forearm guard on, that fist clenched before his chest, bare head\n"
+     "7) all the armour on but the helmet, wings still folded, both hands lifting the gold helmet onto his head, eyes to the right\n"
+     "8) complete armour, landed facing right, feet wide apart, one fist forward, both metal wings snapped wide open behind him, fierce look\n"
+     f"Normal clothes: {_KID7}."),
+    ("scene-f", "ฉากแปลงร่าง", "เกราะนกไฟ แผ่น 7 กล่องเหล็ก รูปปั้นนก กับชิ้นเกราะ (ไม่มีคน) แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C7, _TWO +
+     "Draw ONLY objects, without the man, 6 pictures in exactly the same pixel-art style and colours as the armour in picture 2. Pure white background, no text, no "
+     "logos, no shadows, no fire, no glow. 3 columns x 2 rows, well separated with plenty of white space. " + IRONBOX + "\n"
+     "1) the box standing closed on the ground, seen from the front\n"
+     "2) the same box, exactly the same size and position, its lid thrown open and its four sides folded down like petals, empty inside\n"
+     "3) the armour put together as a statue of a proud sitting bird facing right: the shoulder guards and wings are its wings, the helmet its head, the waist guard its tail\n"
+     "4) the same metal bird, exactly the same parts, flying to the right with wings spread wide\n"
+     "5) a long straight piece of thick iron chain with a ring handle at one end\n"
+     "6) the loose parts of the armour, separate and not touching: helmet, chest plate, two shoulder guards, two forearm guards, waist guard, two shin guards, two wings"),
+    ("scene-g", "ฉากแปลงร่าง", "เกราะนกไฟ แผ่น 8 ภาพซูม แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C7, _TWO +
+     "Draw one picture split into two wide panels, one above the other, the same size, separated by a thick pure white line. Detailed pixel art, strong warm rim light from "
+     "the right, plain pure black background in both panels, no text, no logos, no glow effects.\n"
+     "TOP PANEL: cinematic close-up of his fist in normal clothes gripping the ring of the iron chain, the chain pulled tight across the whole panel, knuckles white.\n"
+     "BOTTOM PANEL: cinematic close-up of his head and shoulders, facing right, the gold helmet with its red feather crest just settled on his head, eyes opening, calm and "
+     "fierce, crimson feather shoulder guards, cream scarf flying."),
+    ("title", "ภาพหน้าแรก", "ชุดหงแดง ภาพหน้าแรกของเกม", _C7, """Portrait poster illustration, 3:4 aspect ratio, for the title screen of a 2D beat 'em up game. The attached picture shows the game's pixel-art hero: keep his face, hair, proportions and outfit exactly.
+
+Draw him: a tough, cool young football fan street fighter with short spiky messy black hair, thick sharp black eyebrows, a strong jaw, a red headband with two long tails flying behind him and a cream-white scarf with both ends flying behind him. Outfit (keep exactly): plain red football shirt with short red sleeves, red shorts, red socks, white boots, all one red. Plain clothes: no number, no badge, no sponsor.
+
+Pose: standing tall, seen slightly from below, one fist raised high to the sky, the other arm stretched out behind him, shouting, staring straight at the viewer. Full body visible from raised fist to boots, large in the picture, centred, with a little space above his fist and below his boots.
+
+Background and power: a dark river port at night with old warehouses, a gigantic bird made of golden red fire rises behind him with its wings spread to both sides, ashes and sparks drift up. The background gets very dark, almost black, toward all four edges, so the picture can blend into a dark menu.
+
+Art style: bold arcade fighting-game key art that clearly belongs to the same game as the pixel sprites: the same face, the same chunky heroic proportions with a big head (about a quarter of his height), big fists and thick arms, very thick clean black outlines, hard-edged two-tone cel shading, bright saturated colours, crisp high detail. NOT painterly, NOT realistic, NOT soft anime shading.
+
+No text, no letters, no numbers, no logos, no crests, no watermark, no border, no other people in front."""),
+    ("cutin", "ภาพตอนปล่อยไม้ตาย", "ชุดหงแดง ภาพตอนปล่อยไม้ตาย", _C7, """Landscape illustration, 6:5 aspect ratio, art for the super-move cut-in of a 2D beat 'em up game. The attached picture shows the game's pixel-art hero: keep his face, hair, proportions and outfit exactly.
+
+A dramatic close-up from the waist up of a tough, cool young football fan street fighter with short spiky messy black hair, thick sharp black eyebrows, a strong jaw, a red headband with two long tails flying behind him, a cream-white scarf with both ends flying behind him and a plain all-red football shirt, facing LEFT and turned slightly toward the viewer, filling the picture, his whole head and both hands inside the picture. He shouts with one fist raised beside his head, the other arm swept out behind him. Behind him the spread burning wings of a golden red fire bird. The background is dark, almost black, at its edges.
+
+Art style: bold arcade fighting-game key art that clearly belongs to the same game as the pixel sprites: the same face, the same chunky heroic proportions with a big head, big fists and thick arms, very thick clean black outlines, hard-edged two-tone cel shading, bright saturated colours, crisp high detail. NOT painterly, NOT realistic, NOT soft anime shading.
+
+No text, no letters, no numbers, no logos, no crests, no watermark.""")])
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"lfc", "manu", "liverpool", "everton", "newcastle"}
@@ -678,7 +764,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["cat", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["cat", "bird", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["gold", "oni", "bio"].index(i["id"].split("-")[1]) if t["key"] in ("form", "super", "scene", "down") else 0)

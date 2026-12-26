@@ -110,7 +110,8 @@ const SUPERS := {
 	3: {nm = "สิงห์น้ำแข็ง!!", c1 = "#bfe9ff", c2 = "#4aa8ff", kind = "ice"},
 	4: {nm = "สาลิกาฟาด!!", c1 = "#ffd23f", c2 = "#ff8a2a", kind = "gold"},
 	5: {nm = "สายฟ้าดำทอง!!", c1 = "#fff27a", c2 = "#ffd23f", kind = "bolt"},
-	6: {nm = "อุ้งเท้าพิฆาต!!", c1 = "#ff6b6b", c2 = "#ffffff", kind = "claw"}}
+	6: {nm = "อุ้งเท้าพิฆาต!!", c1 = "#ff6b6b", c2 = "#ffffff", kind = "claw"},
+	7: {nm = "นกไฟผงาด!!", c1 = "#ff7a1a", c2 = "#ffd23f", kind = "bird"}}
 # a transformed hero's own super move, once its pictures (need) have been drawn; face: his portrait in the cut-in; the other forms keep the shirt's
 const FORM_SUPERS := {4: {nm = "ไรเดอร์คิก!!", c1 = "#4dff9a", c2 = "#ffffff", kind = "rider", need = "flykick", face = "morph_2", crop = Rect2(0, 0, 589, 484)},
 	1: {nm = "ดาบผ่าจอ!!", c1 = "#ff5a2a", c2 = "#ffd27a", kind = "blade", need = "x_slash", face = "close_1", crop = Rect2(60, 0, 1380, 882)},
@@ -127,11 +128,12 @@ const FORMS := {
 	2: {nm = "เกราะชีวะสมุทร!!", tag = "ร่างเกราะชีวะ", c1 = "#38e0d0", c2 = "#b8fff2", pw = "heal", pt = "เกราะหนาพิเศษ ฟื้นเลือดเอง"},
 	3: {nm = "ร่างผมทอง!!", tag = "ร่างผมทอง", c1 = "#ffd23f", c2 = "#fff6b0", pw = "speed", pt = "เร็วขึ้น หมัดมีคลื่นพลัง"},
 	4: {nm = "ไรเดอร์สาลิกา!!", tag = "ร่างไรเดอร์", c1 = "#4dff9a", c2 = "#ffffff", pw = "kick", pt = "ลูกเตะส่งศัตรูติดขอบจอ"},
-	6: {nm = "เหมียวนินจา!!", tag = "ร่างเหมียวนินจา", c1 = "#ff6b6b", c2 = "#ffffff", pw = "cat", pt = "แมวไม่เคยล้ม หมัดท้ายข่วนสามแถว"}}
+	6: {nm = "เหมียวนินจา!!", tag = "ร่างเหมียวนินจา", c1 = "#ff6b6b", c2 = "#ffffff", pw = "cat", pt = "แมวไม่เคยล้ม หมัดท้ายข่วนสามแถว"},
+	7: {nm = "เกราะนกไฟ!!", tag = "ร่างนกไฟ", c1 = "#ff7a1a", c2 = "#ffd23f", pw = "phoenix", pt = "หมดเลือดแล้วฟื้นได้ด่านละครั้ง"}}
 const CUTIN_ART := {  # one portrait per kit, side edges faded
 	1: preload("res://assets/cutin_k1.png"), 2: preload("res://assets/cutin_k2.png"),
 	3: preload("res://assets/cutin_k3.png"), 4: preload("res://assets/cutin_k4.png"),
-	6: preload("res://assets/cutin_k6.png"),
+	6: preload("res://assets/cutin_k6.png"), 7: preload("res://assets/cutin_k7.png"),
 }
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
@@ -145,9 +147,10 @@ const KITS := [
 	{n = "สิงห์บลู", sh = "#1f4fc0", so = "#ffffff", nu = "#ffffff"},
 	{n = "สาลิกาดง", sh = "#161616", st = "#f2f2f2", so = "#161616", nu = "#ffffff"},
 	{n = "สายฟ้าดำทอง", sh = "#1a1a1a", st = "#e0b530", so = "#e0b530", nu = "#e0b530"},
-	{n = "ปืนใหญ่แขนขาว", sh = "#e0302a", st = "#e0302a", so = "#f6f6f6", nu = "#ffffff"}]
+	{n = "ปืนใหญ่แขนขาว", sh = "#e0302a", st = "#e0302a", so = "#f6f6f6", nu = "#ffffff"},
+	{n = "หงแดง", sh = "#c8102e", so = "#c8102e", nu = "#ffffff"}]
 # kits the player can pick, in menu order (yellow 0 and black-gold 5 are set aside for now; their art stays)
-const KIT_ON := [4, 1, 2, 3, 6]
+const KIT_ON := [4, 1, 2, 3, 6, 7]
 
 # step through the pickable kits from the current one
 func kit_step(d: int) -> void:
@@ -349,6 +352,8 @@ const Odd := preload("res://Odd.gd")
 const Preed := preload("res://Preed.gd")
 const Reds := preload("res://Reds.gd")
 const Cat := preload("res://Cat.gd")
+const Bird := preload("res://Bird.gd")
+var bird := Bird.new()  # the all-red shirt's moves
 var cat := Cat.new()  # the red-and-white shirt's moves
 var preed := Preed.new()  # the last boss
 var reds := Reds.new()  # Liverpool's four extra men
@@ -659,6 +664,7 @@ func _ready() -> void:
 	preed.g = self
 	reds.g = self
 	cat.g = self
+	bird.g = self
 	goldm = GoldMorph.new()
 	add_child(goldm)
 	goldm.setup(self)
@@ -1635,6 +1641,7 @@ func startStage(i: int) -> void:
 	bcutSeen = false
 	quietT = 0
 	revives = 0
+	bird.used = false
 	score0 = score
 	foes = []
 	intro = null
@@ -1896,6 +1903,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		if meter >= 100 and was < 100:
 			fx.append({k = "txt", s = "แค้นนี้ต้องชำระ!!", x = P.x, y = P.y, z = 170.0, t = 0})
 		st_taken += minf(dmg, t.hp)
+	if t == P and dmg >= P.hp and bird.rise(P): return true
 	t.hp = maxf(0, t.hp - dmg)
 	t.hf = 6
 	if t == P and P.carry != null:
@@ -3103,7 +3111,7 @@ func superOf() -> Dictionary:
 
 # the wind-up pose holds this many frames after the cut-in before the move plays out
 const SP_LEAD := 12
-const SP_LEN := {claw = 74, beam = 136, rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
+const SP_LEN := {bird = 112, claw = 74, beam = 136, rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
 const GOLD_BEATS := [8, 24, 42]
 
 func spLen() -> int:
@@ -3462,6 +3470,9 @@ func superStep(p: Ent) -> void:
 	match S.kind:
 		"claw":
 			cat.super_step(p, t)
+			return
+		"bird":
+			bird.super_step(p, t)
 			return
 		"rider":
 			riderKick(p, t)
@@ -6079,6 +6090,7 @@ func tumFrame(e: Ent) -> String:
 					if t >= q[0] or k0 == "": k0 = q[1]
 				return k0
 			if kind == "claw": return cat.pose(t)
+			if kind == "bird": return bird.pose(t)
 			if kind == "beam": return "super" if t < BM_FIRE else ("release" if t < BM_END + 6 else "pose")
 			if kind == "blade":
 				if t < BL_DRAW: return "x_ready"
@@ -6461,6 +6473,7 @@ func drawTum(e: Ent) -> void:
 	if e.wpn != null and not piped(e): odd.drawArm(e, k)
 	if e.state == "sp" and superOf().kind == "beam": drawBeam(e)
 	if e.state == "sp" and superOf().kind == "claw": cat.draw_paw(e, e.t - SP_LEAD)
+	if e.state == "sp" and superOf().kind == "bird": bird.draw_super(e, e.t - SP_LEAD)
 	if e.state in ["charge", "cpunch"]: drawCharge(e, true)
 	if e.state == "morph": drawQuick(e, true)
 	if hotT > 0: drawForm(e, true)
@@ -7441,6 +7454,7 @@ func drawFx(f: Dictionary) -> void:
 						line(at.x, at.y, to.x, to.y, 5 * (1 - q) + 1.5, Color(1, 1, 1, .95 * (1 - q)))
 					at = to
 		"claw": cat.draw_claw(f)
+		"bird": bird.draw_fx(f)
 		"wave":  # the golden form's fist throws a crescent of light
 			var q: float = f.t / float(f.n)
 			for z in [[1.0, Color(f.col)], [.55, Color(1, 1, .85)]]:

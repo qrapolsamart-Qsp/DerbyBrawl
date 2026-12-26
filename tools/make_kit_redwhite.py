@@ -1,4 +1,5 @@
-"""Kit 6, red with white sleeves: kit 1 (all red) with its sleeves painted white and its black socks red.
+"""The two shirts made out of kit 1 (red shirt, white shorts, black socks). Both get red socks.
+Kit 6: white sleeves. Kit 7: red shorts, so he is red from head to foot.
 
 usage: python3 -I tools/make_kit_redwhite.py <godot/assets>
 SLEEVES holds one outline per sleeve for every drawing; only the red inside an outline changes, so they are drawn loosely.
@@ -10,7 +11,8 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 A = sys.argv[1] + "/kits"
-os.makedirs(f"{A}/6", exist_ok=True)
+for k in (6, 7):
+    os.makedirs(f"{A}/{k}", exist_ok=True)
 
 
 def guard(x):  # fists up; x is the fold between the front sleeve and the chest
@@ -73,7 +75,7 @@ for p in sorted(glob.glob(f"{A}/1/*.png")):
     a = np.asarray(im)
     r, g, b = (a[..., i].astype(int) for i in range(3))
     lum, on = np.maximum(np.maximum(r, g), b), a[..., 3] > 0
-    out = a.copy()
+    out, all_red = a.copy(), a.copy()
     # sleeves: the light and dark of the red cloth becomes the light and dark of white cloth
     s = outline(im.size, SLEEVES[SAME.get(n, n)]) & on & (r > 105) & (r > g * 2.4) & (r > b * 2.1)
     lab, _ = ndimage.label(s, np.ones((3, 3)))
@@ -83,12 +85,13 @@ for p in sorted(glob.glob(f"{A}/1/*.png")):
     # socks
     h, w = lum.shape
     dark = on & (lum > 30) & (lum < 105) & (np.ptp(a[..., :3].astype(int), -1) < 26)
-    k2 = np.asarray(Image.open(f"{A}/2/{n}.png").convert("RGBA")) if os.path.exists(f"{A}/2/{n}.png") else None
+    twin = "land" if n == "sup_2" else n
+    k2 = np.asarray(Image.open(f"{A}/2/{twin}.png").convert("RGBA")) if os.path.exists(f"{A}/2/{twin}.png") else None
     if n == "art":
         dark = on & (lum < 105) & (np.ptp(a[..., :3].astype(int), -1) < 26)
         dark[:290] = dark[356:] = False
         dark &= ndimage.binary_erosion(on, iterations=2)
-    elif k2 is not None and k2.shape == a.shape and not n.startswith("sup"):
+    elif k2 is not None and k2.shape == a.shape and twin not in ("sup_0", "sup_1", "super"):
         c = k2.astype(int)
         dark &= (c[..., 2] > 120) & (c[..., 2] > c[..., 0] + 40)
     else:
@@ -96,21 +99,37 @@ for p in sorted(glob.glob(f"{A}/1/*.png")):
         core = ndimage.binary_opening(dark, np.ones((3, 3)))
         dark &= ndimage.binary_dilation(core)  # not the outlines of the shoes
     k = lum[..., None] / 62.0
-    out[dark, :3] = np.clip(np.array([205, 34, 32]) * np.clip(k, .4, 1.25), 0, 240)[dark].astype(np.uint8)
+    for o in (out, all_red):
+        o[dark, :3] = np.clip(np.array([205, 34, 32]) * np.clip(k, .4, 1.25), 0, 240)[dark].astype(np.uint8)
+    # shorts: white cloth where kit 2 is navy; without a twin the big white patch at the hips
+    white = on & (np.ptp(a[..., :3].astype(int), -1) < 24) & (lum > 95)
+    if k2 is not None and k2.shape == a.shape and twin not in ("sup_0", "sup_1", "super") and n != "art":
+        c = k2.astype(int)
+        white &= (c[..., 2] > c[..., 0] + 22) & (c[..., 2] < 150)
+    else:
+        lab, _ = ndimage.label(white)
+        hips = white.copy()
+        hips[:int(h * .42)] = hips[int(h * .84):] = False
+        white &= lab == np.argmax(np.bincount(lab[hips]))
+    v = lum[..., None] / 235.0
+    all_red[white, :3] = np.clip(np.array([226, 44, 36]) * np.clip(v ** 1.5, .25, 1.05), 0, 240)[white].astype(np.uint8)
     Image.fromarray(out).save(f"{A}/6/{n}.png")
-shutil.copy(f"{A}/1/meta.json", f"{A}/6/meta.json")
+    Image.fromarray(all_red).save(f"{A}/7/{n}.png")
+for k in (6, 7):
+    shutil.copy(f"{A}/1/meta.json", f"{A}/{k}/meta.json")
 
-# a plain cut-in portrait until one is painted (art/title): his big picture on dark red rays
+# plain cut-in portraits until they are painted (art/title): his big picture on dark red rays
 W, H = 600, 493
 yy, xx = np.mgrid[:H, :W]
 ang = np.arctan2(yy - 260, xx - 300)
 ray = (np.sin(ang * 14) > 0).astype(float)
 far = np.hypot(xx - 300, yy - 260) / 330
 bg = np.dstack([60 + 90 * ray, 8 + 10 * ray, 14 + 14 * ray]) * np.clip(1.15 - far * .8, .12, 1)[..., None]
-pic = Image.fromarray(np.dstack([bg, np.full((H, W), 255)]).astype(np.uint8), "RGBA")
-him = Image.open(f"{A}/6/art.png")  # not turned round: he has a number on his chest
-him = him.resize((him.width * 2, him.height * 2), Image.NEAREST)
-pic.alpha_composite(him.crop((0, 0, him.width, min(him.height, H - 20))), ((W - him.width) // 2, 20))
-q = np.asarray(pic).copy()
-q[..., 3] = (np.clip(np.minimum(xx, W - 1 - xx) / 70, 0, 1) * 255).astype(np.uint8)
-Image.fromarray(q).save(sys.argv[1] + "/cutin_k6.png")
+for k in (6, 7):
+    pic = Image.fromarray(np.dstack([bg, np.full((H, W), 255)]).astype(np.uint8), "RGBA")
+    him = Image.open(f"{A}/{k}/art.png")  # not turned round: he has a number on his chest
+    him = him.resize((him.width * 2, him.height * 2), Image.NEAREST)
+    pic.alpha_composite(him.crop((0, 0, him.width, min(him.height, H - 20))), ((W - him.width) // 2, 20))
+    q = np.asarray(pic).copy()
+    q[..., 3] = (np.clip(np.minimum(xx, W - 1 - xx) / 70, 0, 1) * 255).astype(np.uint8)
+    Image.fromarray(q).save(sys.argv[1] + f"/cutin_k{k}.png")
