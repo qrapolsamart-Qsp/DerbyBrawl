@@ -92,3 +92,87 @@ func draw_paw(p, t: int) -> void:
 	for i in 4: g.ell(-75 + i * 50, -24 - (8 if i in [1, 2] else 0), 13, 15, "#ff9db0")
 	g.ell(0, -74, 42, 26, "#ff9db0")
 	g.xr()
+
+# ---- the transformed look's own super: he makes the sign and there are three of him.
+# Two run right across the street from both sides, then all three come down on whoever is left.
+const SPLIT := 18
+const RUN := [36, 48, 62]  # the first, the second, and both again the other way round
+const RUN_T := 16
+const SKY := 84  # they leap
+const DOWN := 100  # and land
+const TRIO_LEN := 132
+const SIDE := 92.0
+
+func trio_step(p, t: int) -> void:
+	if t == 2: g.snd(1318, .4, "triangle", .06)
+	if t == SPLIT:
+		g.whoosh(1.5)
+		g.thud(.8)
+		g.flash("#ffffff", 5)
+		for s in [-1, 0, 1]:
+			for i in 5: g.fx.append({k = "dust", x = p.x + s * SIDE + g.rnd(-26, 26), y = p.y + g.rnd(-6, 8), t = 0})
+			g.burst(p.x + s * SIDE, p.y, 60, 8, ["#ffffff", "#ff6b6b"], 5.0)
+	for i in RUN.size():
+		if t == RUN[i]:
+			g.whoosh(1.3 + .15 * i)
+			p.hs = {}
+		if t >= RUN[i] and t < RUN[i] + RUN_T:
+			g.shake = maxf(g.shake, 6.0)
+			for w in ([1] if i == 0 else ([-1] if i == 1 else [1, -1])):
+				var x: float = run_x(t - RUN[i], w)
+				for e in g.foes.duplicate():
+					if not p.hs.has(e) and g.onScreen(e) and absf(e.x - x) < 62:
+						p.hs[e] = true
+						g.hit(p, e, 15, false, w * 2)
+						g.fx.append({k = "claw", x = e.x, y = e.y, t = 0, n = 14, f = w, s = 1.0, col = "#ff6b6b"})
+						g.snd(1000 + 160 * i, .1, "sawtooth", .04)
+	if t == SKY: g.whoosh(.8)
+	p.z = trio_z(t)
+	p.vz = 0
+	if t == DOWN:
+		g.superBang("#ffe3e3")
+		g.fx.append({k = "txt", s = "เมี้ยว x3!!", x = p.x, y = p.y, z = 215.0, t = 0})
+		for s in [-1, 0, 1]:
+			var x: float = p.x + s * 190
+			g.mark("crack", x, p.y, 120.0)
+			g.fx.append({k = "ring", x = x, y = p.y, t = 0, s = 1.4, col = "#ff8a8a"})
+			for j in 2: g.fx.append({k = "claw", x = x, y = p.y, t = -j * 4, n = 16, f = 1 if j == 0 else -1, s = 1.5, col = ["#ff3b4e", "#ffffff"][j]})
+		for e in g.foes.duplicate():
+			if g.onScreen(e) and e.hp > 0:
+				if e.state == "down": g.setst(e, "hurt")  # nobody sleeps through this one
+				g.hit(p, e, 42, true, g.sg1(e.x - p.x) * 7)
+
+func run_x(q: int, way: int) -> float:  # across the screen, edge to edge
+	return g.cam + g.W / 2.0 + way * (q / float(RUN_T - 1) - .5) * (g.W + 160)
+
+func trio_pose(t: int) -> String:
+	if t < SPLIT + 4: return "x_0"
+	if t < SKY: return "x_1" if t < RUN[0] else "x_3"
+	if t < DOWN: return "x_4"
+	return "x_1" if t < DOWN + 10 else "x_5"
+
+func trio_z(t: int) -> float:  # how high they are in the last leap
+	return maxf(0, 150 * sin(clampf((t - SKY) / float(DOWN - SKY), 0, 1) * PI))
+
+func _cat(k: String, x: float, y: float, z: float, face: float, a := 1.0) -> void:
+	g.ell(x, y, 30 * (1 - z / 500), 7, Color(0, 0, 0, .35 * a))
+	g.xf(Transform2D(0, Vector2(face, 1), 0, Vector2(x, y - z)))
+	g.draw_texture(g.kit_tex(k), -g.kit_ab(k), g.cc(Color(1, 1, 1, a)))
+	g.xr()
+
+# his two doubles; he himself is drawn by the game
+func draw_trio(p, t: int) -> void:
+	if t < SPLIT or t > TRIO_LEN: return
+	for w in [1, -1]:
+		var first: int = RUN[0] if w == 1 else RUN[1]
+		if t < first:
+			_cat(trio_pose(t) if t < RUN[0] else "x_1", p.x - w * SIDE, p.y - 6, 0, p.face)
+		elif t < SKY:
+			for r in ([RUN[0], RUN[2]] if w == 1 else [RUN[1], RUN[2]]):
+				if t >= r and t < r + RUN_T:
+					for j in range(3, -1, -1):  # with the shades of where he just was
+						if t - r - j >= 0: _cat("x_2" if j > 0 or (t - r) % 8 < 4 else "x_3", run_x(t - r - j, w), p.y + w * 12, 0, w, .22 * (4 - j) if j > 0 else 1.0)
+		else:
+			var u := clampf((t - SKY) / float(DOWN - SKY), 0, 1)
+			var x: float = p.x - w * lerpf(420, 190, u)
+			_cat(trio_pose(t), x, p.y, trio_z(t) + 130 * (1 - u), w if t < DOWN + 10 else p.face, 1.0 - clampf((t - 122) / 9.0, 0, 1))

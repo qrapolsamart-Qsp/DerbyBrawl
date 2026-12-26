@@ -125,7 +125,7 @@ ang = np.arctan2(yy - 260, xx - 300)
 ray = (np.sin(ang * 14) > 0).astype(float)
 far = np.hypot(xx - 300, yy - 260) / 330
 bg = np.dstack([60 + 90 * ray, 8 + 10 * ray, 14 + 14 * ray]) * np.clip(1.15 - far * .8, .12, 1)[..., None]
-for k in (6, 7):
+for k in (7,):  # kit 6 has its painting (make_title_kits.py)
     pic = Image.fromarray(np.dstack([bg, np.full((H, W), 255)]).astype(np.uint8), "RGBA")
     him = Image.open(f"{A}/{k}/art.png")  # not turned round: he has a number on his chest
     him = him.resize((him.width * 2, him.height * 2), Image.NEAREST)

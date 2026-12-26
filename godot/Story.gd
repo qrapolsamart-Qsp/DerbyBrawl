@@ -234,7 +234,7 @@ func _me(talks: bool) -> void:
 	var ki := int(g.SAVE.kit)
 	spr.texture = g.CUTIN_ART[ki]
 	var z := 1.75
-	spr.region_rect = Rect2(Vector2({1: 105, 2: 130, 3: 115, 4: 145, 6: 150, 7: 150}[ki], 28), PIC * z)
+	spr.region_rect = Rect2(Vector2({1: 105, 2: 130, 3: 115, 4: 145, 6: 60, 7: 150}[ki], 28), PIC * z)
 	spr.scale = Vector2.ONE / z
 	spr.position = q.position
 	spr.modulate = Color.WHITE if talks else Color(.42, .45, .52)

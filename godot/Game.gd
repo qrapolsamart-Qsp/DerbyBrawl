@@ -114,6 +114,7 @@ const SUPERS := {
 	7: {nm = "นกไฟผงาด!!", c1 = "#ff7a1a", c2 = "#ffd23f", kind = "bird"}}
 # a transformed hero's own super move, once its pictures (need) have been drawn; face: his portrait in the cut-in; the other forms keep the shirt's
 const FORM_SUPERS := {4: {nm = "ไรเดอร์คิก!!", c1 = "#4dff9a", c2 = "#ffffff", kind = "rider", need = "flykick", face = "morph_2", crop = Rect2(0, 0, 589, 484)},
+	6: {nm = "สามเหมียว!!", c1 = "#ff6b6b", c2 = "#ffffff", kind = "trio", need = "x_3", face = "close_1", crop = Rect2(300, 0, 640, 392)},
 	1: {nm = "ดาบผ่าจอ!!", c1 = "#ff5a2a", c2 = "#ffd27a", kind = "blade", need = "x_slash", face = "close_1", crop = Rect2(60, 0, 1380, 882)},
 	3: {nm = "คำรามสิงห์!!", c1 = "#ffd23f", c2 = "#ffffff", kind = "beam", need = "pose", face = "t_2", crop = Rect2(0, 0, 482, 396)},
 	# pose: which frame from when; from: where the beam leaves him; hue: its layers from the rim to the core
@@ -360,6 +361,7 @@ var reds := Reds.new()  # Liverpool's four extra men
 var odd := Odd.new()  # the strange things to pick up
 var story := false  # this run is the story, not a single ground picked off the map
 var custNew := false  # the name and shirt screen is the first step of a new story
+var catm: Node2D  # ... the ninja cat's (CatMorph.gd)
 var goldm: Node2D  # ... and the golden hair's (GoldMorph.gd)
 var biom: Node2D  # ... and the living armour's (BioMorph.gd)
 var cutTex: ImageTexture  # the picture on screen when the blade went through it
@@ -671,6 +673,9 @@ func _ready() -> void:
 	biom = BioMorph.new()
 	add_child(biom)
 	biom.setup(self)
+	catm = CatMorph.new()
+	add_child(catm)
+	catm.setup(self)
 	# the map has twice the game's resolution: its own node, drawn behind everything, for smooth filtering
 	map_spr = Sprite2D.new()
 	map_spr.texture = load("res://assets/map_england.jpg")
@@ -938,12 +943,13 @@ const Morph := preload("res://Morph.gd")
 const OniMorph := preload("res://OniMorph.gd")
 const GoldMorph := preload("res://GoldMorph.gd")
 const BioMorph := preload("res://BioMorph.gd")
+const CatMorph := preload("res://CatMorph.gd")
 
 func hasScene() -> bool:
-	return formHas({1: "t_7", 2: "last", 3: "t_3"}.get(int(SAVE.kit), "step_5"))
+	return formHas({1: "t_7", 2: "last", 3: "t_3", 6: "e_8"}.get(int(SAVE.kit), "step_5"))
 
 func sceneLen() -> int:
-	return {1: OniMorph.LAST, 2: BioMorph.LAST, 3: GoldMorph.LAST}.get(int(SAVE.kit), Morph.END)
+	return {1: OniMorph.LAST, 2: BioMorph.LAST, 3: GoldMorph.LAST, 6: CatMorph.LAST}.get(int(SAVE.kit), Morph.END)
 
 func goldStep() -> void:
 	var was := morphT
@@ -1028,6 +1034,46 @@ func bioStep() -> void:
 		thud(1.4)
 		rumble(.8, .3)
 	if at.call(BioMorph.LAST_POSE + 20.0): thud(1.0)
+
+func catStep() -> void:
+	var was := morphT
+	morphT = CatMorph.LAST - cutin
+	var at := func(t: float) -> bool: return was < t and morphT >= t
+	for i in 3:
+		if at.call(8.0 + i * 13): snd(1760 if i % 2 == 0 else 2093, .5, "triangle", .06)
+	if at.call(CatMorph.ROLL + 2.0): snd(62, .6, "sawtooth", .06)
+	if at.call(CatMorph.ROLL + 20.0): thud(1.0)
+	if at.call(CatMorph.HOP + 6.0): whoosh(1.5)
+	if at.call(CatMorph.HOP + 30.0):
+		thud(.8)
+		snd(300, .16, "triangle", .07)
+	for i in 7:
+		if at.call(CatMorph.PEEK + 2.0 + i * 6): snd(2600 + 300 * (i % 2), .06, "square", .012)
+	if at.call(CatMorph.AIM + 6.0): matSnd("pipe", .5)
+	if at.call(float(CatMorph.FIRE)):
+		thud(1.7)
+		roar(1.0)
+		snd(46, 1.2, "sawtooth", .1)
+		rumble(1.0, .5)
+	if at.call(float(CatMorph.FLY)): whoosh(2.2)
+	for i in 4:
+		if at.call(CatMorph.SPIN + 4.0 + i * 15): whoosh(1.0 + .15 * i)
+	if at.call(float(CatMorph.DON)):
+		matSnd("pipe", 1.0)
+		thud(1.4)
+		rumble(.9, .3)
+	if at.call(float(CatMorph.FACE)):
+		matSnd("pipe", .8)
+		thud(1.1)
+	if at.call(CatMorph.FACE + 12.0): snd(1180, .5, "triangle", .07)
+	if at.call(float(CatMorph.DIVE)): whoosh(2.0)
+	if at.call(float(CatMorph.LAND)):
+		thud(1.6)
+		roar(1.0)
+		snd(55, .9, "sawtooth", .09)
+		rumble(1.0, .4)
+	if at.call(CatMorph.LAND + 15.0): whoosh(1.7)
+	if at.call(CatMorph.LAND + 30.0): snd(1760, .6, "triangle", .06)
 
 func oniStep() -> void:
 	var was := morphT
@@ -3111,7 +3157,7 @@ func superOf() -> Dictionary:
 
 # the wind-up pose holds this many frames after the cut-in before the move plays out
 const SP_LEAD := 12
-const SP_LEN := {bird = 112, claw = 74, beam = 136, rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
+const SP_LEN := {trio = 132, bird = 112, claw = 74, beam = 136, rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
 const GOLD_BEATS := [8, 24, 42]
 
 func spLen() -> int:
@@ -3470,6 +3516,9 @@ func superStep(p: Ent) -> void:
 	match S.kind:
 		"claw":
 			cat.super_step(p, t)
+			return
+		"trio":
+			cat.trio_step(p, t)
 			return
 		"bird":
 			bird.super_step(p, t)
@@ -5634,6 +5683,7 @@ func step() -> void:
 						1: oniStep()
 						2: bioStep()
 						3: goldStep()
+						6: catStep()
 						_: morphStep()
 				if cutin == 0:
 					if cutForm: formBlast()
@@ -6091,6 +6141,7 @@ func tumFrame(e: Ent) -> String:
 				return k0
 			if kind == "claw": return cat.pose(t)
 			if kind == "bird": return bird.pose(t)
+			if kind == "trio": return cat.trio_pose(t)
 			if kind == "beam": return "super" if t < BM_FIRE else ("release" if t < BM_END + 6 else "pose")
 			if kind == "blade":
 				if t < BL_DRAW: return "x_ready"
@@ -6473,6 +6524,7 @@ func drawTum(e: Ent) -> void:
 	if e.wpn != null and not piped(e): odd.drawArm(e, k)
 	if e.state == "sp" and superOf().kind == "beam": drawBeam(e)
 	if e.state == "sp" and superOf().kind == "claw": cat.draw_paw(e, e.t - SP_LEAD)
+	if e.state == "sp" and superOf().kind == "trio": cat.draw_trio(e, e.t - SP_LEAD)
 	if e.state == "sp" and superOf().kind == "bird": bird.draw_super(e, e.t - SP_LEAD)
 	if e.state in ["charge", "cpunch"]: drawCharge(e, true)
 	if e.state == "morph": drawQuick(e, true)
@@ -8071,7 +8123,7 @@ func drawGrade() -> void:
 # Super move cut-in: a dark band slides over the screen with the hero's art and the move name.
 func drawCutin() -> void:
 	if cutForm and hasScene():
-		({1: oni, 2: biom, 3: goldm}.get(int(SAVE.kit), morph)).show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
+		({1: oni, 2: biom, 3: goldm, 6: catm}.get(int(SAVE.kit), morph)).show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
 		return
 	var t := CUTIN_T - cutin
 	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)
@@ -8136,6 +8188,7 @@ func _draw() -> void:
 		oni.visible = false
 		goldm.visible = false
 		biom.visible = false
+		catm.visible = false
 	if title_fx:
 		var on := mode == "title" and not setOpen
 		title_fx.visible = on
