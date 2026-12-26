@@ -553,7 +553,7 @@ DONE_IDS = {"form-gold-a", "form-gold-b", "form-gold-d", "scene-gold-e", "scene-
             "form-rider-a", "form-rider-b", "form-rider-c", "form-rider-d", "extra-celebrity-fan", "extra-news-anchor", "extra-ex-player", "extra-tv-uncle", "extra-tv-stand", "extra-tv-set", "extra-stats-guru", "extra-stats-stand",
             "sunderland-1-alley", "sunderland-2-shrine", "sunderland-3-pitch", "villa-1-garden", "villa-2-hall", "villa-3-pitch",
             "spurs-1-farm", "spurs-2-coop", "spurs-3-ring", "city-1-harbour", "city-2-cabin", "city-3-deck",
-            "belt-a", "belt-b", "belt-c", "form-oni-c", "form-bio-c", "form-gold-c",  # walks are made from the ordinary ones
+            "var-1-room", "var-boss", "var-minion-a", "var-minion-b", "belt-a", "belt-b", "belt-c", "form-oni-c", "form-bio-c", "form-gold-c",  # walks are made from the ordinary ones
             "extra-keyboard-troll", "extra-keyboard-coach", "down-gold", "items-things", "items-animals"}  # finished one by one
 
 

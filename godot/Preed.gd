@@ -187,7 +187,7 @@ func _check(e) -> void:
 	var q: float = e.t / float(CHECK_T)
 	var c := Color("#7fd4ff")
 	var u := minf(1, e.t / 18.0)
-	var r := Rect2(e.x - 62 * u, e.y - 92 - 84 * u, 124 * u, 176 * u)
+	var r := Rect2(e.x - 78 * u, e.y - 100 - 112 * u, 156 * u, 220 * u)
 	g.rect(r.position.x, r.position.y, r.size.x, r.size.y, Color(.3, .75, 1, .13))
 	for k in int(r.size.y / 7): g.rect(r.position.x, r.position.y + fmod(k * 7 - g.G * .8, r.size.y) if fmod(k * 7 - g.G * .8, r.size.y) >= 0 else r.position.y + fmod(k * 7 - g.G * .8, r.size.y) + r.size.y, r.size.x, 1.5, Color(.7, .95, 1, .3))
 	g.rrs(r.position.x, r.position.y, r.size.x, r.size.y, 3, c, 4)
@@ -195,7 +195,7 @@ func _check(e) -> void:
 		g.stext("ขอเช็ก VAR!", e.x, e.y - 212, 24, "#7fd4ff")
 		return
 	var x := clampf(e.x, g.cam + 150, g.cam + g.W - 150)
-	var y := maxf(150, r.position.y - 36)
+	var y := maxf(150, r.position.y - 38)
 	g.rr(x - 132, y - 20, 264, 48, 8, Color(.03, .05, .1, .92))
 	g.text("◀◀ เช็ก VAR ขอเลือดคืน %d%%" % int(q * 100), x, y - 6, 16, "#ffffff")
 	g.bar(x - 118, y + 10, 236, 9, q, "#7fd4ff")

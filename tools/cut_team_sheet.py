@@ -1,7 +1,7 @@
 """Cut a new team's sheet (4 columns x 3 rows, white background, facing left) into foe frames.
 
 usage: python3 -I tools/cut_team_sheet.py <godot/assets> <art dir> [key ...]     (then make_foe_walk.py for the walks:
-       g6=...=1.0=long=84303F g6b=...=1.0=slim b6=...=1.0, g9 b9 g10 b10 =1.0, g9b g10b =1.0=long, g8 =1.0, b8 =1.0=stone, g8b =1.0=skirt, gcel =1.0=slim=DFE2EA, gnews =1.0, gex =1.0=stone)
+       g6=...=1.0=long=84303F g6b=...=1.0=slim b6=...=1.0, g9 b9 g10 b10 =1.0, g9b g10b =1.0=long, g8 =1.0, b8 =1.0=stone, g8b =1.0=skirt, gcel =1.0=slim=DFE2EA, g11 =1.0=wipe:322,190,376,273, b11 =1.0, g11b =1.0=long, gnews =1.0, gex =1.0=stone)
 SHEETS: frame names in reading order with the pose's own middle (px on the sheet: between the feet, or the torso
 when a foot is off the ground; None = middle of the picture) and how far off the ground it is drawn.
 Every pose of a sheet has the same scale: the stance becomes HEIGHT px tall.
@@ -56,9 +56,28 @@ SHEETS = {
                     ("shout", 150), ("whip", 480), ("prep", 730), ("throw", 1078)]),
     "gex": (128, [("stance", 150), ("walk1", 430), ("walk2", 717), ("atk", 1026), ("hurt", 150), ("dive", None, 18), ("getup", 735), ("lie", None),
                   ("point", 170), ("slide", None), ("ache", 730), ("smash", 1010)]),
+    # the VAR room
+    "g11": (128, [("stance", 148), ("walk1", 434), ("walk2", 712), ("atk", 1030), ("hurt", 145), ("dive", None, 18), ("getup", 725), ("lie", None, -14),
+                  ("prep", 148), ("smash", 475)]),
+    "g11b": (125, [("stance", 150), ("walk1", 437), ("walk2", 718), ("atk", 1030), ("hurt", 145), ("dive", None, 18), ("getup", 725), ("lie", None),
+                   ("prep", 146), ("smash", 392)]),
+    "b11": (156, [("stance", 306), ("walk", 867), ("walk2", 1436), ("atk", 2050), ("taunt", 305), ("hurt", 850), ("dive", None, 14), ("lie", None),
+                  ("prep", 279), ("throw", 975), ("blow", 1475), ("rage", 2010)]),
 }
-ALONE = {("g6b", "throw"), ("gnews", "throw")}  # the tray and the papers in the air are drawn by the game
-MIRROR = {("gcel", "slap"), ("gex", "hurt"), ("gex", "dive")}  # drawn facing right
+# loose bits that are left out: the tray, papers and cards in the air are drawn by the game, and so are the lines of a noise
+ALONE = {("g6b", "throw"), ("gnews", "throw"), ("b11", "throw"), ("b11", "blow"), ("g11b", "hurt"), ("g11b", "prep")}
+MIRROR = {("gcel", "slap"), ("gex", "hurt"), ("gex", "dive"), ("g11b", "smash")}  # drawn facing right
+
+
+# paper shut in by an arm, a lasso or a pair of legs: white spots of at least so many px are cut out too
+POCKET = {"g11": 55, "g11b": 55, "b11": 600}
+
+
+def pockets(a, least):
+    lab, k = ndimage.label(a.min(-1) > 240)
+    size = ndimage.sum(lab > 0, lab, range(1, k + 1))
+    m = np.isin(lab, [i + 1 for i in range(k) if size[i] >= least])
+    return ndimage.binary_dilation(m, iterations=3, mask=a.min(-1) > 150)
 
 
 def blobs(a, n, alone=()):
@@ -85,6 +104,9 @@ def main(assets, art, *only):
             continue
         a = np.asarray(Image.open(f"{art}/foe_{key}_sheet.jpg").convert("RGB"))
         ms = blobs(a, len(names), [i for i, n in enumerate(names) if (key, n[0]) in ALONE])
+        if key in POCKET:
+            hole = pockets(a, POCKET[key])
+            ms = [m & ~hole for m in ms]
         ys = np.nonzero(ms[0])[0]
         f = height / (ys.max() + 1 - ys.min())
         os.makedirs(f"{assets}/foes/{key}", exist_ok=True)

@@ -21,10 +21,11 @@ OUT = {"manu_1": "stage1_bg", "manu_2": "stage1_tunnel", "manu_3": "stage1_goal"
        "everton_1": "stage7_bg1", "everton_2": "stage7_bg2", "everton_3": "stage7_bg3"}
 for t, n in {"villa": 6, "sunderland": 8, "spurs": 9, "city": 10}.items():
     OUT.update({f"{t}_{r}": f"stage{n}_bg{r}" for r in (1, 2, 3)})
+OUT["var_1"] = "stage11_bg1"
 FLOOR = {"manu_1": 482, "liverpool_3": 496, "newcastle_2": 474, "newcastle_3": 490, "everton_3": 490,
          "sunderland_3": 522, "villa_1": 548, "spurs_3": 526, "city_1": 522, "city_2": 504, "city_3": 528}
 LIFT = {"newcastle_1": 24}
-DIM = {"everton_2": .66, "villa_2": .72, "city_1": .8}
+DIM = {"everton_2": .66, "villa_2": .72, "city_1": .8, "var_1": 1.4}  # over 1: lit up, for men in black
 SQUASH = {"villa_1": (112, 340), "city_3": (100, 470)}
 PATCH = {"sunderland_1": [((1056, 368, 1096, 385), 62), ((1134, 348, 1164, 372), -28)],
          "villa_3": [((8, 530, 80, 557), 90)], "city_3": [((6, 656, 76, 679), 160)], "spurs_3": [((6, 656, 76, 679), 160)]}
@@ -101,7 +102,7 @@ def cut(src, name):
     if name in DIM:
         a = np.asarray(im).astype(np.float32)
         k = 1 - (1 - DIM[name]) * np.clip((np.arange(H) - 345) / 60, 0, 1)
-        im = Image.fromarray((a * k[:, None, None]).astype(np.uint8))
+        im = Image.fromarray(np.clip(a * k[:, None, None], 0, 255).astype(np.uint8))
     return im
 
 

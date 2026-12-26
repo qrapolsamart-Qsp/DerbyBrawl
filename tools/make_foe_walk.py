@@ -1,8 +1,9 @@
 """Build a real 6-step walk (walk6_0-5) for the foes whose sheet only had one stride and one sprint pose.
 
-usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg>[=<head extra>[=long|=slim|=thin|=stone|=skirt|=RRGGBB]] ...
+usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg>[=<head extra>[=long|=slim|=thin|=stone|=skirt|=RRGGBB|=wipe:x0,y0,x1,y1]] ...
 <head extra>: stance height over that of a normal foe with the same body (1.1 for a very big head).
 RRGGBB: colour of the shorts, when something hangs over them and the sampled colour is wrong.
+wipe: a box of the sheet painted white first (a flag that hangs down to his feet).
 slim: long trousers on thin legs.
 thin: shorts on thin legs.
 stone: grey plates on his knees.
@@ -27,8 +28,10 @@ THIGH = 58
 CYC = [(36, 14), (20, 4), (0, -6), (-24, -30), (-6, -58), (26, -26)]
 
 
-def poses(path, extra):
-    a = np.asarray(Image.open(path).convert("RGB"))
+def poses(path, extra, wipe=None):
+    a = np.array(Image.open(path).convert("RGB"))
+    if wipe:
+        a[wipe[1]:wipe[3], wipe[0]:wipe[2]] = 255
     fg = ~bg_mask(a)
     lab, n = ndimage.label(ndimage.binary_dilation(fg, iterations=6))
     size = ndimage.sum(fg, lab, range(1, n + 1))
@@ -140,8 +143,8 @@ def skirt(assets, key, sheet):
     print(key, "skirt ok")
 
 
-def run(assets, key, sheet, extra=1.0, long=False, dye="", slim=0, stone=False):
-    st, w1 = poses(sheet, extra)
+def run(assets, key, sheet, extra=1.0, long=False, dye="", slim=0, stone=False, wipe=None):
+    st, w1 = poses(sheet, extra, wipe)
     up = st.height - HT  # the part of a big head that sticks out above the normal height
     st = st.crop((foot_x(st) - 10, up, st.width, st.height))
     up1, dx = max(0, w1.height - HT - 2), foot_x(w1) - 30  # same for the walk pose (a hat may stick out further)
@@ -196,4 +199,5 @@ for arg in sys.argv[2:]:
     if "skirt" in x:
         skirt(sys.argv[1], k, p)
         continue
-    run(sys.argv[1], k, p, float(x[0]) if x else 1.0, "long" in x or "slim" in x, next((c for c in x[1:] if len(c) == 6), ""), 10 if "slim" in x else 15 if "thin" in x else 0, "stone" in x)
+    run(sys.argv[1], k, p, float(x[0]) if x else 1.0, "long" in x or "slim" in x, next((c for c in x[1:] if len(c) == 6), ""), 10 if "slim" in x else 15 if "thin" in x else 0, "stone" in x,
+        next((tuple(map(int, c[5:].split(","))) for c in x if c.startswith("wipe:")), None))
