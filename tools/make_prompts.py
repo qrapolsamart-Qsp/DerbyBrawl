@@ -734,7 +734,8 @@ No text, no letters, no numbers, no logos, no crests, no watermark.""")])
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"lfc", "manu", "liverpool", "everton", "newcastle"}
 KEEP = {"newcastle-1-quay"}
-DONE_IDS = {"form-gold-a", "form-gold-b", "form-gold-d", "scene-gold-e", "scene-gold-f", "scene-gold-g", "super-gold",  # the scene and the super are made from the form sheets
+DONE_IDS = {"cat-form-a", "cat-form-d", "cat-down", "cat-super", "cat-scene-e", "cat-scene-f", "cat-scene-g", "cat-title", "cat-cutin",  # the ninja cat, 26 Dec; sheet b never came
+            "form-gold-a", "form-gold-b", "form-gold-d", "scene-gold-e", "scene-gold-f", "scene-gold-g", "super-gold",  # the scene and the super are made from the form sheets
             "villa-boss", "villa-minion-a", "villa-minion-b", "spurs-boss", "spurs-minion-a", "spurs-minion-b", "city-boss", "city-minion-a", "city-minion-b",
             "sunderland-boss", "sunderland-minion-a", "sunderland-minion-b",
             "form-oni-a", "form-oni-b", "form-oni-d", "scene-oni-e", "scene-oni-f", "scene-oni-g", "down-oni", "super-oni",
