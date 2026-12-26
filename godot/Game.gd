@@ -1587,7 +1587,20 @@ func blink(n: float) -> bool:
 	return SAVE.calm or fl(G / n) % 2 == 1
 
 func _title_rect(i: int) -> Rect2:
-	return Rect2(70, 150 + i * 41, 400, 38)
+	if i < 2: return Rect2(70, 236 + i * 46, 400, 42)
+	return Rect2(70 + (i % 2) * 203, 236 + (i / 2 + 1) * 46, 197, 42)
+
+# up and down stay in their column; from the two wide ones at the top the way goes down the left
+func title_next(i: int, k: String) -> int:
+	var n := TITLE_M.size()
+	match k:
+		"u":
+			if i == 0: return n - 2
+			return i - 1 if i <= 2 else (1 if i == 3 else i - 2)
+		"d":
+			if i < 2: return i + 1
+			return i + 2 if i + 2 < n else 0
+	return i if i < 2 else (i ^ 1)
 
 func _back_rect() -> Rect2:
 	return Rect2(W / 2.0 - 80, 486, 160, 40)
@@ -5416,12 +5429,11 @@ func stepCust() -> void:
 
 func stepTitle() -> void:
 	titleFxStep()
-	if pressed.get("u"):
-		menuI = (menuI + TITLE_M.size() - 1) % TITLE_M.size()
-		snd(440, .03, "triangle", .03)
-	if pressed.get("d"):
-		menuI = (menuI + 1) % TITLE_M.size()
-		snd(440, .03, "triangle", .03)
+	for k in ["u", "d", "l", "r"]:
+		if pressed.get(k):
+			var to := title_next(menuI, k)
+			if to != menuI: snd(440, .03, "triangle", .03)
+			menuI = to
 	if pressed.get("e") or pressed.get("a"):
 		menuAct(menuI)
 	elif pressed.get("b"):  # points at "quit" rather than closing the game by accident
@@ -6381,6 +6393,7 @@ func _draw_title_fx() -> void:
 				title_fx.draw_polyline(pl, Color(bc.r, bc.g, bc.b, .45 * a), 16.0 if b.big else 10.0, true)
 				title_fx.draw_polyline(pl, Color(lerpf(bc.r, 1, .5), lerpf(bc.g, 1, .5), lerpf(bc.b, 1, .5), .9 * a), 6.0 if b.big else 4.0, true)
 				title_fx.draw_polyline(pl, Color(1, 1, 1, a), 2.0, true)
+const TITLE_LOGO := preload("res://assets/title_logo.png")
 const TITLE_ART_KIT := 4  # the key art is drawn in this kit
 func drawTitleArt() -> void:
 	var ki: int = int(SAVE.kit)
@@ -7897,18 +7910,18 @@ func drawMenu() -> void:
 	hgrad(0, W * .6, 0, H, c0, Color(c0, .55))
 	hgrad(W * .6, W, 0, H, Color(c0, .55), Color(c0, .15))
 	if mode == "title":
-		stext("ดาร์บี้บรอว์ล", 70, 78, 62, "#ffd23f", "left")
-		text("บุกถิ่นศัตรู %d สนาม ทั่วอังกฤษ" % ready_list().size(), 74, 128, 20, "#e7f1ea", "left", 600)
+		draw_texture_rect(TITLE_LOGO, Rect2(76, 6, 354, 224), false)
 		var subs := ["วันนี้แพ้ใครมา?", storySub(), "ตั้งชื่อ เลือกเสื้อ แล้วเริ่มเรื่องจากต้น", SAVE.name + " · " + KITS[int(SAVE.kit)].n, "แผนที่อังกฤษ เล่นได้แล้ว %d ด่าน" % ready_list().size(), "ปุ่มและท่าต่างๆ", "ปิดเสียงอยู่" if muted else "เสียง จอ และจอย", ""]
 		for i in TITLE_M.size():
 			var q := _title_rect(i)
-			menuItem(TITLE_M[i], q.position.x, q.position.y, q.size.x, i == menuI, subs[i], q.size.y)
+			menuItem(TITLE_M[i], q.position.x, q.position.y, q.size.x, i == menuI, subs[i] if i < 2 else "", q.size.y)
+		if menuI >= 2: text(subs[menuI], 74, 480, 15, "#ffd23f", "left", 600)  # no room for it on the half width ones
 		if int(SAVE.best) > 0:
 			var nc := 0
 			for v in SAVE.cleared:
 				if v: nc += 1
-			text("แต้มสูงสุด %s · ผ่านแล้ว %d/%d ด่าน" % [fmt(SAVE.best), nc, ready_list().size()], 74, 495, 15, "#bcd6c8", "left", 500)
-		text(("แตะเลือกได้เลย" if touch else "↑ ↓ เลือก · %s ตกลง · คลิกที่เมนูก็ได้" % okN()), 74, 518, 14, "#bcd6c8", "left", 500)
+			text("แต้มสูงสุด %s · ผ่านแล้ว %d/%d ด่าน" % [fmt(SAVE.best), nc, ready_list().size()], 74, 499, 14, "#bcd6c8", "left", 500)
+		text(("แตะเลือกได้เลย" if touch else "↑ ↓ ← → เลือก · %s ตกลง · คลิกที่เมนูก็ได้" % okN()), 74, 518, 14, "#bcd6c8", "left", 500)
 		drawTitleArt()
 	elif mode == "loss":
 		drawLoss()
