@@ -554,6 +554,96 @@ team("lfc", "ลิเวอร์พูล ลูกน้องเพิ่ม
     ("storyteller", "ลูกน้อง", "ลูกน้อง น้าเล่าตำนาน", MAN, special("An old-school football magazine writer who never stops telling stories about the good old days: about sixty, short and round, tan skin, long droopy face, very big ears, bulbous nose, bushy white eyebrows, a thick white walrus moustache, an oversized plain beige checked flat cap pulled low, tiny round wire glasses on the tip of his nose, a plain black shirt with a small stand-up collar buttoned to the top, a long plain red scarf, grey trousers, brown leather shoes. He holds a rolled-up old magazine in his right hand in every upright pose, its cover only plain blocks of colour.",
         "telling an endless story: eyes closed, one finger raised, other arm spread wide, mouth open, enjoying himself", "whacking to the left with the rolled-up magazine, arm fully extended, body twisted", "throwing an open magazine to the left like a flying disc, arm fully extended, hand open and empty, an armful of old magazines under the other arm", "glasses off, wiping them on his scarf, eyes squeezed into thin lines, unable to see anything"))])
 
+# the red-and-white shirt: a lunch-delivery ninja cat, shot out of a cannon into his armour
+_C6 = "hero-6.jpg"
+CAT = ("Lunch-delivery ninja cat armour, comic but heroic: a snow-white and bright-red lacquered armour whose parts are all made of round enamelled tiffin "
+       "lunch boxes. Shoulder guards are stacks of three round tiffin tins with silver clasps, the chest plate is one big round red tiffin lid with a plain "
+       "white paw print, forearm guards are white tins with red rims, white shin guards with red knee caps shaped like small lids, black ninja cloth under "
+       "the armour. Big white cat-paw gauntlets with three short silver claws. An open-faced white helmet with two pointed red-lined cat ears and a small "
+       "red forehead plate, his own face in full view with three black whisker marks painted on each cheek. A thick black-and-white ringed cat tail sticking "
+       "up behind him, a golden round bell on a red cord at his neck. No robot parts, no sword.")
+CAT_KEEP = "Keep from the attached picture: his face, angry thick eyebrows, the red headband tails and the cream scarf flying behind him."
+_KID6 = ("red headband with two tails, cream scarf flying behind him, red and white vertical striped football shirt, black shorts, black socks, white shoes")
+CANNON = ("The cannon (the same in every picture): a huge, short, fat, bright-red lacquered cannon with thick white rings, its barrel looks like a giant stack "
+          "of round tiffin lunch boxes with silver clasps, the muzzle is a round white cat face with two pointed ears and a wide-open mouth as the opening, "
+          "on a sturdy wooden cart with two big wheels, a short rope fuse at the back. An original design.")
+
+
+def cat_form(n):
+    t = form(CAT, CAT_KEEP, n)
+    return t.replace("feet wide apart, one arm thrown up diagonally to the right with a flat hand, the other fist at his belt, shouting",
+                     "feet wide apart, holding up a small golden bell on a red cord, ringing it, shouting")
+
+
+team("cat", "ชุดแดงขาว ร่างเหมียวนินจา", "ทำแผ่น 1 ก่อน แล้วแผ่นอื่นแนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 ที่ได้มา จากนั้น gen พร้อมกันได้หมด", "#e0302a", [
+    ("form-a", "ร่างแปลง", "เหมียวนินจา แผ่น 1 ท่าต่อสู้ (ทำแผ่นนี้ก่อน)", _C6, cat_form("a")),
+    ("form-b", "ร่างแปลง", "เหมียวนินจา แผ่น 2 ท่าพิเศษ แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C6, cat_form("b")),
+    ("form-d", "ร่างแปลง", "เหมียวนินจา แผ่น 3 แปลงร่างและท่าวิ่ง แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C6, cat_form("d")),
+    ("down", "ท่าล้ม", "เหมียวนินจา แผ่น 4 โดนตี ล้ม นอน ลุก แนบแผ่น 1", _C6, _REF + "draw 6 more poses of him, always in the full transformed look, " + _PLAIN + """
+1) hit hard in the face, head snapped back, leaning backwards, one foot off the ground
+2) knocked off his feet, falling backwards through the air, limbs spread like a startled cat
+3) twisting round in mid-air like a cat, belly towards the ground, arms and legs reaching down
+4) landed on all fours, back arched, tail straight up, glaring to the right
+5) lying flat on his back on the ground, knocked out, HEAD ON THE LEFT, feet on the right, tongue out
+6) getting up: down on one knee, one paw on the ground, looking to the right"""),
+    ("super", "ไม้ตาย", "เหมียวนินจา แผ่น 5 ไม้ตาย แยกร่างเป็นสามเหมียว แนบแผ่น 1", _C6, _REF + "draw 6 more poses of his special move, always wearing the full transformed look, " +
+     _PLAIN + """
+1) ninja hand sign: standing with feet together, both paws pressed together in front of his chest, eyes closed
+2) crouched very low like a cat ready to pounce, both paws on the ground, tail up, grinning
+3) dashing far forward to the right, body almost horizontal, both arms trailing behind him
+4) huge horizontal claw slash to the right, arm fully extended, claws spread, body twisted
+5) rising claw uppercut, leaping off the ground, one arm stretched straight up, claws spread
+6) victory: standing on one leg, one paw raised beside his ear like a lucky cat, winking
+Draw only ONE man in each cell: the game makes the copies. Do not draw any speed lines or claw marks: they are added in the game."""),
+    ("scene-e", "ฉากแปลงร่าง", "เหมียวนินจา แผ่น 6 โดนยิงขึ้นฟ้า 8 ท่า แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C6, _TWO +
+     "Draw how he is shot out of a cannon and puts his armour on in the air, in 8 poses, in exactly the same pixel-art style, size and scale as the attached "
+     "pictures. The cannon is NOT drawn. Pure white background, no text, no logos, no shadows, NO smoke, fire, speed lines or glow. Layout: 4 columns x 2 rows, "
+     "full body, exactly the same size and scale in every cell, well separated with plenty of white space, nothing touching the neighbouring pose:\n"
+     "1) normal clothes: facing right, holding up a small golden bell on a red cord, ringing it, shouting\n"
+     "2) normal clothes: jumping up feet first, knees pulled to his chest, one hand holding his headband, as if hopping into a barrel\n"
+     "3) normal clothes: only his head, shoulders and both hands, seen from the front, peeking out over an invisible rim, nervous sweat, wide eyes\n"
+     "4) normal clothes: flying straight up like a rocket, body stretched vertical, arms pressed to his sides, cheeks and lips blown down by the wind, scarf hanging "
+     "straight down\n"
+     "5) spinning in the air rolled up like a ball, the black ninja cloth and the white shin guards already on, the rest still normal\n"
+     "6) in the air with arms and legs flung out, chest plate, tiffin shoulder guards and paw gauntlets on, bare head\n"
+     "7) diving head first down to the right, complete armour with the cat-ear helmet, both claws stretched forward, tail streaming behind\n"
+     "8) landed on three points, exactly like picture 2: one knee and one paw on the ground, the other arm swept back, looking up to the right with a fierce grin\n"
+     f"Normal clothes: {_KID6}."),
+    ("scene-f", "ฉากแปลงร่าง", "เหมียวนินจา แผ่น 7 ปืนใหญ่หน้าแมว กับชิ้นเกราะ (ไม่มีคน) แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C6, _TWO +
+     "Draw ONLY objects, without the man, 6 pictures in exactly the same pixel-art style and colours as the armour in picture 2. Pure white background, no text, no "
+     "logos, no shadows, no smoke, no fire. 3 columns x 2 rows, well separated with plenty of white space. " + CANNON + "\n"
+     "1) the cannon seen from the side, barrel level, pointing right, its cat mouth closed, sleepy eyes\n"
+     "2) the same cannon, exactly the same size and position, barrel raised steeply up to the right, mouth wide open, eyes open\n"
+     "3) the same cannon, exactly the same size and position, just fired: barrel squashed short and kicked back, cheeks puffed out, eyes shut tight, wheels rolled back\n"
+     "4) a small golden round bell on a red cord\n"
+     "5) a closed red-and-white tiffin carrier of four stacked round tins with a handle\n"
+     "6) the loose parts of the armour, separate and not touching: helmet with cat ears, chest plate, two tiffin shoulder guards, two paw gauntlets, two shin guards, tail"),
+    ("scene-g", "ฉากแปลงร่าง", "เหมียวนินจา แผ่น 8 ภาพซูม แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C6, _TWO +
+     "Draw one picture split into two wide panels, one above the other, the same size, separated by a thick pure white line. Detailed pixel art, strong rim light from "
+     "the right, plain pure black background in both panels, no text, no logos, no glow effects.\n"
+     "TOP PANEL: comic close-up of his face in normal clothes, squeezed into the round white-rimmed mouth of the cannon, sweating, eyes looking sideways at a burning "
+     "rope fuse at the edge of the picture.\n"
+     "BOTTOM PANEL: cinematic close-up of his head and shoulders, facing right, the white cat-ear helmet just snapping shut round his head in separate plates, whisker "
+     "marks on his cheeks, one eye flashing, fierce grin with one small fang, golden bell at his neck, cream scarf flying."),
+    ("title", "ภาพหน้าแรก", "ชุดแดงขาว ภาพหน้าแรกของเกม", _C6, """Portrait poster illustration, 3:4 aspect ratio, for the title screen of a 2D beat 'em up game. The attached picture shows the game's pixel-art hero: keep his face, hair, proportions and outfit exactly.
+
+Draw him: a tough, cool young football fan street fighter with short spiky messy black hair, thick sharp black eyebrows, a strong jaw, a red headband with two long tails flying behind him and a cream-white scarf with both ends flying behind him. Outfit (keep exactly): red and white vertical striped football shirt with short sleeves, black shorts, black socks, white boots. Plain clothes: no number, no badge, no sponsor.
+
+Pose: crouched low on a brick wall like a cat about to pounce, one hand on the wall, the other hand raised with the fingers bent like claws, fierce grin, staring straight at the viewer. Full body visible from head to boots, large in the picture, centred, with a little space above his hair and below his boots.
+
+Background and power: a dark harbour city alley at night, a giant shadowy black cat with glowing yellow eyes looms behind him with its back arched, three huge glowing red claw marks torn across the sky, a full moon. The background gets very dark, almost black, toward all four edges, so the picture can blend into a dark menu.
+
+Art style: bold arcade fighting-game key art that clearly belongs to the same game as the pixel sprites: the same face, the same chunky heroic proportions with a big head (about a quarter of his height), big fists and thick arms, very thick clean black outlines, hard-edged two-tone cel shading, bright saturated colours, crisp high detail. NOT painterly, NOT realistic, NOT soft anime shading.
+
+No text, no letters, no numbers, no logos, no crests, no watermark, no border, no other people in front."""),
+    ("cutin", "ภาพตอนปล่อยไม้ตาย", "ชุดแดงขาว ภาพตอนปล่อยไม้ตาย", _C6, """Landscape illustration, 6:5 aspect ratio, art for the super-move cut-in of a 2D beat 'em up game. The attached picture shows the game's pixel-art hero: keep his face, hair, proportions and outfit exactly.
+
+A dramatic close-up from the waist up of a tough, cool young football fan street fighter with short spiky messy black hair, thick sharp black eyebrows, a strong jaw, a red headband with two long tails flying behind him, a cream-white scarf with both ends flying behind him and a plain red and white vertical striped football shirt, facing LEFT and turned slightly toward the viewer, filling the picture, his whole head and both hands inside the picture. He grins fiercely with one small fang showing, one hand raised with the fingers bent like claws, the other fist pulled back. Behind him three huge glowing red claw marks and the faint shadow of a giant cat's paw. The background is dark, almost black, at its edges.
+
+Art style: bold arcade fighting-game key art that clearly belongs to the same game as the pixel sprites: the same face, the same chunky heroic proportions with a big head, big fists and thick arms, very thick clean black outlines, hard-edged two-tone cel shading, bright saturated colours, crisp high detail. NOT painterly, NOT realistic, NOT soft anime shading.
+
+No text, no letters, no numbers, no logos, no crests, no watermark.""")])
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"lfc", "manu", "liverpool", "everton", "newcastle"}
@@ -588,7 +678,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["cat", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["gold", "oni", "bio"].index(i["id"].split("-")[1]) if t["key"] in ("form", "super", "scene", "down") else 0)

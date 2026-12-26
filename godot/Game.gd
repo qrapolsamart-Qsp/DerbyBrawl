@@ -109,7 +109,8 @@ const SUPERS := {
 	2: {nm = "พายุเรือใบ!!", c1 = "#9fe3ff", c2 = "#ffffff", kind = "storm"},
 	3: {nm = "สิงห์น้ำแข็ง!!", c1 = "#bfe9ff", c2 = "#4aa8ff", kind = "ice"},
 	4: {nm = "สาลิกาฟาด!!", c1 = "#ffd23f", c2 = "#ff8a2a", kind = "gold"},
-	5: {nm = "สายฟ้าดำทอง!!", c1 = "#fff27a", c2 = "#ffd23f", kind = "bolt"}}
+	5: {nm = "สายฟ้าดำทอง!!", c1 = "#fff27a", c2 = "#ffd23f", kind = "bolt"},
+	6: {nm = "อุ้งเท้าพิฆาต!!", c1 = "#ff6b6b", c2 = "#ffffff", kind = "claw"}}
 # a transformed hero's own super move, once its pictures (need) have been drawn; face: his portrait in the cut-in; the other forms keep the shirt's
 const FORM_SUPERS := {4: {nm = "ไรเดอร์คิก!!", c1 = "#4dff9a", c2 = "#ffffff", kind = "rider", need = "flykick", face = "morph_2", crop = Rect2(0, 0, 589, 484)},
 	1: {nm = "ดาบผ่าจอ!!", c1 = "#ff5a2a", c2 = "#ffd27a", kind = "blade", need = "x_slash", face = "close_1", crop = Rect2(60, 0, 1380, 882)},
@@ -125,10 +126,12 @@ const FORMS := {
 	1: {nm = "เกราะอสูรเพลิง!!", tag = "ร่างเกราะอสูร", c1 = "#ff5a2a", c2 = "#ffc23a", pw = "burn", pt = "หมัดติดไฟ เผาทุกคนที่โดน"},
 	2: {nm = "เกราะชีวะสมุทร!!", tag = "ร่างเกราะชีวะ", c1 = "#38e0d0", c2 = "#b8fff2", pw = "heal", pt = "เกราะหนาพิเศษ ฟื้นเลือดเอง"},
 	3: {nm = "ร่างผมทอง!!", tag = "ร่างผมทอง", c1 = "#ffd23f", c2 = "#fff6b0", pw = "speed", pt = "เร็วขึ้น หมัดมีคลื่นพลัง"},
-	4: {nm = "ไรเดอร์สาลิกา!!", tag = "ร่างไรเดอร์", c1 = "#4dff9a", c2 = "#ffffff", pw = "kick", pt = "ลูกเตะส่งศัตรูติดขอบจอ"}}
+	4: {nm = "ไรเดอร์สาลิกา!!", tag = "ร่างไรเดอร์", c1 = "#4dff9a", c2 = "#ffffff", pw = "kick", pt = "ลูกเตะส่งศัตรูติดขอบจอ"},
+	6: {nm = "เหมียวนินจา!!", tag = "ร่างเหมียวนินจา", c1 = "#ff6b6b", c2 = "#ffffff", pw = "cat", pt = "แมวไม่เคยล้ม หมัดท้ายข่วนสามแถว"}}
 const CUTIN_ART := {  # one portrait per kit, side edges faded
 	1: preload("res://assets/cutin_k1.png"), 2: preload("res://assets/cutin_k2.png"),
 	3: preload("res://assets/cutin_k3.png"), 4: preload("res://assets/cutin_k4.png"),
+	6: preload("res://assets/cutin_k6.png"),
 }
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
@@ -141,9 +144,10 @@ const KITS := [
 	{n = "เรือใบฟ้า", sh = "#8cc4ec", so = "#8cc4ec", nu = "#12305e"},
 	{n = "สิงห์บลู", sh = "#1f4fc0", so = "#ffffff", nu = "#ffffff"},
 	{n = "สาลิกาดง", sh = "#161616", st = "#f2f2f2", so = "#161616", nu = "#ffffff"},
-	{n = "สายฟ้าดำทอง", sh = "#1a1a1a", st = "#e0b530", so = "#e0b530", nu = "#e0b530"}]
+	{n = "สายฟ้าดำทอง", sh = "#1a1a1a", st = "#e0b530", so = "#e0b530", nu = "#e0b530"},
+	{n = "แมวดำแดงขาว", sh = "#e0302a", st = "#f6f6f6", so = "#161616", nu = "#ffffff"}]
 # kits the player can pick, in menu order (yellow 0 and black-gold 5 are set aside for now; their art stays)
-const KIT_ON := [4, 1, 2, 3]
+const KIT_ON := [4, 1, 2, 3, 6]
 
 # step through the pickable kits from the current one
 func kit_step(d: int) -> void:
@@ -344,6 +348,8 @@ var tale := Story.new()  # the talking scenes
 const Odd := preload("res://Odd.gd")
 const Preed := preload("res://Preed.gd")
 const Reds := preload("res://Reds.gd")
+const Cat := preload("res://Cat.gd")
+var cat := Cat.new()  # the red-and-white shirt's moves
 var preed := Preed.new()  # the last boss
 var reds := Reds.new()  # Liverpool's four extra men
 var odd := Odd.new()  # the strange things to pick up
@@ -652,6 +658,7 @@ func _ready() -> void:
 	tale.g = self
 	preed.g = self
 	reds.g = self
+	cat.g = self
 	goldm = GoldMorph.new()
 	add_child(goldm)
 	goldm.setup(self)
@@ -1869,6 +1876,9 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		return true
 	if a is Ent and a != P and a.rage > 0 and (si == 1 or si == 3 or a.k == "h"):  # ordered in by the glasses fan or the cheer leader: hits harder
 		dmg *= 1.25
+	if t == P and kd and hasPower("cat") and P.hp > dmg * .5:  # a cat always lands on its feet
+		kd = false
+		fx.append({k = "txt", s = "ลงสี่ขา!!", x = P.x, y = P.y, z = 170.0, t = 0})
 	if t == P and armoured(P) and P.hp > dmg:
 		kd = false
 		dmg *= .6
@@ -2903,6 +2913,7 @@ func upPlayer() -> void:
 				if hasPower("speed") and p.t == 5: fx.append({k = "wave", x = p.x + p.face * 40, y = p.y, t = 0, n = 13, f = p.face, col = formOf().c1})
 				strikeP(p, h.reach + (8 if fin else 0) + (70 if hasPower("speed") else 0), h.dmg * (1.6 if fin else 1.0), fin)
 				if had == 0 and p.hs.size() > 0: tipDone("a")
+				if fin and p.t == 9 and hasPower("cat"): cat.rake(p)
 				if fin and had < p.hs.size(): launch(p)
 			if p.t == 9:
 				nSw += 1
@@ -3092,7 +3103,7 @@ func superOf() -> Dictionary:
 
 # the wind-up pose holds this many frames after the cut-in before the move plays out
 const SP_LEAD := 12
-const SP_LEN := {beam = 136, rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
+const SP_LEN := {claw = 74, beam = 136, rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
 const GOLD_BEATS := [8, 24, 42]
 
 func spLen() -> int:
@@ -3449,6 +3460,9 @@ func superStep(p: Ent) -> void:
 	var S := superOf()
 	var t := p.t - SP_LEAD
 	match S.kind:
+		"claw":
+			cat.super_step(p, t)
+			return
 		"rider":
 			riderKick(p, t)
 			return
@@ -6064,6 +6078,7 @@ func tumFrame(e: Ent) -> String:
 				for q in superOf().pose:
 					if t >= q[0] or k0 == "": k0 = q[1]
 				return k0
+			if kind == "claw": return cat.pose(t)
 			if kind == "beam": return "super" if t < BM_FIRE else ("release" if t < BM_END + 6 else "pose")
 			if kind == "blade":
 				if t < BL_DRAW: return "x_ready"
@@ -6445,6 +6460,7 @@ func drawTum(e: Ent) -> void:
 	drawHero(k, e.x + e.face * lie + jit, e.y - e.z - air, e.face, e.hf > 0 or (e.state == "charge" and e.t > 18 and chargeLv(e) == 3 and G % 8 < 2), breath)
 	if e.wpn != null and not piped(e): odd.drawArm(e, k)
 	if e.state == "sp" and superOf().kind == "beam": drawBeam(e)
+	if e.state == "sp" and superOf().kind == "claw": cat.draw_paw(e, e.t - SP_LEAD)
 	if e.state in ["charge", "cpunch"]: drawCharge(e, true)
 	if e.state == "morph": drawQuick(e, true)
 	if hotT > 0: drawForm(e, true)
@@ -7424,6 +7440,7 @@ func drawFx(f: Dictionary) -> void:
 						line(at.x, at.y, to.x, to.y, 11 * (1 - q) + 3, Color(.35, .75, 1, .55 * (1 - q)))
 						line(at.x, at.y, to.x, to.y, 5 * (1 - q) + 1.5, Color(1, 1, 1, .95 * (1 - q)))
 					at = to
+		"claw": cat.draw_claw(f)
 		"wave":  # the golden form's fist throws a crescent of light
 			var q: float = f.t / float(f.n)
 			for z in [[1.0, Color(f.col)], [.55, Color(1, 1, .85)]]:
