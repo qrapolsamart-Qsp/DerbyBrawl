@@ -282,6 +282,12 @@ def form(look, keep, n):
                               "knees bent, both fists clenched at his hips, screaming, short dark hair").replace(
                               "the armour is just forming on his body, his face still partly visible, both fists clenched",
                               "same crouch, sleeves tearing, muscles swelling, his short hair standing up, half dark and half golden")
+    if "parasite" in look:  # it takes him, he does not put it on
+        poses = poses.replace("feet wide apart, one arm thrown up diagonally to the right with a flat hand, the other fist at his belt, shouting",
+                              "feet wide apart, knees bent, both arms held out to the sides with spread fingers, head thrown back, shouting").replace(
+                              "the armour is just forming on his body, his face still partly visible, both fists clenched",
+                              "same stance, navy muscle fibres have covered half of his body and the first shell plates are growing out of them, half of "
+                              "his face is still free, one eye wide open")
     two = "" if n == "a" else (" Picture 2 is the finished first sheet of the transformed look: copy its look, colours, size and proportions "
                                "EXACTLY.")
     return ("Pixel-art sprite sheet for a 2D side-scrolling beat 'em up (16-bit arcade style). " +
@@ -303,10 +309,13 @@ FORMS = [
      "studs under the armoured boots, crimson gauntlets. Open-faced black helmet with two short thick bull horns and a small gold football on the "
      "brow.", FACE + "the red headband tails and the cream scarf flying behind him."),
     ("bio", "เกราะชีวะสมุทร (เรือใบฟ้า)", "hero-2.jpg",
-     "Living deep-sea armour that has grown over his body: smooth sky-blue shell plates like a crab and a manta ray, with dark navy muscle fibres "
-     "visible between the plates, small glowing-teal oval gems on the forehead, chest and backs of the hands (flat colour, no glow), swept-back fins "
-     "on the forearms and calves, webbed armoured boots. The head is fully covered by a rounded shell helmet shaped like a manta ray with one short "
-     "dorsal fin, two narrow teal eyes and gill slits on the cheeks.", "Keep from the attached picture: the red headband tails and the cream scarf "
+     "A living parasite armour from the deep sea that has taken over his body and fused with his flesh. It looks GROWN, not made: a tight second skin "
+     "of dark navy muscle fibres and cords wrapped round every limb, and over it hard, smooth, sky-blue organic shell plates with sharp curved edges, "
+     "like the shell of a crab: ribbed plates over the chest, bulging shoulder shells, segmented belly, plated thighs. A curved bony fin grows out of "
+     "each forearm and each calf. Clawed hands, armoured feet with two toes. One round teal gem set deep in the middle of the chest, a smaller teal gem "
+     "on the forehead (flat colour, no glow). The head is completely swallowed by a menacing living shell helmet shaped like a manta ray, its two wing "
+     "tips swept back like horns, narrow slanted teal eyes without pupils, no mouth, three breathing slits on each cheek. Fierce and monstrous, but "
+     "clearly the hero. No metal, no belt, no buckle, no screws, no blood.", "Keep from the attached picture: the red headband tails and the cream scarf "
      "flying behind him, and his broad stocky body."),
     ("gold", "ร่างผมทอง (สิงห์บลู)", "hero-3.jpg",
      "Golden-haired power-up form. His hair is the SAME SHORT LENGTH as in picture 1, but every lock now stands straight up in thick, pointed, bright "
@@ -375,17 +384,7 @@ SCENES = [
      "the open-faced black horned helmet is closing round his head in separate metal plates, his furious eyes and thick eyebrows in full view"),
     ("bio", "เกราะชีวะสมุทร", "hero-2.jpg", "his normal football shirt, shorts, socks and shoes exactly as in picture 1, red headband with two tails, "
      "cream scarf flying behind him",
-     "a smooth sky-blue seashell plate, as big as his palm, with an oval teal gem in the middle and four short navy tendrils, an original design",
-     ["holding the blue shell plate straight out in front of him in one hand, its navy tendrils hanging down",
-      "lifting the shell plate in front of his chest with both hands, the tendrils stretching out to both sides",
-      "pressing the shell plate against the front of his waist with one hand, the tendrils growing round his waist",
-      "the tendrils are now closed round his waist like a belt with the shell in front, one arm swept across his chest, the other fist pulled back at his hip"],
-     ["sky-blue shell boots with small fins have grown over his feet and shins", "navy muscle fibres and blue shell plates now cover both legs up to the waist, his shirt, arms and head are still normal",
-      "the blue shell chest and shoulder plates have grown, bare arms, his own head",
-      "blue shell arms with swept-back forearm fins have grown, his own face, the shell helmet just growing round the back of his head",
-      "complete: the manta-ray shell helmet with narrow teal eyes, exactly like picture 2"],
-     "his hand pressing the sky-blue shell plate with a teal gem onto his waist, navy tendrils just closing round him like a belt",
-     "the manta-ray shell helmet is growing over his face in separate smooth plates, one fierce eye still visible through the gap, the narrow teal eye on the other side already in place")]
+"", [], [], "", "")]
 
 
 # the golden form has no item to put on: he powers up, first clean, then the same poses with the energy painted in
@@ -447,14 +446,53 @@ def scene(n, normal, item, poses, steps, waist, head):
             f"BOTTOM PANEL: cinematic close-up of his head and shoulders, facing right, {head}, cream scarf round his neck.")
 
 
-team("scene", "ฉากแปลงร่าง อีก 2 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 แล้ว gen พร้อมกันได้ทั้ง 3 แผ่น", "#1f9d63", [
-    (f"{key}-{n}", "ฉากแปลงร่าง", f"{th} {what}", ref, scene(n, *rest)) for key, th, ref, *rest in SCENES
+# the living armour is not put on: it hunts him, swallows him, and hatches as part of him
+BEAST = ("The creature: a living parasite from the deep sea, about as big as his torso. A flat, smooth, sky-blue shell shaped like a manta ray with one "
+         "round teal gem in the middle, and underneath a bundle of many long, thin, dark navy muscle tendrils. No eyes, no mouth, no blood. An original design.")
+TAKEN = _TWO + ("Draw the living armour taking over his body in 8 poses, in exactly the same pixel-art style, size and scale as the attached pictures. Pure "
+    "white background, no text, no logos, no shadows, and NO glow, lightning or water effects. No blood, no wounds. Layout: 4 columns x 2 rows, full body, "
+    "exactly the same size and scale in every cell, well separated with plenty of white space, nothing touching the neighbouring pose, character FACING "
+    "RIGHT in all poses:\n"
+    "1) normal clothes: fighting stance, one arm stretched out to the right, palm open, calling the creature (the creature is NOT drawn)\n"
+    "2) the creature has slammed onto his back, its shell behind his shoulders, tendrils whipping round his chest and arms, he staggers, eyes wide\n"
+    "3) down on one knee, struggling: tendrils tightly round his chest, waist, arms and one leg, sinking into the shirt, he is screaming at the sky\n"
+    "4) on both feet, hunched over: navy muscle fibres now cover his legs, body and arms like a second skin, only his head is still free, teeth gritted\n"
+    "5) completely swallowed: a smooth figure of navy muscle fibres from head to foot, no face, arms hanging, head down, motionless\n"
+    "6) the hatching: back arched, arms and legs flung out, sky-blue shell plates bursting up out of the fibres on his chest, shoulders and limbs, the "
+    "plates standing open like petals, the face still smooth\n"
+    "7) the plates have snapped shut, the manta-ray helmet is complete, body crouched low like a beast, claws spread, fins on the forearms fully out, head "
+    "thrown forward\n"
+    "8) fully transformed, exactly like picture 2: standing upright and calm, clenched fists beside his hips, chin slightly down, staring to the right\n"
+    + BEAST + "\nClothes: poses 1 to 3 exactly as in picture 1. The red headband tails and the cream scarf flying behind him are in every pose.")
+BEASTS = _TWO + ("Draw ONLY the creature from which his armour grows, without the man, 6 pictures in exactly the same pixel-art style and colours as the "
+    "armour in picture 2. Pure white background, no text, no logos, no shadows, no glow. 3 columns x 2 rows, exactly the same size and scale in every "
+    "cell, well separated with plenty of white space.\n" + BEAST + "\n"
+    "1) asleep: rolled up into a closed round shell like a clam, the teal gem just visible through a narrow gap\n"
+    "2) waking up: the shell half unfolded, a few tendrils creeping out\n"
+    "3) flying to the right like a manta ray, wings spread, all tendrils trailing behind it to the left\n"
+    "4) attacking, seen from below: wings spread wide, all tendrils shooting out towards the viewer in every direction\n"
+    "5) only the tendrils: a bundle of eight long navy tendrils shooting straight to the right from the left edge of the cell, their tips curling\n"
+    "6) only loose shell plates of the armour, separate and not touching: chest plate, two shoulder shells, two forearm plates with fins, two shin plates "
+    "with fins, helmet")
+TAKEN_CLOSE = _TWO + ("Draw one picture split into two wide panels, one above the other, the same size, separated by a thick pure white line. Detailed pixel "
+    "art, strong teal rim light from the right, plain pure black background in both panels, no text, no logos, no blood, no wounds.\n"
+    "TOP PANEL: cinematic close-up of his bare forearm and clenched fist, dark navy muscle tendrils winding tightly round it from the left and melting into "
+    "a second skin, the first sky-blue shell plate growing out of it.\n"
+    "BOTTOM PANEL: cinematic close-up of his head and shoulders, facing right, screaming: navy muscle fibres creep over his face from behind, the sky-blue "
+    "manta-ray helmet is closing over them in smooth shell plates, one half of his face is still human with one fierce eye wide open, on the other half the "
+    "narrow teal eye is already in place, red headband, cream scarf round his neck.")
+
+team("scene", "ฉากแปลงร่าง อีกร่างที่เหลือ", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 แล้ว gen พร้อมกันได้ทั้ง 3 แผ่น", "#1f9d63", [
+    (f"{key}-{n}", "ฉากแปลงร่าง", f"{th} {what}", ref, scene(n, *rest)) for key, th, ref, *rest in SCENES if key != "bio"
     for n, what in (("e", "แผ่น 5 สวมของแปลงร่าง 6 ท่า"), ("f", "แผ่น 6 ค่อยๆ กลายร่าง 6 ขั้น"), ("g", "แผ่น 7 ภาพซูม"))] + [
+    ("bio-e", "ฉากแปลงร่าง", "เกราะชีวะสมุทร แผ่น 5 โดนเกราะสิงร่าง 8 ท่า", "hero-2.jpg", TAKEN),
+    ("bio-f", "ฉากแปลงร่าง", "เกราะชีวะสมุทร แผ่น 6 ตัวปรสิต กับชิ้นเกราะ (ไม่มีคน)", "hero-2.jpg", BEASTS),
+    ("bio-g", "ฉากแปลงร่าง", "เกราะชีวะสมุทร แผ่น 7 ภาพซูม แขนโดนรัด กับ หน้าโดนกลืน", "hero-2.jpg", TAKEN_CLOSE),
     ("gold-e", "ฉากแปลงร่าง", "ร่างผมทอง แผ่น 5 เบ่งพลัง 8 ท่า ไม่มีเอฟเฟค", "hero-3.jpg", power(False)),
     ("gold-f", "ฉากแปลงร่าง", "ร่างผมทอง แผ่น 6 เบ่งพลัง 8 ท่าเดิม มีออร่าทอง", "hero-3.jpg", power(True)),
     ("gold-g", "ฉากแปลงร่าง", "ร่างผมทอง แผ่น 7 ภาพซูม กำหมัด กับ ผมกำลังตั้ง", "hero-3.jpg", _TWO + POWER_CLOSE)])
 
-team("down", "ท่าล้มของร่างแปลง อีก 2 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบแผ่น 1 นั้น (ภาพที่ให้ไว้คือชุดธรรมดา)", "#4a6fb5", [
+team("down", "ท่าล้มของร่างแปลง อีกร่างที่เหลือ", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบแผ่น 1 นั้น (ภาพที่ให้ไว้คือชุดธรรมดา)", "#4a6fb5", [
     (key, "ท่าล้ม", f"{th} แผ่น 8 โดนตี ล้ม นอน ลุก", ref, _REF + "draw 6 more poses of him, always in the full transformed look, " + _PLAIN + """
 1) hit hard in the face, head snapped back, leaning backwards, one foot off the ground
 2) knocked off his feet, falling backwards through the air, one arm reaching out
@@ -474,7 +512,7 @@ FORM_SUPER = {
 The sword (the same in every pose): long curved single-edged blade, black handle with dull gold cord, plain round guard, an original design."""),
     "bio": ("ไม้ตาย ลำแสงคลื่นทะเลจากอก", """1) standing with feet apart, both arms crossed over his chest, head lowered
 2) arms pulled wide open to both sides, chest pushed forward, the chest plate starting to open like a shell
-3) the chest plate fully open in two halves, a large round teal gem visible in the middle, fists clenched at his sides, knees bent
+3) the chest plate fully open in two halves, navy muscle fibres inside and the large round teal gem in the middle, fists clenched at his sides, knees bent
 4) firing: leaning forward against the recoil, chest thrust to the right, arms thrown back, feet dug in, head raised
 5) pushed backwards by the force, sliding on his feet, chest plate still open
 6) standing with one fist raised to his chest, the chest plate closed again"""),
@@ -484,7 +522,7 @@ The sword (the same in every pose): long curved single-edged blade, black handle
 4) jumping high, body arched backwards like a bow, both arms far back behind his head
 5) throwing it down to the right with both arms, body bent forward, golden hair standing up
 6) landed on both feet, one arm stretched out to the right, chest out, proud""")}
-team("super", "ไม้ตายของร่างแปลง อีก 2 ร่าง", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบแผ่น 1 นั้น (ภาพที่ให้ไว้คือชุดธรรมดา)", "#d8432f", [
+team("super", "ไม้ตายของร่างแปลง อีกร่างที่เหลือ", "ทำหลังได้แผ่น 1 ของร่างนั้นแล้ว แนบแผ่น 1 นั้น (ภาพที่ให้ไว้คือชุดธรรมดา)", "#d8432f", [
     (key, "ไม้ตาย", f"{th} แผ่น 9 {FORM_SUPER[key][0]}", ref, _REF + "draw 6 more poses of his special move, always wearing the full transformed look, " +
      _PLAIN + "\n" + FORM_SUPER[key][1] + "\nDo not draw any flames, beams, balls of light or energy: they are added in the game.")
     for key, th, ref, *_ in SCENES + [("gold", "ร่างผมทอง", "hero-3.jpg")]])
