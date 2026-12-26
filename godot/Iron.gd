@@ -1,6 +1,6 @@
 extends RefCounted
 # the red shirt with white sleeves (kit 8): the gunner. He salutes, and the old guns of his ground answer with a salvo.
-# His transformed look sends small rockets after the nearest foes by itself.
+# His transformed look unfolds two guns over its shoulders, and sends small rockets after the nearest foes by itself.
 
 const BALLS := [16, 25, 34, 43, 52]  # each lands
 const BIG := 74  # and the one for luck
@@ -40,6 +40,7 @@ func boom(p, o: Vector2, r: float, dmg: float, kd: bool, s: float) -> void:
 	g.fx.append({k = "ring", x = o.x, y = o.y, t = 0, s = s, col = "#ff9a2e"})
 	g.burst(o.x, o.y, 14, int(16 * s), ["#ffd23f", "#ff7a1a", "#ff3b1f", "#777777"], 7.0)
 	for i in int(5 * s): g.fx.append({k = "dust", x = o.x + g.rnd(-50, 50) * s, y = o.y + g.rnd(-10, 12), t = 0})
+	if dmg <= 0: return
 	for e in g.foes.duplicate():
 		if e.hp <= 0 or not g.onScreen(e) or absf(e.x - o.x) > r or absf(e.y - o.y) > maxf(70, r * .4): continue
 		if kd and e.state == "down": g.setst(e, "hurt")
@@ -68,6 +69,129 @@ func draw_super(p, t: int) -> void:
 		var from := to + Vector2(-p.face * 260, -560)
 		g.ell(to.x, to.y, r * (.6 + 1.4 * q), r * .4 * (.6 + 1.4 * q), Color(0, 0, 0, .5 * q))
 		ball(from.lerp(to - Vector2(0, r), q), r, from)
+
+# ---- the transformed look's own super: the guns on his back swing forward and mark everyone; three volleys,
+# a low flight across the street dropping bombs, and he comes down in the middle of it
+const SWING := 12  # the guns come up
+const LOCK := 24  # and point; the marks close
+const VOLLEY := [42, 55, 68]
+const SHELL := 9  # frames in the air
+const TAKEOFF := 84  # out over the edge he faces
+const BACK := 104  # in again from behind
+const TOUCH := 122
+const GUNS_LEN := 160
+const MUZZLES := [Vector2(14, 111), Vector2(45, 110)]
+var marks := []  # whom the volley goes to: {e, o}
+var lastX := 0.0  # where the last bomb went off
+
+func away(t: int) -> bool:  # he is drawn by draw_guns, not where the game thinks he stands
+	return t >= TAKEOFF and t < TOUCH
+
+func fly_at(p, t: int) -> Vector2:  # x, height
+	var f: float = p.face
+	if t < BACK:
+		var u := (t - TAKEOFF) / float(BACK - TAKEOFF - 2)
+		return Vector2(lerpf(p.x, g.cam + (g.W + 150 if f > 0 else -150.0), u * u), 46 * minf(1, u * 3))
+	var v := (t - BACK) / float(TOUCH - BACK)
+	return Vector2(lerpf(g.cam + (-150.0 if f > 0 else g.W + 150), p.x, v), 46 * minf(1, (1 - v) * 4))
+
+func aim() -> void:
+	marks = []
+	for e in g.foes:
+		if g.onScreen(e): marks.append({e = e, o = Vector2(e.x, e.y)})
+	while marks.size() < 4: marks.append({e = null, o = Vector2(g.cam + g.rnd(60, g.W - 60), g.rnd(g.TOP, g.BOT))})
+
+func guns_step(p, t: int) -> void:
+	if t == 0: marks = []
+	if t == 2: g.snd(120, .5, "sawtooth", .05)
+	if t == SWING:
+		g.matSnd("pipe", .9)
+		g.whoosh(1.0)
+	if t == LOCK:
+		g.matSnd("pipe", 1.0)
+		aim()
+	for i in 3:
+		if t == LOCK + 4 + i * 5: g.snd(1500 + 250 * i, .07, "square", .03)
+	for v in VOLLEY:
+		if t == v:
+			aim()
+			g.thud(1.2)
+			g.snd(90, .3, "sawtooth", .08)
+			g.shake = maxf(g.shake, 8.0)
+			g.rumble(.6, .12)
+			for i in 4: g.fx.append({k = "dust", x = p.x - p.face * g.rnd(20, 70), y = p.y + g.rnd(-6, 8), t = 0})
+		if t == v + SHELL:
+			for m in marks: boom(p, m.o, 0, 0, false, .55)
+			for e in g.foes.duplicate():
+				if g.onScreen(e): g.hit(p, e, 12, false, signf(e.x - p.x + .01) * 2)
+	for d in [TAKEOFF, BACK]:
+		if t == d:
+			g.whoosh(.6)
+			g.snd(260 if d == TAKEOFF else 340, .5, "sawtooth", .06)
+			p.hs = {}
+			lastX = fly_at(p, t).x
+	if away(t):
+		var o := fly_at(p, t)
+		if absf(o.x - lastX) > 105 and o.x > g.cam - 20 and o.x < g.cam + g.W + 20:
+			boom(p, Vector2(lastX, p.y + g.rnd(-22, 22)), 0, 0, false, .8)
+			lastX = o.x
+		for e in g.foes.duplicate():
+			if not p.hs.has(e) and g.onScreen(e) and absf(e.x - o.x) < 85:
+				p.hs[e] = true
+				g.hit(p, e, 16, false, p.face * 3)
+	if t == TOUCH:
+		g.superBang("#ffd0a0")
+		boom(p, Vector2(p.x, p.y), 0, 0, false, 2.1)
+		g.fx.append({k = "txt", s = "ตูมมม!!", x = p.x, y = p.y, z = 215.0, t = 0})
+		for e in g.foes.duplicate():
+			if g.onScreen(e) and e.hp > 0:
+				if e.state == "down": g.setst(e, "hurt")
+				g.hit(p, e, 36, true, signf(e.x - p.x + .01) * 7)
+
+func guns_pose(t: int) -> String:
+	if t < SWING: return "x_0"
+	if t < LOCK: return "x_1"
+	if t < TOUCH:
+		for v in VOLLEY:
+			if t >= v and t < v + 7: return "x_3"
+		return "x_2"
+	return "land" if t < TOUCH + 14 else "x_5"
+
+func draw_guns(p, t: int) -> void:
+	if away(t):
+		var o := fly_at(p, t)
+		g.ell(o.x, p.y, 60, 11, Color(0, 0, 0, .35))
+		var b := Vector2(o.x - p.face * 72, p.y - o.y - 18)
+		for i in 7: g.circ(b.x - p.face * i * 13, b.y + g.rnd(-2, 2), (13 - i * 1.6), Color(.45 + .4 * float(i < 2), .85, 1, .55 - i * .07))
+		g.xf(Transform2D(0, Vector2(p.face, 1), 0, Vector2(o.x, p.y - o.y)))
+		g.draw_texture(g.kit_tex("x_4"), -g.kit_ab("x_4"))
+		g.xr()
+		return
+	if t >= LOCK and t < VOLLEY[2] + SHELL:  # the marks
+		for m in marks:
+			var o: Vector2 = Vector2(m.e.x, m.e.y - 62) if m.e != null and m.e.hp > 0 else m.o
+			if m.e == null: continue
+			var r := lerpf(70, 26, clampf((t - LOCK) / 12.0, 0, 1))
+			var rc := Color(1, .25, .2, .95)
+			g.ells(o.x, o.y, r, r, rc, 2.5)
+			for i in 4:
+				var d := Vector2.from_angle(i * PI / 2 + t * .05)
+				g.line(o.x + d.x * r * .7, o.y + d.y * r * .7, o.x + d.x * r * 1.35, o.y + d.y * r * 1.35, 2.5, rc)
+	for v in VOLLEY:
+		if t >= v and t < v + 6:
+			for z in MUZZLES:
+				var o := Vector2(p.x + p.face * (z.x + 12), p.y - z.y - 12)
+				g.circ(o.x, o.y, 22 - (t - v) * 3, Color(1, .55, .12, .85))
+				g.circ(o.x, o.y, 12 - (t - v) * 1.5, Color(1, .95, .7, .95))
+		var q: float = (t - v) / float(SHELL)
+		if q < 0 or q >= 1: continue
+		for i in marks.size():
+			var z: Vector2 = MUZZLES[i % 2]
+			var from := Vector2(p.x + p.face * (z.x + 14), p.y - z.y - 8)
+			var to: Vector2 = marks[i].o - Vector2(0, 14)
+			var o := from.lerp(to, q) - Vector2(0, 90 * sin(q * PI))
+			var w := from.lerp(to, maxf(0, q - .1)) - Vector2(0, 90 * sin(maxf(0, q - .1) * PI))
+			ball(o, 8.0, o + (w - o).normalized() * 60 if q > 0 else from)
 
 # ---- the transformed look: rockets out of the shoulders
 func step() -> void:

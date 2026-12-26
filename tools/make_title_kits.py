@@ -17,7 +17,7 @@ KITS = {0: "kit_yellow", 1: "new_red", 2: "new_skyblue", 3: "new_blue", 4: "new_
 CUTIN = {4: (41, 41), 1: (1044, 41), 2: (41, 1044), 3: (1044, 1044)}  # top left corner of each panel
 only = int(sys.argv[2]) if len(sys.argv) > 2 else None
 # kit -> (title, cut-in, left edge of a 1051x864 window, rows of the title that may glow)
-OWN = {6: ("cat_title", "cat_cutin", 30, 330), 7: ("bird_title", "bird_cutin", 0, 1152)}
+OWN = {6: ("cat_title", "cat_cutin", 30, 330), 7: ("bird_title", "bird_cutin", 0, 1152), 8: ("iron_title", "iron_cutin", 0, 640)}
 ref = np.array(Image.open(f"{root}/godot/assets/title_art.png"))[:, :, 3].astype(np.float32)
 fade = ref[360] / 255.0  # alpha across one row of the main title art
 
@@ -36,6 +36,8 @@ def glow_mask(k, r, g, b):
         return np.clip((r - 200) / 40, 0, 1) * np.clip((r - b - 90) / 40, 0, 1)
     if k == 7:  # the bird of fire
         return np.clip((r - 215) / 30, 0, 1) * np.clip((g - 90) / 60, 0, 1) * np.clip((105 - b) / 30, 0, 1)
+    if k == 8:  # the visor of the giant suit and the welding sparks
+        return np.maximum(np.clip((b - 170) / 40, 0, 1) * np.clip((b - r - 40) / 40, 0, 1), np.clip((r - 225) / 20, 0, 1) * np.clip((g - 120) / 40, 0, 1) * np.clip((120 - b) / 30, 0, 1))
     if k == 5:  # golden lightning
         return np.clip((r - 210) / 30, 0, 1) * np.clip((g - 190) / 30, 0, 1) * np.clip((lum - 200) / 30, 0, 1)
     # sunburst rays

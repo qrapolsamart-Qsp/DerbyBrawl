@@ -117,6 +117,7 @@ const SUPERS := {
 const FORM_SUPERS := {4: {nm = "ไรเดอร์คิก!!", c1 = "#4dff9a", c2 = "#ffffff", kind = "rider", need = "flykick", face = "morph_2", crop = Rect2(0, 0, 589, 484)},
 	6: {nm = "สามเหมียว!!", c1 = "#ff6b6b", c2 = "#ffffff", kind = "trio", need = "x_3", face = "close_1", crop = Rect2(300, 0, 640, 392)},
 	7: {nm = "ปีกเพลิง!!", c1 = "#ff7a1a", c2 = "#ffd23f", kind = "wings", need = "x_4", face = "close_1", crop = Rect2(300, 0, 740, 454)},
+	8: {nm = "หมดแม็ก!!", c1 = "#ff5a3c", c2 = "#8fe8ff", kind = "guns", need = "x_4", face = "close_1", crop = Rect2(400, 0, 640, 374)},
 	1: {nm = "ดาบผ่าจอ!!", c1 = "#ff5a2a", c2 = "#ffd27a", kind = "blade", need = "x_slash", face = "close_1", crop = Rect2(60, 0, 1380, 882)},
 	3: {nm = "คำรามสิงห์!!", c1 = "#ffd23f", c2 = "#ffffff", kind = "beam", need = "pose", face = "t_2", crop = Rect2(0, 0, 482, 396)},
 	# pose: which frame from when; from: where the beam leaves him; hue: its layers from the rim to the core
@@ -368,6 +369,7 @@ var odd := Odd.new()  # the strange things to pick up
 var story := false  # this run is the story, not a single ground picked off the map
 var custNew := false  # the name and shirt screen is the first step of a new story
 var birdm: Node2D  # ... the fire bird's (BirdMorph.gd)
+var ironm: Node2D  # ... the steel suit's (IronMorph.gd)
 var catm: Node2D  # ... the ninja cat's (CatMorph.gd)
 var goldm: Node2D  # ... and the golden hair's (GoldMorph.gd)
 var biom: Node2D  # ... and the living armour's (BioMorph.gd)
@@ -687,6 +689,9 @@ func _ready() -> void:
 	birdm = BirdMorph.new()
 	add_child(birdm)
 	birdm.setup(self)
+	ironm = IronMorph.new()
+	add_child(ironm)
+	ironm.setup(self)
 	# the map has twice the game's resolution: its own node, drawn behind everything, for smooth filtering
 	map_spr = Sprite2D.new()
 	map_spr.texture = load("res://assets/map_england.jpg")
@@ -956,12 +961,13 @@ const GoldMorph := preload("res://GoldMorph.gd")
 const BioMorph := preload("res://BioMorph.gd")
 const CatMorph := preload("res://CatMorph.gd")
 const BirdMorph := preload("res://BirdMorph.gd")
+const IronMorph := preload("res://IronMorph.gd")
 
 func hasScene() -> bool:
-	return formHas({1: "t_7", 2: "last", 3: "t_3", 6: "e_8", 7: "e_8"}.get(int(SAVE.kit), "step_5"))
+	return formHas({1: "t_7", 2: "last", 3: "t_3", 6: "e_8", 7: "e_8", 8: "e_8"}.get(int(SAVE.kit), "step_5"))
 
 func sceneLen() -> int:
-	return {1: OniMorph.LAST, 2: BioMorph.LAST, 3: GoldMorph.LAST, 6: CatMorph.LAST, 7: BirdMorph.LAST}.get(int(SAVE.kit), Morph.END)
+	return {1: OniMorph.LAST, 2: BioMorph.LAST, 3: GoldMorph.LAST, 6: CatMorph.LAST, 7: BirdMorph.LAST, 8: IronMorph.LAST}.get(int(SAVE.kit), Morph.END)
 
 func goldStep() -> void:
 	var was := morphT
@@ -1126,6 +1132,48 @@ func birdStep() -> void:
 		snd(990, .6, "sawtooth", .05)
 		rumble(1.0, .5)
 	if at.call(BirdMorph.BLAZE + 22.0): whoosh(1.7)
+
+func ironStep() -> void:
+	var was := morphT
+	morphT = IronMorph.LAST - cutin
+	var at := func(t: float) -> bool: return was < t and morphT >= t
+	if at.call(8.0): snd(65, 1.0, "sawtooth", .04)
+	if at.call(22.0): snd(990, .3, "triangle", .05)
+	if at.call(IronMorph.PRESS + 13.0):
+		matSnd("pipe", .6)
+		snd(1400, .3, "square", .05)
+		thud(1.0)
+	for i in 8:
+		if at.call(IronMorph.STAND + 4.0 + i * 3): snd(520 + 60 * i, .06, "square", .025)
+	if at.call(IronMorph.STAND + 8.0): snd(95, .8, "sawtooth", .05)
+	for i in 4:
+		var k: float = [IronMorph.BOOTS, IronMorph.LEGS, IronMorph.CHEST, IronMorph.GUNS][i]
+		if at.call(k - 9): snd(140 + 30 * i, .2, "sawtooth", .04)
+		if at.call(k):
+			matSnd("pipe", .8 + .1 * i)
+			thud(1.0 + .15 * i)
+			rumble(.6, .18)
+		if at.call(k + 6) or at.call(k + 11): snd(2400 + 200 * i, .05, "square", .02)
+	if at.call(float(IronMorph.SHUT)):
+		matSnd("pipe", 1.0)
+		thud(1.4)
+		rumble(.8, .2)
+	if at.call(IronMorph.SHUT + 8.0): snd(1180, .5, "triangle", .07)
+	if at.call(IronMorph.LIFT + 4.0):
+		whoosh(.6)
+		snd(80, 1.2, "sawtooth", .08)
+	if at.call(IronMorph.LIFT + 28.0):
+		whoosh(1.6)
+		rumble(.8, .3)
+	if at.call(IronMorph.LAND + 4.0):
+		thud(1.7)
+		roar(1.0)
+		rumble(1.0, .4)
+	for k in IronMorph.SHOTS:
+		if at.call(float(k)):
+			thud(1.5)
+			snd(52, .6, "sawtooth", .08)
+			rumble(.7, .15)
 
 func oniStep() -> void:
 	var was := morphT
@@ -3224,7 +3272,7 @@ func superOf() -> Dictionary:
 
 # the wind-up pose holds this many frames after the cut-in before the move plays out
 const SP_LEAD := 12
-const SP_LEN := {salute = 104, wings = 164, trio = 132, bird = 112, claw = 74, beam = 136, rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
+const SP_LEN := {salute = 104, wings = 164, guns = 160, trio = 132, bird = 112, claw = 74, beam = 136, rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
 const GOLD_BEATS := [8, 24, 42]
 
 func spLen() -> int:
@@ -3589,6 +3637,9 @@ func superStep(p: Ent) -> void:
 			return
 		"salute":
 			iron.super_step(p, t)
+			return
+		"guns":
+			iron.guns_step(p, t)
 			return
 		"wings":
 			bird.wings_step(p, t)
@@ -5757,6 +5808,7 @@ func step() -> void:
 						3: goldStep()
 						6: catStep()
 						7: birdStep()
+						8: ironStep()
 						_: morphStep()
 				if cutin == 0:
 					if cutForm: formBlast()
@@ -6203,6 +6255,7 @@ func tumFrame(e: Ent) -> String:
 			return "knee" if t < 7 else "kick_ext"
 		"jump":
 			if e.jk and e.dj and formHas("flykick"): return "flykick"
+			if not e.jk and e.vz < 0 and formHas("hover"): return "hover"
 			return "jumpkick" if e.jk else "jump"
 		"sp":
 			var kind: String = superOf().kind
@@ -6217,6 +6270,7 @@ func tumFrame(e: Ent) -> String:
 			if kind == "bird": return bird.pose(t)
 			if kind == "trio": return cat.trio_pose(t)
 			if kind == "wings": return bird.wings_pose(t)
+			if kind == "guns": return iron.guns_pose(t)
 			if kind == "salute": return iron.pose(t)
 			if kind == "beam": return "super" if t < BM_FIRE else ("release" if t < BM_END + 6 else "pose")
 			if kind == "blade":
@@ -6274,6 +6328,7 @@ const TFX := {
 	5: {bolt = Color(1, .75, .2), brate = .05, area = Rect2(698, 172, 60, 70), part = "", glow = [.22, .10, .10, 1.6]},
 	6: {part = "ember", pc = Color(1, .35, .3), prate = .3, area = Rect2(720, 200, 170, 200), glow = [.30, .16, .06, 1.6]},
 	7: {part = "ember", pc = Color(1, .6, .2), prate = 1.6, area = Rect2(700, 150, 210, 330), glow = [.24, .14, .11, 1.6]},
+	8: {part = "ember", pc = Color(1, .7, .3), prate = .5, area = Rect2(720, 40, 170, 200), glow = [.5, .3, .05, 1.4]},
 	0: {part = "mote", pc = Color(1, .9, .5), prate = .6, area = Rect2(690, 243, 40, 40), glow = [.22, .12, .035, 1.6]},
 }
 
@@ -6543,6 +6598,11 @@ func drawForm(e: Ent, front: bool) -> void:
 				var h := (78 if gold else 46) * (1 - q * .6)
 				for z in [[1.0, Color(c.r, c.g, c.b, .62 * a * (1 - q))], [.5, Color(c2.r, c2.g, c2.b, .8 * a * (1 - q))]]:
 					draw_colored_polygon(PackedVector2Array([Vector2(x - w * z[0], y), Vector2(x + w * z[0], y), Vector2(x + (0.0 if gold else sin(G * .2 + i) * 7), y - h * z[0] - 2)]), cc(z[1]))
+		"iron":  # his boots burn while he is in the air
+			if not front and e.z > 3 and e.state != "down":
+				for x in [-12, 11]:
+					glowPic("glow", Vector2(e.x + x * e.face, y0 + 10), Vector2(.14, .34 + .05 * sin(G * 1.3 + x)), Color(.3, .75, 1, .95 * a))
+					glowPic("glow", Vector2(e.x + x * e.face, y0 + 2), Vector2(.08, .16), Color(1, 1, 1, a))
 		"heal":  # bubbles of sea light, and veins of energy crawling over the armour
 			for i in 14:
 				if (i % 3 == 0) != front: continue
@@ -6571,6 +6631,9 @@ func drawForm(e: Ent, front: bool) -> void:
 func drawTum(e: Ent) -> void:
 	if e.state == "sp" and superOf().kind == "wings" and bird.away(e.t - SP_LEAD):
 		bird.draw_wings(e, e.t - SP_LEAD)
+		return
+	if e.state == "sp" and superOf().kind == "guns" and iron.away(e.t - SP_LEAD):
+		iron.draw_guns(e, e.t - SP_LEAD)
 		return
 	var k := tumFrame(e)
 	if e == P and not trail.is_empty():
@@ -6610,6 +6673,7 @@ func drawTum(e: Ent) -> void:
 	if e.state == "sp" and superOf().kind == "salute": iron.draw_super(e, e.t - SP_LEAD)
 	iron.draw_rockets()
 	if e.state == "sp" and superOf().kind == "wings": bird.draw_wings(e, e.t - SP_LEAD)
+	if e.state == "sp" and superOf().kind == "guns": iron.draw_guns(e, e.t - SP_LEAD)
 	if e.state == "sp" and superOf().kind == "bird": bird.draw_super(e, e.t - SP_LEAD)
 	if e.state in ["charge", "cpunch"]: drawCharge(e, true)
 	if e.state == "morph": drawQuick(e, true)
@@ -7374,7 +7438,7 @@ func drawFS(e: Ent, key: String) -> void:
 		stext(L[fl(e.x) % L.size()], e.x, e.y - 205, 22, "#ffffff")
 
 func drawEnt(e: Ent) -> void:
-	if e.inv > 0 and not e.state in ["sp", "enrage"] and not (e == P and bird.hatching() != "") and fl(G / 3.0) % 2:
+	if e.inv > 0 and not e.state in ["sp", "enrage", "morph"] and not (e == P and bird.hatching() != "") and fl(G / 3.0) % 2:
 		return
 	if e.state == "dead" and fl(e.t / 3.0) % 2:
 		return
@@ -8210,7 +8274,7 @@ func drawGrade() -> void:
 # Super move cut-in: a dark band slides over the screen with the hero's art and the move name.
 func drawCutin() -> void:
 	if cutForm and hasScene():
-		({1: oni, 2: biom, 3: goldm, 6: catm, 7: birdm}.get(int(SAVE.kit), morph)).show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
+		({1: oni, 2: biom, 3: goldm, 6: catm, 7: birdm, 8: ironm}.get(int(SAVE.kit), morph)).show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
 		return
 	var t := CUTIN_T - cutin
 	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)
@@ -8277,6 +8341,7 @@ func _draw() -> void:
 		biom.visible = false
 		catm.visible = false
 		birdm.visible = false
+		ironm.visible = false
 	if title_fx:
 		var on := mode == "title" and not setOpen
 		title_fx.visible = on
