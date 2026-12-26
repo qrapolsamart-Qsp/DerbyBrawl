@@ -1,10 +1,10 @@
 """Cut the ninja-cat sheets into frames for the red-and-white kit's transformed look.
 
 usage: python3 -I tools/cut_form_cat.py
-Reads  art/form/cat_{a,d,super,down,e,f,g}.jpg (drawn at half the size of the other forms' sheets, so they are doubled first)
+Reads  art/form/cat_{a,b,d,super,down,e,f,g}.jpg (the small ones are doubled first)
 Writes godot/assets/kits/6/form/<frame>.png + meta.json ({frame: [anchor x, base y]})
 and    godot/assets/kits/6/form/{e_1-8,gun_0-2,bell,box,part_*,close_*}.png, the large pictures of the scene (CatMorph.gd).
-Sheet b (block, jump, hurt...) never came: BORROW fills those poses from the other sheets.
+He was drawn in a plain red shirt with white sleeves; stripe_cat.py puts his stripes on the pictures of the scene.
 """
 import json
 import math
@@ -19,16 +19,18 @@ from scipy import ndimage as nd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cut_form_bio import cut, soft
 from cut_form_rider import STEP_FR, cells, crop, shrink
+from stripe_cat import stripe
 
 OUT = "godot/assets/kits/6/form"
 S, D, E = .19, .2237, .216  # game pixels per (doubled) sheet pixel; the d and e sheets were drawn smaller
 SHEETS = {
     "a": (3, S, [("c_guard", 424), ("c_jab", 1220), ("c_cross", 2036), ("c_upper", 452), ("knee", 1250), ("kick_ext", 2010)]),
+    "b": (3, S, [("super", 424), ("release", 1230), ("block", 2030), ("jump", 430), ("jumpkick", 1180), ("hurt", 2080)]),
     "d": (4, D, [("", 0), ("", 0), ("pose", 1758), ("beckon", 2456), ("run_0", 378), ("slide", 1060), ("flykick", 1716), ("win", 2480)]),
     "super": (3, S, [("x_0", 424), ("x_1", 1250), ("x_2", 2100), ("x_3", 424), ("x_4", 1300), ("x_5", 2080)]),
     "down": (3, S, [("hurt_hi", 450), ("fall", 1270), ("fall_low", 2070), ("land4", 440), ("lie", 1260), ("getup", 2100)]),
     "e": (4, E, [("e_1", 348), ("e_2", 1078), ("e_3", 1757), ("e_4", 2482), ("e_5", 340), ("e_6", 1090), ("e_7", 1760), ("e_8", 2500)])}
-BORROW = {"block": "x_0", "super": "x_1", "release": "x_3", "jump": "x_4", "jumpkick": "flykick", "hurt": "hurt_hi", "rise": "land4", "land": "land4"}
+BORROW = {"rise": "land4", "land": "land4"}
 CHANGE = {"e_1": ("sbelt_1", "sbelt_2"), "e_2": ("sbelt_3",), "e_5": ("sbelt_5", "sstep_0", "sstep_1"), "e_6": ("sstep_2", "sstep_3", "sstep_4"), "e_8": ("sstep_5",)}
 # paper shut in between his limbs: a point inside each
 POCKET = {"slide": [(913, 1233)], "getup": [(2194, 1266)], "e_2": [(1171, 243)], "e_8": [(2579, 1112)]}
@@ -53,7 +55,20 @@ def pocket(im, at):
     return Image.fromarray(q)
 
 
-def leg(thigh, lower, size, hip, th, sh, shade):
+def closeup(p, holes=False):
+    """A panel drawn on black, without the black that reaches its edge (and without large black gaps inside, when holes)."""
+    a = np.array(p).astype(int)
+    lab, _ = nd.label(a.max(2) < 20)
+    rim = set(np.unique(np.concatenate([lab[:, 0], lab[:, -1], lab[0], lab[-1]]))) - {0}
+    if holes:
+        rim = set(range(1, lab.max() + 1))
+    bg = np.isin(lab, [i for i in rim if (lab == i).sum() > 3000])
+    al = np.clip(1 - nd.gaussian_filter(nd.binary_dilation(bg, iterations=1).astype(float), 1.2), 0, 1)
+    return Image.fromarray(np.dstack([a, al * 255]).astype(np.uint8))
+
+
+def leg(thigh, lower, size, hip, th, sh, shade, joints=(HIP, KNEE0, KNEE)):
+    HIP, KNEE0, KNEE = joints
     im = Image.new("RGBA", size)
     n, a = math.dist(HIP, KNEE0), math.radians(th)
     knee = hip[0] + math.sin(a) * n, hip[1] + math.cos(a) * n
@@ -74,7 +89,9 @@ def main():
 
     def sheet(k):
         im = Image.open(f"art/form/cat_{k}.jpg")
-        im.resize((im.width * 2, im.height * 2), Image.LANCZOS).save(f"{tmp}/{k}.png")
+        if im.width < 2000:
+            im = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
+        im.save(f"{tmp}/{k}.png")
         return f"{tmp}/{k}.png"
 
     def save(n, im, belt, s):
@@ -92,6 +109,8 @@ def main():
             if not n:
                 continue
             im = pocket(im, POCKET.get(n, []))
+            if k == "e":
+                im = stripe(im, n, box[1].start, box[0].start)
             whole[n] = im, box
             for f in ([] if k == "e" else [n]) + list(CHANGE.get(n, ())) + [b for b, o in BORROW.items() if o == n]:
                 save(f, *crop(im, box, belt), s)
@@ -129,12 +148,7 @@ def main():
     im = Image.open("art/form/cat_g.jpg").convert("RGB")
     for n, y0, y1 in (("close_0", 0, 367), ("close_1", 389, 756)):
         p = im.crop((0, y0, im.width, y1)).resize((1440, round((y1 - y0) * 1440 / im.width)), Image.LANCZOS)
-        a = np.array(p).astype(int)
-        lab, _ = nd.label(a.max(2) < 20)
-        rim = set(np.unique(np.concatenate([lab[:, 0], lab[:, -1], lab[0], lab[-1]]))) - {0}
-        bg = np.isin(lab, [i for i in rim if (lab == i).sum() > 3000])
-        al = np.clip(1 - nd.gaussian_filter(nd.binary_dilation(bg, iterations=1).astype(float), 1.2), 0, 1)
-        Image.fromarray(np.dstack([a, al * 255]).astype(np.uint8)).save(f"{OUT}/{n}.png")
+        closeup(p).save(f"{OUT}/{n}.png")
         meta[n] = [720, p.height // 2]
 
     guard = whole["c_guard"][0]

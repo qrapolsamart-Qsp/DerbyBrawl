@@ -9,6 +9,8 @@ const CROSS := 22  # frames it takes to cross the screen
 const LEN := 112
 
 var g: Node2D
+const HATCH := 46  # frames of folded wings and then the cry
+var born := -999
 var used := false  # the ashes, once per ground
 
 func at(p, t: int) -> Vector3:  # x, height over the ground, way it flies
@@ -48,14 +50,23 @@ func super_step(p, t: int) -> void:
 func pose(t: int) -> String:
 	return g.gfr("sup_0") if t < RISE - 4 else g.gfr("sup_1")
 
+# the frame while he stands up out of the ashes, or ""
+func hatching() -> String:
+	var q: int = g.G - born
+	if q < 0 or q >= HATCH or not g.formHas("egg"): return ""
+	return "egg" if q < 18 else "hatch"
+
 # the blow that would have finished him: true when he burns up and stands again
 func rise(p) -> bool:
 	if used or not g.hasPower("phoenix"): return false
 	used = true
 	p.hp = round(p.mx_hp * .4)
 	p.inv = 90
+	g.setst(p, "idle")
+	p.rec = HATCH
+	born = g.G
 	g.superBang("#ffb03a")
-	g.fx.append({k = "bird", x = p.x, y = p.y, t = 0, n = 46, f = p.face})
+	g.fx.append({k = "bird", x = p.x, y = p.y, t = -16, n = 46, f = p.face})  # leaves him as he opens his wings
 	g.fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = 2.0, col = "#ff9a2e"})
 	g.fx.append({k = "txt", s = "ฟื้นจากเถ้า!!", x = p.x, y = p.y, z = 225.0, t = 0})
 	g.burst(p.x, p.y, 60, 30, ["#ffd23f", "#ff7a1a", "#777777"], 8.0)
@@ -109,5 +120,112 @@ func draw_super(p, t: int) -> void:
 	draw_bird(b.x, p.y - b.y, s, b.z, t)
 
 func draw_fx(f: Dictionary) -> void:  # rising out of the ashes
+	if f.t < 0: return
 	var q: float = f.t / float(f.n)
 	draw_bird(f.x, f.y - 60 - q * q * 330, .7 + q * .7, f.f, f.t, 1 - maxf(0, q - .6) / .4)
+
+# ---- the transformed look's own super: he takes off, rains burning feathers on everyone, then crosses the street himself as the bird
+const LEAP := 14
+const HOVER := 32
+const VOLLEY := [42, 54, 66]  # feathers leave his wings
+const DROP := 9  # frames they fall
+const STOOP := 84  # he dives, out over the edge he faces
+const BACK := 104  # all the way back across
+const HOME := 124  # in again from the other side
+const TOUCH := 138  # down
+const WINGS_LEN := 164
+const SKY := 165.0
+
+var marks := []  # where the feathers of the last volley go
+
+func away(t: int) -> bool:  # he is drawn by draw_wings, not where the game thinks he stands
+	return t >= STOOP and t < TOUCH
+
+func wings_at(p, t: int) -> Vector3:
+	var f: float = p.face
+	var near: float = g.cam + (g.W + 170 if f > 0 else -170.0)  # the edge he dives to
+	var far: float = g.cam + (-170.0 if f > 0 else g.W + 170)
+	if t < BACK:
+		var u := clampf((t - STOOP) / 16.0, 0, 1)
+		return Vector3(lerpf(p.x, near, u * u), lerpf(SKY, 16, minf(1, u * 1.7)), f)
+	if t < HOME: return Vector3(lerpf(near, far, (t - BACK) / float(HOME - BACK - 2)), 22, -f)
+	return Vector3(lerpf(far, p.x, (t - HOME) / float(TOUCH - HOME)), 18, f)
+
+func wings_step(p, t: int) -> void:
+	p.z = 0.0 if t < LEAP or t >= STOOP else SKY * (1 - pow(1 - clampf((t - LEAP) / float(HOVER - LEAP), 0, 1), 3)) + 5 * sin(t * .2)
+	p.vz = 0
+	if t == LEAP:
+		marks = []
+		g.whoosh(.7)
+		g.fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = 1.3, col = "#ff9a2e"})
+		g.burst(p.x, p.y, 20, 18, ["#ffd23f", "#ff7a1a", "#ff3b1f"], 7.0)
+	for v in VOLLEY:
+		if t == v:
+			g.whoosh(1.5)
+			g.snd(1400, .12, "sawtooth", .03)
+			marks = []
+			for e in g.foes:
+				if g.onScreen(e): marks.append(Vector2(e.x, e.y))
+			while marks.size() < 9: marks.append(Vector2(g.cam + g.rnd(40, g.W - 40), g.rnd(g.TOP, g.BOT)))
+		if t == v + DROP:
+			g.thud(.8)
+			g.shake = maxf(g.shake, 6.0)
+			for m in marks:
+				g.burst(m.x, m.y, 8, 4, ["#ffd23f", "#ff7a1a"], 4.0)
+			for e in g.foes.duplicate():
+				if g.onScreen(e): g.hit(p, e, 11, false, signf(e.x - p.x + .01))
+	for d in [STOOP, BACK, HOME]:
+		if t == d:
+			g.whoosh(.55)
+			g.snd({STOOP: 800, BACK: 1000, HOME: 1200}[d], .35, "sawtooth", .05)
+			p.hs = {}
+	if away(t):
+		var b: Vector3 = wings_at(p, t)
+		g.shake = maxf(g.shake, 9.0)
+		if t % 2 == 0: g.burst(b.x - b.z * 50, p.y, b.y * .6 + 30, 5, ["#ffd23f", "#ff7a1a", "#ff3b1f"], 5.0)
+		if t % 7 == 0: g.mark("scorch", b.x, p.y + g.rnd(-24, 24), 90.0)
+		for e in g.foes.duplicate():
+			if not p.hs.has(e) and g.onScreen(e) and absf(e.x - b.x) < 85 and t < HOME:
+				p.hs[e] = true
+				g.hit(p, e, 16 if t < BACK else 26, false, b.z * 3)
+				if e.hp > 0: g.setBurn(e, 150)
+	if t == TOUCH:
+		g.superBang("#ffb03a")
+		g.mark("crack", p.x, p.y, 150.0)
+		g.fx.append({k = "ring", x = p.x, y = p.y, t = 0, s = 2.2, col = "#ff9a2e"})
+		g.fx.append({k = "bird", x = p.x, y = p.y, t = 0, n = 30, f = p.face})
+		for e in g.foes.duplicate():
+			if g.onScreen(e) and e.hp > 0:
+				if e.state == "down": g.setst(e, "hurt")
+				g.hit(p, e, 34, true, signf(e.x - p.x + .01) * 7)
+
+func wings_pose(t: int) -> String:
+	if t < LEAP: return "x_0"
+	if t < HOVER: return "x_1"
+	return "x_2" if t < STOOP else "x_5"
+
+func draw_wings(p, t: int) -> void:
+	if away(t):
+		var b: Vector3 = wings_at(p, t)
+		g.ell(b.x, p.y, 80, 14, Color(1, .4, .05, .25))
+		draw_bird(b.x - b.z * 10, p.y - b.y - 62, 1.45, b.z, t, .62)
+		var k := "x_3" if t < STOOP + 7 else "x_4"
+		g.xf(Transform2D(0, Vector2(b.z, 1), 0, Vector2(b.x, p.y - b.y)))
+		g.draw_texture(g.kit_tex(k), -g.kit_ab(k))
+		g.xr()
+		return
+	for v in VOLLEY:
+		var q: float = (t - v) / float(DROP)
+		if q < 0 or q > 1.5: continue
+		for i in marks.size():
+			for j in 3:
+				var o: Vector2 = Vector2(p.x + (i / float(marks.size() - 1) - .5) * 130, p.y - p.z - 105 + absf(i / float(marks.size() - 1) - .5) * -40)
+				var m: Vector2 = marks[i] + Vector2((j - 1) * 22, (j - 1) * 5 - 12)
+				var d := (m - o).normalized()
+				var c := o.lerp(m, minf(1, q - j * .06))
+				if q > 1.0 + j * .06:  # stuck in the ground, burning out
+					c = m
+				var fade := 1 - maxf(0, q - 1) / .5
+				var n: Vector2 = d.orthogonal()
+				for z in [[1.0, Color(1, .3, .06, .85 * fade)], [.55, Color(1, .85, .35, fade)]]:
+					g.draw_colored_polygon(PackedVector2Array([c + d * 6, c - d * 12 + n * 6 * z[0], c - d * 40 * z[0], c - d * 12 - n * 6 * z[0]]), g.cc(z[1]))

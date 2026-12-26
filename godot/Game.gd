@@ -111,10 +111,12 @@ const SUPERS := {
 	4: {nm = "สาลิกาฟาด!!", c1 = "#ffd23f", c2 = "#ff8a2a", kind = "gold"},
 	5: {nm = "สายฟ้าดำทอง!!", c1 = "#fff27a", c2 = "#ffd23f", kind = "bolt"},
 	6: {nm = "อุ้งเท้าพิฆาต!!", c1 = "#ff6b6b", c2 = "#ffffff", kind = "claw"},
-	7: {nm = "นกไฟผงาด!!", c1 = "#ff7a1a", c2 = "#ffd23f", kind = "bird"}}
+	7: {nm = "นกไฟผงาด!!", c1 = "#ff7a1a", c2 = "#ffd23f", kind = "bird"},
+	8: {nm = "ยิงสลุต!!", c1 = "#ff5a3c", c2 = "#ffd23f", kind = "salute"}}
 # a transformed hero's own super move, once its pictures (need) have been drawn; face: his portrait in the cut-in; the other forms keep the shirt's
 const FORM_SUPERS := {4: {nm = "ไรเดอร์คิก!!", c1 = "#4dff9a", c2 = "#ffffff", kind = "rider", need = "flykick", face = "morph_2", crop = Rect2(0, 0, 589, 484)},
 	6: {nm = "สามเหมียว!!", c1 = "#ff6b6b", c2 = "#ffffff", kind = "trio", need = "x_3", face = "close_1", crop = Rect2(300, 0, 640, 392)},
+	7: {nm = "ปีกเพลิง!!", c1 = "#ff7a1a", c2 = "#ffd23f", kind = "wings", need = "x_4", face = "close_1", crop = Rect2(300, 0, 740, 454)},
 	1: {nm = "ดาบผ่าจอ!!", c1 = "#ff5a2a", c2 = "#ffd27a", kind = "blade", need = "x_slash", face = "close_1", crop = Rect2(60, 0, 1380, 882)},
 	3: {nm = "คำรามสิงห์!!", c1 = "#ffd23f", c2 = "#ffffff", kind = "beam", need = "pose", face = "t_2", crop = Rect2(0, 0, 482, 396)},
 	# pose: which frame from when; from: where the beam leaves him; hue: its layers from the rim to the core
@@ -130,11 +132,12 @@ const FORMS := {
 	3: {nm = "ร่างผมทอง!!", tag = "ร่างผมทอง", c1 = "#ffd23f", c2 = "#fff6b0", pw = "speed", pt = "เร็วขึ้น หมัดมีคลื่นพลัง"},
 	4: {nm = "ไรเดอร์สาลิกา!!", tag = "ร่างไรเดอร์", c1 = "#4dff9a", c2 = "#ffffff", pw = "kick", pt = "ลูกเตะส่งศัตรูติดขอบจอ"},
 	6: {nm = "เหมียวนินจา!!", tag = "ร่างเหมียวนินจา", c1 = "#ff6b6b", c2 = "#ffffff", pw = "cat", pt = "แมวไม่เคยล้ม หมัดท้ายข่วนสามแถว"},
-	7: {nm = "เกราะนกไฟ!!", tag = "ร่างนกไฟ", c1 = "#ff7a1a", c2 = "#ffd23f", pw = "phoenix", pt = "หมดเลือดแล้วฟื้นได้ด่านละครั้ง"}}
+	7: {nm = "เกราะนกไฟ!!", tag = "ร่างนกไฟ", c1 = "#ff7a1a", c2 = "#ffd23f", pw = "phoenix", pt = "หมดเลือดแล้วฟื้นได้ด่านละครั้ง"},
+	8: {nm = "เกราะเหล็ก!!", tag = "ร่างเกราะเหล็ก", c1 = "#ff5a3c", c2 = "#8fe8ff", pw = "iron", pt = "จรวดจิ๋วไล่ยิงศัตรูให้เอง"}}
 const CUTIN_ART := {  # one portrait per kit, side edges faded
 	1: preload("res://assets/cutin_k1.png"), 2: preload("res://assets/cutin_k2.png"),
 	3: preload("res://assets/cutin_k3.png"), 4: preload("res://assets/cutin_k4.png"),
-	6: preload("res://assets/cutin_k6.png"), 7: preload("res://assets/cutin_k7.png"),
+	6: preload("res://assets/cutin_k6.png"), 7: preload("res://assets/cutin_k7.png"), 8: preload("res://assets/cutin_k8.png"),
 }
 const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
@@ -148,10 +151,11 @@ const KITS := [
 	{n = "สิงห์บลู", sh = "#1f4fc0", so = "#ffffff", nu = "#ffffff"},
 	{n = "สาลิกาดง", sh = "#161616", st = "#f2f2f2", so = "#161616", nu = "#ffffff"},
 	{n = "สายฟ้าดำทอง", sh = "#1a1a1a", st = "#e0b530", so = "#e0b530", nu = "#e0b530"},
-	{n = "ปืนใหญ่แขนขาว", sh = "#e0302a", st = "#e0302a", so = "#f6f6f6", nu = "#ffffff"},
-	{n = "หงแดง", sh = "#c8102e", so = "#c8102e", nu = "#ffffff"}]
+	{n = "แมวดำแดงขาว", sh = "#e0302a", st = "#f6f6f6", so = "#161616", nu = "#ffffff"},
+	{n = "หงแดง", sh = "#c8102e", so = "#c8102e", nu = "#ffffff"},
+	{n = "ปืนใหญ่แขนขาว", sh = "#e0302a", sl = "#f6f6f6", so = "#f6f6f6", nu = "#ffffff"}]
 # kits the player can pick, in menu order (yellow 0 and black-gold 5 are set aside for now; their art stays)
-const KIT_ON := [4, 1, 2, 3, 6, 7]
+const KIT_ON := [4, 1, 2, 3, 6, 7, 8]
 
 # step through the pickable kits from the current one
 func kit_step(d: int) -> void:
@@ -354,6 +358,8 @@ const Preed := preload("res://Preed.gd")
 const Reds := preload("res://Reds.gd")
 const Cat := preload("res://Cat.gd")
 const Bird := preload("res://Bird.gd")
+const Iron := preload("res://Iron.gd")
+var iron := Iron.new()  # the white-sleeved shirt's moves
 var bird := Bird.new()  # the all-red shirt's moves
 var cat := Cat.new()  # the red-and-white shirt's moves
 var preed := Preed.new()  # the last boss
@@ -361,6 +367,7 @@ var reds := Reds.new()  # Liverpool's four extra men
 var odd := Odd.new()  # the strange things to pick up
 var story := false  # this run is the story, not a single ground picked off the map
 var custNew := false  # the name and shirt screen is the first step of a new story
+var birdm: Node2D  # ... the fire bird's (BirdMorph.gd)
 var catm: Node2D  # ... the ninja cat's (CatMorph.gd)
 var goldm: Node2D  # ... and the golden hair's (GoldMorph.gd)
 var biom: Node2D  # ... and the living armour's (BioMorph.gd)
@@ -667,6 +674,7 @@ func _ready() -> void:
 	reds.g = self
 	cat.g = self
 	bird.g = self
+	iron.g = self
 	goldm = GoldMorph.new()
 	add_child(goldm)
 	goldm.setup(self)
@@ -676,6 +684,9 @@ func _ready() -> void:
 	catm = CatMorph.new()
 	add_child(catm)
 	catm.setup(self)
+	birdm = BirdMorph.new()
+	add_child(birdm)
+	birdm.setup(self)
 	# the map has twice the game's resolution: its own node, drawn behind everything, for smooth filtering
 	map_spr = Sprite2D.new()
 	map_spr.texture = load("res://assets/map_england.jpg")
@@ -944,12 +955,13 @@ const OniMorph := preload("res://OniMorph.gd")
 const GoldMorph := preload("res://GoldMorph.gd")
 const BioMorph := preload("res://BioMorph.gd")
 const CatMorph := preload("res://CatMorph.gd")
+const BirdMorph := preload("res://BirdMorph.gd")
 
 func hasScene() -> bool:
-	return formHas({1: "t_7", 2: "last", 3: "t_3", 6: "e_8"}.get(int(SAVE.kit), "step_5"))
+	return formHas({1: "t_7", 2: "last", 3: "t_3", 6: "e_8", 7: "e_8"}.get(int(SAVE.kit), "step_5"))
 
 func sceneLen() -> int:
-	return {1: OniMorph.LAST, 2: BioMorph.LAST, 3: GoldMorph.LAST, 6: CatMorph.LAST}.get(int(SAVE.kit), Morph.END)
+	return {1: OniMorph.LAST, 2: BioMorph.LAST, 3: GoldMorph.LAST, 6: CatMorph.LAST, 7: BirdMorph.LAST}.get(int(SAVE.kit), Morph.END)
 
 func goldStep() -> void:
 	var was := morphT
@@ -1075,6 +1087,46 @@ func catStep() -> void:
 	if at.call(CatMorph.LAND + 15.0): whoosh(1.7)
 	if at.call(CatMorph.LAND + 30.0): snd(1760, .6, "triangle", .06)
 
+func birdStep() -> void:
+	var was := morphT
+	morphT = BirdMorph.LAST - cutin
+	var at := func(t: float) -> bool: return was < t and morphT >= t
+	if at.call(8.0): snd(70, 1.0, "sawtooth", .05)
+	if at.call(float(BirdMorph.KNEEL)):
+		thud(1.1)
+		matSnd("pipe", .5)
+	for i in 4:
+		if at.call(BirdMorph.KNEEL + 6.0 + i * 8): snd(90 + i * 22, .2, "sawtooth", .05)
+	if at.call(float(BirdMorph.GRIP)): matSnd("pipe", .8)
+	if at.call(BirdMorph.PULL + 5.0):
+		matSnd("pipe", 1.0)
+		thud(1.6)
+		roar(.9)
+		rumble(1.0, .4)
+	if at.call(BirdMorph.WAKE + 4.0):
+		whoosh(.6)
+		snd(55, 1.0, "sawtooth", .08)
+	if at.call(float(BirdMorph.SOAR)):
+		snd(880, .5, "sawtooth", .05)
+		whoosh(.8)
+	if at.call(BirdMorph.SOAR + 18.0): whoosh(1.1)
+	if at.call(float(BirdMorph.FLOAT)):
+		matSnd("pipe", .8)
+		whoosh(1.6)
+	for i in 3:
+		if at.call(float([BirdMorph.LEGS, BirdMorph.CHEST, BirdMorph.HELM][i])):
+			matSnd("pipe", .8 + .1 * i)
+			thud(1.0 + .2 * i)
+			rumble(.7, .2)
+	if at.call(BirdMorph.FACE + 10.0): snd(1180, .5, "triangle", .07)
+	if at.call(float(BirdMorph.BLAZE)):
+		thud(1.7)
+		roar(1.0)
+		snd(46, 1.2, "sawtooth", .1)
+		snd(990, .6, "sawtooth", .05)
+		rumble(1.0, .5)
+	if at.call(BirdMorph.BLAZE + 22.0): whoosh(1.7)
+
 func oniStep() -> void:
 	var was := morphT
 	morphT = OniMorph.LAST - cutin
@@ -1163,6 +1215,7 @@ func endForm() -> void:
 # once per frame while transformed
 func formStep() -> void:
 	if not P.state in ["sp", "morph"]: sp = maxf(0, sp - SP_DRAIN)  # the super move is on the house
+	iron.step()
 	if hasPower("heal") and G % 24 == 0 and P.hp > 0: P.hp = minf(P.mx_hp, P.hp + 1)
 	if sp <= 0 or P.hp <= 0:
 		endForm()
@@ -1688,6 +1741,7 @@ func startStage(i: int) -> void:
 	quietT = 0
 	revives = 0
 	bird.used = false
+	iron.rockets = []
 	score0 = score
 	foes = []
 	intro = null
@@ -3157,7 +3211,7 @@ func superOf() -> Dictionary:
 
 # the wind-up pose holds this many frames after the cut-in before the move plays out
 const SP_LEAD := 12
-const SP_LEN := {trio = 132, bird = 112, claw = 74, beam = 136, rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
+const SP_LEN := {salute = 104, wings = 164, trio = 132, bird = 112, claw = 74, beam = 136, rider = 112, blade = 142, gold = 70, fire = 72, storm = 82, ice = 54}  # frames after the lead-in; the others take 44
 const GOLD_BEATS := [8, 24, 42]
 
 func spLen() -> int:
@@ -3519,6 +3573,12 @@ func superStep(p: Ent) -> void:
 			return
 		"trio":
 			cat.trio_step(p, t)
+			return
+		"salute":
+			iron.super_step(p, t)
+			return
+		"wings":
+			bird.wings_step(p, t)
 			return
 		"bird":
 			bird.super_step(p, t)
@@ -5684,6 +5744,7 @@ func step() -> void:
 						2: bioStep()
 						3: goldStep()
 						6: catStep()
+						7: birdStep()
 						_: morphStep()
 				if cutin == 0:
 					if cutForm: formBlast()
@@ -6090,6 +6151,7 @@ func stepFrame() -> int:
 
 func tumFrame(e: Ent) -> String:
 	var t := e.t
+	if bird.hatching() != "": return bird.hatching()
 	match e.state:
 		"morph": return quickFrame(t)
 		"caught": return gfr("caught")
@@ -6142,6 +6204,8 @@ func tumFrame(e: Ent) -> String:
 			if kind == "claw": return cat.pose(t)
 			if kind == "bird": return bird.pose(t)
 			if kind == "trio": return cat.trio_pose(t)
+			if kind == "wings": return bird.wings_pose(t)
+			if kind == "salute": return iron.pose(t)
 			if kind == "beam": return "super" if t < BM_FIRE else ("release" if t < BM_END + 6 else "pose")
 			if kind == "blade":
 				if t < BL_DRAW: return "x_ready"
@@ -6196,6 +6260,8 @@ const TFX := {
 	2: {part = "rain", pc = Color(.85, .95, 1), prate = 3.0, area = Rect2(744, 270, 216, 270), glow = [.18, .10, .05, 1.6]},
 	3: {part = "frost", pc = Color(.7, .9, 1), prate = .5, area = Rect2(760, 300, 190, 240), glow = [.22, .14, .04, 1.4]},
 	5: {bolt = Color(1, .75, .2), brate = .05, area = Rect2(698, 172, 60, 70), part = "", glow = [.22, .10, .10, 1.6]},
+	6: {part = "ember", pc = Color(1, .35, .3), prate = .3, area = Rect2(720, 200, 170, 200), glow = [.30, .16, .06, 1.6]},
+	7: {part = "ember", pc = Color(1, .6, .2), prate = 1.6, area = Rect2(700, 150, 210, 330), glow = [.24, .14, .11, 1.6]},
 	0: {part = "mote", pc = Color(1, .9, .5), prate = .6, area = Rect2(690, 243, 40, 40), glow = [.22, .12, .035, 1.6]},
 }
 
@@ -6490,6 +6556,9 @@ func drawForm(e: Ent, front: bool) -> void:
 				if pts.size() > 1: draw_polyline(pts, cc(Color(c.r, c.g, c.b, .85 * a) if i % 2 == 0 else Color(1, 1, 1, .7 * a)), 3.0)
 
 func drawTum(e: Ent) -> void:
+	if e.state == "sp" and superOf().kind == "wings" and bird.away(e.t - SP_LEAD):
+		bird.draw_wings(e, e.t - SP_LEAD)
+		return
 	var k := tumFrame(e)
 	if e == P and not trail.is_empty():
 		if not (e.state in ["dash", "dashatk", "cpunch"]) or G % 2 == 0 and e.state == "dashatk" and e.t > 8:
@@ -6525,6 +6594,9 @@ func drawTum(e: Ent) -> void:
 	if e.state == "sp" and superOf().kind == "beam": drawBeam(e)
 	if e.state == "sp" and superOf().kind == "claw": cat.draw_paw(e, e.t - SP_LEAD)
 	if e.state == "sp" and superOf().kind == "trio": cat.draw_trio(e, e.t - SP_LEAD)
+	if e.state == "sp" and superOf().kind == "salute": iron.draw_super(e, e.t - SP_LEAD)
+	iron.draw_rockets()
+	if e.state == "sp" and superOf().kind == "wings": bird.draw_wings(e, e.t - SP_LEAD)
 	if e.state == "sp" and superOf().kind == "bird": bird.draw_super(e, e.t - SP_LEAD)
 	if e.state in ["charge", "cpunch"]: drawCharge(e, true)
 	if e.state == "morph": drawQuick(e, true)
@@ -7289,7 +7361,7 @@ func drawFS(e: Ent, key: String) -> void:
 		stext(L[fl(e.x) % L.size()], e.x, e.y - 205, 22, "#ffffff")
 
 func drawEnt(e: Ent) -> void:
-	if e.inv > 0 and not e.state in ["sp", "enrage"] and fl(G / 3.0) % 2:
+	if e.inv > 0 and not e.state in ["sp", "enrage"] and not (e == P and bird.hatching() != "") and fl(G / 3.0) % 2:
 		return
 	if e.state == "dead" and fl(e.t / 3.0) % 2:
 		return
@@ -7858,6 +7930,8 @@ func drawMenu() -> void:
 			if kk.get("st", "") != "":
 				for q in 3:
 					rect(r.position.x + 5 + q * 9, r.position.y + 2, 4, r.size.y - 12, kk.st)
+			if kk.has("sl"):
+				for q in [0, 1]: rr(r.position.x + q * (r.size.x - 8), r.position.y, 8, r.size.y - 11, 4, kk.sl)
 			rect(r.position.x + 4, r.position.y + r.size.y - 9, r.size.x - 8, 6, kk.get("so", "#12305e"))
 			rrs(r.position.x, r.position.y, r.size.x, r.size.y, 6, Color(1, 1, 1, .6), 1.5)
 			if i == int(SAVE.kit):
@@ -8123,7 +8197,7 @@ func drawGrade() -> void:
 # Super move cut-in: a dark band slides over the screen with the hero's art and the move name.
 func drawCutin() -> void:
 	if cutForm and hasScene():
-		({1: oni, 2: biom, 3: goldm, 6: catm}.get(int(SAVE.kit), morph)).show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
+		({1: oni, 2: biom, 3: goldm, 6: catm, 7: birdm}.get(int(SAVE.kit), morph)).show_at(morphT, clampf(minf(morphT / 6.0, cutin / 10.0), 0, 1), formOf())
 		return
 	var t := CUTIN_T - cutin
 	var a := clampf(minf(t / 5.0, cutin / 8.0), 0, 1)
@@ -8189,6 +8263,7 @@ func _draw() -> void:
 		goldm.visible = false
 		biom.visible = false
 		catm.visible = false
+		birdm.visible = false
 	if title_fx:
 		var on := mode == "title" and not setOpen
 		title_fx.visible = on

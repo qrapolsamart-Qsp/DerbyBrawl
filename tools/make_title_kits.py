@@ -6,14 +6,18 @@ Kits with their own cut-in picture (OWN) come from art/form. usage: make_title_k
 Also cuts art/title/new_cutin.jpg (2x2 panels) into the super move cut-ins, assets/cutin_k<n>.png."""
 import sys
 import numpy as np
+import os
 from PIL import Image, ImageFilter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from stripe_cat import stripe
 
 root = sys.argv[1] if len(sys.argv) > 1 else "."
 KITS = {0: "kit_yellow", 1: "new_red", 2: "new_skyblue", 3: "new_blue", 4: "new_salika", 5: "kit_blackgold"}
 CUTIN = {4: (41, 41), 1: (1044, 41), 2: (41, 1044), 3: (1044, 1044)}  # top left corner of each panel
 only = int(sys.argv[2]) if len(sys.argv) > 2 else None
 # kit -> (title, cut-in, left edge of a 1051x864 window, rows of the title that may glow)
-OWN = {6: ("cat_title", "cat_cutin", 30, 330)}
+OWN = {6: ("cat_title", "cat_cutin", 30, 330), 7: ("bird_title", "bird_cutin", 0, 1152)}
 ref = np.array(Image.open(f"{root}/godot/assets/title_art.png"))[:, :, 3].astype(np.float32)
 fade = ref[360] / 255.0  # alpha across one row of the main title art
 
@@ -30,6 +34,8 @@ def glow_mask(k, r, g, b):
         return np.clip((r - 215) / 30, 0, 1) * np.clip((g - 130) / 50, 0, 1) * np.clip((r - b - 60) / 50, 0, 1)
     if k == 6:  # claw marks and the eyes of the cat
         return np.clip((r - 200) / 40, 0, 1) * np.clip((r - b - 90) / 40, 0, 1)
+    if k == 7:  # the bird of fire
+        return np.clip((r - 215) / 30, 0, 1) * np.clip((g - 90) / 60, 0, 1) * np.clip((105 - b) / 30, 0, 1)
     if k == 5:  # golden lightning
         return np.clip((r - 210) / 30, 0, 1) * np.clip((g - 190) / 30, 0, 1) * np.clip((lum - 200) / 30, 0, 1)
     # sunburst rays
@@ -40,7 +46,7 @@ for k, n in list(KITS.items()) + [(k, "../form/" + o[0]) for k, o in OWN.items()
     if only not in (None, k):
         continue
     tag = "" if k == 4 else f"_k{k}"
-    im = Image.open(f"{root}/art/title/{n}.jpg").convert("RGB").resize((540, 720), Image.LANCZOS)
+    im = stripe(Image.open(f"{root}/art/title/{n}.jpg").convert("RGB"), "title" if k == 6 else "").resize((540, 720), Image.LANCZOS)
     a = np.array(im).astype(np.float32)
     alpha = np.repeat(fade[None, :], 720, axis=0) * 255
     Image.fromarray(np.dstack([a, alpha]).astype(np.uint8)).save(f"{root}/godot/assets/title_art{tag}.png")
@@ -62,6 +68,9 @@ for k, (x, y) in CUTIN.items():
     Image.fromarray(np.dstack([np.array(im), np.repeat((side * 255).astype(np.uint8)[None], 493, axis=0)])).save(f"{root}/godot/assets/cutin_k{k}.png")
 for k, (_, n, x, _) in OWN.items():
     if only in (None, k):
-        im = Image.open(f"{root}/art/form/{n}.jpg").convert("RGB").crop((x, 0, x + 1051, 864)).resize((600, 493), Image.LANCZOS)
+        im = Image.open(f"{root}/art/form/{n}.jpg").convert("RGB")
+        im = stripe(im, "cutin" if k == 6 else "")
+        im = im.resize((round(im.width * 864 / im.height), 864), Image.LANCZOS)
+        im = im.crop((x, 0, x + 1051, 864)).resize((600, 493), Image.LANCZOS)
         side = np.clip(np.minimum(np.arange(600), np.arange(600)[::-1]) / 90, 0, 1)
         Image.fromarray(np.dstack([np.array(im), np.repeat((side * 255).astype(np.uint8)[None], 493, axis=0)])).save(f"{root}/godot/assets/cutin_k{k}.png")

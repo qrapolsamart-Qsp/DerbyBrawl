@@ -730,12 +730,92 @@ Art style: bold arcade fighting-game key art that clearly belongs to the same ga
 
 No text, no letters, no numbers, no logos, no crests, no watermark.""")])
 
+# ---- the white-sleeved shirt: a flying suit of steel out of the gunners' workshop
+_C8 = "hero-8.jpg"
+IRON = ("High-tech steel flying suit built in a cannon foundry, sleek, heavy and heroic: smooth close-fitting crimson plates on chest, thighs and helmet, pure white plates on both "
+        "arms, dark gunmetal at every joint, small brass rivets. In the middle of the chest an upright amber furnace window with three horizontal bars. A short round "
+        "gun muzzle set into the back of each forearm, a small round thruster in each palm and under each boot, two folded short cannon barrels lying flat on his back behind the "
+        "shoulders. A closed smooth helmet: white jaw guard, crimson crown with one low steel fin from front to back, one wide ice-blue visor band instead of eyes. No cape, no letters.")
+IRON_KEEP = "Keep from the attached picture: his stocky build, and the red headband tails and the cream scarf flying behind him, coming out at the neck of the helmet."
+_KID8 = "red headband with two tails, cream scarf flying behind him, plain red football shirt with pure white sleeves, white shorts, red socks, white shoes"
+
+
+def iron_form(n):
+    return form(IRON, IRON_KEEP, n).replace("feet wide apart, one arm thrown up diagonally to the right with a flat hand, the other fist at his belt, shouting",
+                                            "feet wide apart, one arm stretched out to the right with the palm open, the other fist at his hip, shouting")
+
+
+team("iron", "ชุดปืนใหญ่แขนขาว ร่างเกราะเหล็กไฮเทค", "ทำแผ่น 1 ก่อน แล้วแผ่นอื่นแนบ 2 ภาพ: ภาพนี้ กับแผ่น 1 ที่ได้มา จากนั้น gen พร้อมกันได้หมด", "#e0302a", [
+    ("form-a", "ร่างแปลง", "เกราะเหล็ก แผ่น 1 ท่าต่อสู้ (ทำแผ่นนี้ก่อน)", _C8, iron_form("a")),
+    ("form-b", "ร่างแปลง", "เกราะเหล็ก แผ่น 2 ท่าพิเศษ แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C8, iron_form("b")),
+    ("form-d", "ร่างแปลง", "เกราะเหล็ก แผ่น 3 แปลงร่างและท่าวิ่ง แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C8, iron_form("d")),
+    ("down", "ท่าล้ม", "เกราะเหล็ก แผ่น 4 โดนตี ล้ม นอน ลุก แนบแผ่น 1", _C8, _REF + "draw 6 more poses of him, always in the full transformed look, " + _PLAIN + """
+1) hit hard in the face, head snapped back, leaning backwards, one foot off the ground
+2) knocked off his feet, falling backwards through the air, arms and legs trailing
+3) lying flat on his back on the ground, knocked out, HEAD ON THE LEFT, feet on the right, visor dark
+4) getting up: down on one knee, one fist on the ground, looking to the right
+5) hovering just off the ground, body upright, both palms pressed down beside his hips, toes pointing down
+6) heavy landing: down on one knee, one fist punched into the ground, the other arm stretched back, head up"""),
+    ("super", "ไม้ตาย", "เกราะเหล็ก แผ่น 5 ไม้ตาย กางปืนยิงทั้งตัว แนบแผ่น 1", _C8, _REF + "draw 6 more poses of his special move, always wearing the full transformed look, " +
+     _PLAIN + """
+1) feet planted wide, both forearms crossed in front of his chest, head low
+2) the two cannon barrels on his back swinging up over his shoulders, arms opening
+3) braced to fire: both cannon barrels locked forward over his shoulders pointing right, both arms stretched to the right with open palms, knees bent
+4) the same firing pose pushed back hard by the recoil, leaning backwards, heels digging in
+5) flying level to the right, body stretched straight, both arms back along his sides, palms open
+6) standing at ease after the shots, barrels folding down, one arm hanging, the other hand resting on his hip, chin up
+Do not draw any beams, fire, smoke or light: they are added in the game."""),
+    ("scene-e", "ฉากแปลงร่าง", "เกราะเหล็ก แผ่น 6 สวมเกราะ 8 ท่า แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C8, _TWO +
+     "Draw how the suit closes round him piece by piece, in 8 poses, in exactly the same pixel-art style, size and scale as the attached pictures. Pure white background, no text, "
+     "no logos, no shadows, no machines, NO fire, sparks, light or glow. Layout: 4 columns x 2 rows, full body, exactly the same size and scale in every cell, well separated with plenty "
+     "of white space, nothing touching the neighbouring pose:\n"
+     "1) normal clothes: standing facing right, holding a small steel remote with one big red button, thumb about to press it, cheeky grin\n"
+     "2) normal clothes: seen from the front, feet on two marks, arms held out to both sides, looking straight ahead\n"
+     "3) seen from the front, same arms-out pose, both steel boots and shin plates on, the rest still normal, looking down at them\n"
+     "4) seen from the front, same arms-out pose, legs and hips in steel, both white arm plates on, his red shirt still showing, bare head\n"
+     "5) seen from the front, same arms-out pose, chest plate with the furnace window closed too, bare head, eyes shut tight as if it pinched him\n"
+     "6) the whole suit but the helmet, seen from the front, fists clenched at his sides, calm face, looking straight ahead\n"
+     "7) complete suit with the helmet closed, flying straight up, arms along his sides, palms down, toes pointing down\n"
+     "8) complete suit, landed facing right, feet wide apart, one arm stretched out to the right with the palm open, the two cannon barrels up over his shoulders\n"
+     f"Normal clothes: {_KID8}."),
+    ("scene-f", "ฉากแปลงร่าง", "เกราะเหล็ก แผ่น 7 แขนกล ปืนใหญ่ กับชิ้นเกราะ (ไม่มีคน) แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C8, _TWO +
+     "Draw ONLY objects, without the man, 6 pictures in exactly the same pixel-art style and colours as the suit in picture 2. Pure white background, no text, no "
+     "logos, no shadows, no fire, no glow. 3 columns x 2 rows, well separated with plenty of white space. An original design:\n"
+     "1) a workshop robot arm reaching in from the left, orange-painted steel with three joints and an open gripper hand at its right end, base at the bottom left\n"
+     "2) exactly the same robot arm holding a power screwdriver instead of the gripper\n"
+     "3) a big old black iron cannon on a wooden carriage with two wheels, facing right, seen from the side\n"
+     "4) a round steel floor platform with two foot marks and a ring of small lamps, seen from slightly above\n"
+     "5) a small steel hand remote with one big red button and a short aerial\n"
+     "6) the loose parts of the suit, separate and not touching: closed helmet, chest plate, two white arm plates, two gauntlets, hip plate, two boots with shin plates, two cannon barrels"),
+    ("scene-g", "ฉากแปลงร่าง", "เกราะเหล็ก แผ่น 8 ภาพซูม แนบ 2 ภาพ: ภาพนี้ กับแผ่น 1", _C8, _TWO +
+     "Draw one picture split into two wide panels, one above the other, the same size, separated by a thick pure white line. Detailed pixel art, strong ice-blue rim light from "
+     "the right, plain pure black background in both panels, no text, no logos, no glow effects.\n"
+     "TOP PANEL: cinematic close-up of his own bare face from the front inside the open helmet, the crimson crown raised above his forehead, eyes sharp, one eyebrow up, confident half smile.\n"
+     "BOTTOM PANEL: cinematic close-up of the same helmet now completely shut, head and shoulders, turned slightly to the right, the wide ice-blue visor band bright, cream scarf flying."),
+    ("title", "ภาพหน้าแรก", "ชุดปืนใหญ่แขนขาว ภาพหน้าแรกของเกม", _C8, """Portrait poster illustration, 3:4 aspect ratio, for the title screen of a 2D beat 'em up game. The attached picture shows the game's pixel-art hero: keep his face, hair, proportions and outfit exactly.
+
+Draw him: a tough, cool young football fan street fighter with short spiky messy black hair, thick sharp black eyebrows, a strong jaw, a red headband with two long tails flying behind him and a cream-white scarf with both ends flying behind him. Outfit (keep exactly): plain red football shirt with short pure white sleeves, white shorts, red socks, white boots. Plain clothes: no number, no badge, no sponsor.
+
+Pose: standing with one boot on the barrel of an old iron cannon, one arm pointing straight out at the viewer, the other fist on his hip, cocky grin, staring straight at the viewer. Full body visible from hair to boots, large in the picture, centred, with a little space above his hair and below his boots.
+
+Background and power: a dark steel workshop at night, orange robot arms and hanging tools in the shadows, behind him the giant dark outline of a steel flying suit with one wide ice-blue shining visor, sparks fall from above. The background gets very dark, almost black, toward all four edges, so the picture can blend into a dark menu.
+
+Art style: bold arcade fighting-game key art that clearly belongs to the same game as the pixel sprites: the same face, the same chunky heroic proportions with a big head (about a quarter of his height), big fists and thick arms, very thick clean black outlines, hard-edged two-tone cel shading, bright saturated colours, crisp high detail. NOT painterly, NOT realistic, NOT soft anime shading.
+
+No text, no letters, no numbers, no logos, no crests, no watermark, no border, no other people in front."""),
+    ("cutin", "ภาพตอนปล่อยไม้ตาย", "ชุดปืนใหญ่แขนขาว ภาพตอนปล่อยไม้ตาย", _C8, """Landscape illustration, 6:5 aspect ratio, art for the super-move cut-in of a 2D beat 'em up game. The attached picture shows the game's pixel-art hero: keep his face, hair, proportions and outfit exactly.
+
+A dramatic close-up from the waist up of a tough, cool young football fan street fighter with short spiky messy black hair, thick sharp black eyebrows, a strong jaw, a red headband with two long tails flying behind him, a cream-white scarf with both ends flying behind him and a plain red football shirt with short pure white sleeves, facing LEFT and turned slightly toward the viewer, filling the picture, his whole head and both hands inside the picture. He shouts an order with one arm thrown forward, the finger pointing, the other hand raised in a salute at his headband. Behind him three old iron cannons fire at once with big orange muzzle flashes. The background is dark, almost black, at its edges.
+
+Art style: bold arcade fighting-game key art that clearly belongs to the same game as the pixel sprites: the same face, the same chunky heroic proportions with a big head, big fists and thick arms, very thick clean black outlines, hard-edged two-tone cel shading, bright saturated colours, crisp high detail. NOT painterly, NOT realistic, NOT soft anime shading.
+
+No text, no letters, no numbers, no logos, no crests, no watermark.""")])
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
-DONE = {"lfc", "manu", "liverpool", "everton", "newcastle"}
+DONE = {"cat", "bird", "lfc", "manu", "liverpool", "everton", "newcastle"}
 KEEP = {"newcastle-1-quay"}
-DONE_IDS = {"cat-form-a", "cat-form-d", "cat-down", "cat-super", "cat-scene-e", "cat-scene-f", "cat-scene-g", "cat-title", "cat-cutin",  # the ninja cat, 26 Dec; sheet b never came
-            "form-gold-a", "form-gold-b", "form-gold-d", "scene-gold-e", "scene-gold-f", "scene-gold-g", "super-gold",  # the scene and the super are made from the form sheets
+DONE_IDS = {"form-gold-a", "form-gold-b", "form-gold-d", "scene-gold-e", "scene-gold-f", "scene-gold-g", "super-gold",  # the scene and the super are made from the form sheets
             "villa-boss", "villa-minion-a", "villa-minion-b", "spurs-boss", "spurs-minion-a", "spurs-minion-b", "city-boss", "city-minion-a", "city-minion-b",
             "sunderland-boss", "sunderland-minion-a", "sunderland-minion-b",
             "form-oni-a", "form-oni-b", "form-oni-d", "scene-oni-e", "scene-oni-f", "scene-oni-g", "down-oni", "super-oni",
@@ -765,7 +845,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["cat", "bird", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["iron", "cat", "bird", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["gold", "oni", "bio"].index(i["id"].split("-")[1]) if t["key"] in ("form", "super", "scene", "down") else 0)

@@ -1,5 +1,5 @@
 """The two shirts made out of kit 1 (red shirt, white shorts, black socks). Both get red socks.
-Kit 6: white sleeves. Kit 7: red shorts, so he is red from head to foot.
+Kit 8: white sleeves. Kit 7: red shorts, so he is red from head to foot.
 
 usage: python3 -I tools/make_kit_redwhite.py <godot/assets>
 SLEEVES holds one outline per sleeve for every drawing; only the red inside an outline changes, so they are drawn loosely.
@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 A = sys.argv[1] + "/kits"
-for k in (6, 7):
+for k in (8, 7):
     os.makedirs(f"{A}/{k}", exist_ok=True)
 
 
@@ -113,9 +113,9 @@ for p in sorted(glob.glob(f"{A}/1/*.png")):
         white &= lab == np.argmax(np.bincount(lab[hips]))
     v = lum[..., None] / 235.0
     all_red[white, :3] = np.clip(np.array([226, 44, 36]) * np.clip(v ** 1.5, .25, 1.05), 0, 240)[white].astype(np.uint8)
-    Image.fromarray(out).save(f"{A}/6/{n}.png")
+    Image.fromarray(out).save(f"{A}/8/{n}.png")
     Image.fromarray(all_red).save(f"{A}/7/{n}.png")
-for k in (6, 7):
+for k in (8, 7):
     shutil.copy(f"{A}/1/meta.json", f"{A}/{k}/meta.json")
 
 # plain cut-in portraits until they are painted (art/title): his big picture on dark red rays
@@ -125,7 +125,7 @@ ang = np.arctan2(yy - 260, xx - 300)
 ray = (np.sin(ang * 14) > 0).astype(float)
 far = np.hypot(xx - 300, yy - 260) / 330
 bg = np.dstack([60 + 90 * ray, 8 + 10 * ray, 14 + 14 * ray]) * np.clip(1.15 - far * .8, .12, 1)[..., None]
-for k in (7,):  # kit 6 has its painting (make_title_kits.py)
+for k in (8,):  # kit 7 has its painting (make_title_kits.py)
     pic = Image.fromarray(np.dstack([bg, np.full((H, W), 255)]).astype(np.uint8), "RGBA")
     him = Image.open(f"{A}/{k}/art.png")  # not turned round: he has a number on his chest
     him = him.resize((him.width * 2, him.height * 2), Image.NEAREST)
