@@ -1,9 +1,11 @@
 """Build a real 6-step walk (walk6_0-5) for the foes whose sheet only had one stride and one sprint pose.
 
-usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg>[=<head extra>[=long|=slim|=thin|=stone|=skirt|=RRGGBB|=wipe:x0,y0,x1,y1]] ...
+usage: python3 tools/make_foe_walk.py <godot/assets> <key>=<sheet.jpg>[=<head extra>[=long|=slim|=thin|=stone|=skirt|=RRGGBB|=wipe:x0,y0,x1,y1|=hip:N|=bare:RRGGBB]] ...
 <head extra>: stance height over that of a normal foe with the same body (1.1 for a very big head).
 RRGGBB: colour of the shorts, when something hangs over them and the sampled colour is wrong.
 wipe: a box of the sheet painted white first (a flag that hangs down to his feet).
+hip: move both hips N px back (minus: forward), for a body that is drawn further to the front than usual.
+bare: only his near leg is bandaged; on the far one the bandage becomes a sock of this colour.
 slim: long trousers on thin legs.
 thin: shorts on thin legs.
 stone: grey plates on his knees.
@@ -143,7 +145,7 @@ def skirt(assets, key, sheet):
     print(key, "skirt ok")
 
 
-def run(assets, key, sheet, extra=1.0, long=False, dye="", slim=0, stone=False, wipe=None):
+def run(assets, key, sheet, extra=1.0, long=False, dye="", slim=0, stone=False, wipe=None, hip=0, bare=""):
     st, w1 = poses(sheet, extra, wipe)
     up = st.height - HT  # the part of a big head that sticks out above the normal height
     st = st.crop((foot_x(st) - 10, up, st.width, st.height))
@@ -160,6 +162,13 @@ def run(assets, key, sheet, extra=1.0, long=False, dye="", slim=0, stone=False, 
         keep |= ndimage.binary_closing(np.pad(keep, 20), iterations=12)[20:-20, 20:-20]
     s[..., 3] = np.where(keep, s[..., 3], 0)
     lower = Image.fromarray(s, "RGBA")
+    other = lower
+    if bare:
+        n = np.asarray(lower).copy()
+        cloth = (n[..., :3].min(2) > 95) & (np.ptp(n[..., :3].astype(int), 2) < 60) & (yy < 440)
+        c = np.array([int(bare[i:i + 2], 16) for i in (0, 2, 4)])
+        n[..., :3] = np.where(cloth[..., None], (c * (n[..., :3].max(2) / 255.0)[..., None]).astype(np.uint8), n[..., :3])
+        other = Image.fromarray(n, "RGBA")
     t = np.asarray(st)[292:318, 110:230]
     t = t[t[..., 3] > 0][:, :3]
     col = np.percentile(t, 60, axis=0).astype(int)
@@ -175,12 +184,12 @@ def run(assets, key, sheet, extra=1.0, long=False, dye="", slim=0, stone=False, 
     meta = json.load(open(f"{assets}/meta.json"))
     M = meta["foes"][key]
     f = Image.open(f"{assets}/foes/{key}/stance.png").height / (HT * extra)
-    cx = PAD + sum(HIPS) / 2
+    cx = PAD + hip + sum(HIPS) / 2
     for i in range(6):
         im = Image.new("RGBA", size, (0, 0, 0, 0))
         for j, sh in ((1, .74), (0, 1)):
             th, kn = CYC[(i + 3 * j) % 6]
-            im.alpha_composite(leg(lower, col, (PAD + HIPS[j], PAD + HIP_Y), th, kn, size, sh, long, slim))
+            im.alpha_composite(leg(other if j else lower, col, (PAD + hip + HIPS[j], PAD + HIP_Y), th, kn, size, sh, long, slim))
         im.alpha_composite(Image.fromarray(u, "RGBA"), (PAD - dx, PAD - up1))
         out = im.convert("RGBa").resize((round(size[0] * f), round(size[1] * f)), Image.LANCZOS).convert("RGBA")
         q = np.asarray(out).copy()
@@ -200,4 +209,5 @@ for arg in sys.argv[2:]:
         skirt(sys.argv[1], k, p)
         continue
     run(sys.argv[1], k, p, float(x[0]) if x else 1.0, "long" in x or "slim" in x, next((c for c in x[1:] if len(c) == 6), ""), 10 if "slim" in x else 15 if "thin" in x else 0, "stone" in x,
-        next((tuple(map(int, c[5:].split(","))) for c in x if c.startswith("wipe:")), None))
+        next((tuple(map(int, c[5:].split(","))) for c in x if c.startswith("wipe:")), None),
+        next((int(c[4:]) for c in x if c.startswith("hip:")), 0), next((c[5:] for c in x if c.startswith("bare:")), ""))

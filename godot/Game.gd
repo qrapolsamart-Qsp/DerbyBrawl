@@ -343,7 +343,9 @@ const Story := preload("res://Story.gd")
 var tale := Story.new()  # the talking scenes
 const Odd := preload("res://Odd.gd")
 const Preed := preload("res://Preed.gd")
+const Reds := preload("res://Reds.gd")
 var preed := Preed.new()  # the last boss
+var reds := Reds.new()  # Liverpool's four extra men
 var odd := Odd.new()  # the strange things to pick up
 var story := false  # this run is the story, not a single ground picked off the map
 var custNew := false  # the name and shirt screen is the first step of a new story
@@ -649,6 +651,7 @@ func _ready() -> void:
 	oni.setup(self)
 	tale.g = self
 	preed.g = self
+	reds.g = self
 	goldm = GoldMorph.new()
 	add_child(goldm)
 	goldm.setup(self)
@@ -1633,6 +1636,7 @@ func startStage(i: int) -> void:
 	props = mkProps(i)
 	odd.clear()
 	preed.clear()
+	reds.clear()
 	balls = []
 	items = []
 	fx = []
@@ -1736,13 +1740,23 @@ func mkFoe(k: String, x: float, y: float) -> Ent:
 		e.look = "gkc" if k == "c" else "gkt"
 	elif "anx".contains(k):
 		e.look = {a = "gcel", n = "gnews", x = "gex"}[k]
-	elif si == 1 or si == 2:
+	elif si == 1 and (k == "s" or k == "g"):
+		e.look = reds.look(k)
+		if e.look == "g2": e.look = ""
+		else:
+			e.nm = LOOK_NM.get(e.look, Reds.NAMES.get(e.look, ""))
+			e.f = f.duplicate()
+			e.f.erase("dash")
+			if Reds.HP.has(e.look):
+				e.hp = round(Reds.HP[e.look] * m)
+				e.mx_hp = e.hp
+	elif si == 2:
 		if k == "s":
-			e.look = "g2b" if si == 1 else "g3b"
-		elif k == "b" and si == 2:
+			e.look = "g3b"
+		elif k == "b":
 			e.look = "g3c"
 		elif k == "g":  # every third one, starting with the second
-			if look_i % 3 == 1: e.look = "g2c" if si == 1 else "g3c"
+			if look_i % 3 == 1: e.look = "g3c"
 			look_i += 1
 		if e.look != "":
 			e.nm = LOOK_NM[e.look]
@@ -2765,7 +2779,7 @@ func upPlayer() -> void:
 		"idle", "walk":
 			if mx != 0:
 				p.face = mx
-			var spd: float = h.spd * (.42 if gooT > 0 else 1.0) * (1.35 if hasPower("speed") else 1.0)
+			var spd: float = h.spd * (.42 if gooT > 0 else 1.0) * (1.35 if hasPower("speed") else 1.0) * reds.pace()
 			p.x += mx * spd
 			p.y += my * spd * .7
 			p.state = "walk" if (mx != 0 or my != 0) else "idle"
@@ -4002,6 +4016,7 @@ func upFoe(e: Ent) -> void:
 		"ult":
 			_boss_ult(e)
 		"blow", "deal", "offside", "rewind": preed.step(e)
+		"poach", "whirl", "blast", "tale", "mags", "wipe": reds.step(e)
 		"atk":
 			var at := 12 if boss else hitAt()
 			if e.t >= at and e.t <= at + 3:
@@ -4109,7 +4124,7 @@ func upFoe(e: Ent) -> void:
 				e.face = 1 if pdx > 0 else -1
 			if e.t == 28: whoosh(1.3)
 			if e.t >= 30 and e.t <= 34:
-				strike(e, [P], {gcel = 74.0, gnews = 132.0, g11b = 132.0, gex = 88.0}.get(e.look, 100.0), e.dmg * (1.2 if e.look in ["gnews", "g11b"] else 1.5), true, 16.0 if e.look in ["gnews", "g11b"] else 24.0)
+				strike(e, [P], {gcel = 74.0, gnews = 132.0, g11b = 132.0, gex = 88.0, g2g = 84.0}.get(e.look, 100.0), e.dmg * (1.2 if e.look in ["gnews", "g11b"] else 1.5), true, 16.0 if e.look in ["gnews", "g11b"] else 24.0)
 			if e.t == 31 and e.look == "g7":
 				shake = maxf(shake, 5)
 				thud(1.0)
@@ -4574,6 +4589,7 @@ func upBalls() -> void:
 		b.life -= 1
 		b.x += b.vx
 		b.r += b.vx * .06
+		if b.has("heavy"): reds.ball(b)
 		if b.has("tray"):
 			b.vx += b.tray
 			if absf(b.vx) < .2: b.hit2 = true  # on the way back it can hit once more
@@ -4635,6 +4651,7 @@ func waveR(t: int) -> float:
 
 func upHaz() -> void:
 	if gooT > 0: gooT -= 1
+	reds.tick()
 	for h in haz:
 		h.t += 1
 		var kind: String = h.get("kind", "")
@@ -6686,6 +6703,7 @@ func drawBoss1(e: Ent) -> void:
 func _fan_special(e: Ent, adx: float, ady: float) -> bool:
 	if e.x < cam + 12 or e.x > cam + W - 12 or P.hp <= 0 or P.state == "down":
 		return false
+	if Reds.NAMES.has(e.look): return reds.special(e, adx, ady)
 	match e.look:
 		"gst", "gtv":
 			if e.ucd <= 0 and e.gcd <= 0 and adx > 90 and adx < 430 and e.x > cam + 80 and e.x < cam + W - 80 and randf() < .12:
@@ -6942,6 +6960,7 @@ func foeFrame(e: Ent, key: String) -> String:
 	var t := e.t
 	var gr := key[0] == "g"
 	var mi := key[0] == "m"
+	if Reds.NAMES.has(key) and (e.state in Reds.STATES or e.state in ["smash", "dizzy"]): return reds.frame(e)
 	match e.state:
 		"walk":
 			if gr and FS[key].has("walk6_0"): return "walk6_%d" % (fl((e.wd + absf(e.oy) * 5) / 14.0) % 6)
@@ -7141,10 +7160,11 @@ func drawFS(e: Ent, key: String) -> void:
 		elif dazed(e): lean = dazeLean(e) * e.face
 		var low := 10.0 if k == "dive" and e.state == "slide" else 0.0
 		var sq := splatK(e)
-		xf(Transform2D(lean * e.face, Vector2(-e.face * s * sq, s * (2 - sq)), 0, Vector2(roundf(e.x), roundf(e.y - e.z + low))))
+		xf(Transform2D(lean * e.face, Vector2(-(reds.turned(e)) * s * sq, s * (2 - sq)), 0, Vector2(roundf(e.x), roundf(e.y - e.z + low))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(foeTint(e)))
 		xr()
 	if key == "b11": preed.over(e)
+	if Reds.NAMES.has(key): reds.over(e)
 	if e.state == "shield" and not FS[key].has("shield"):
 		if key == "g3c": drawBoard(e)
 		else: drawShield(e)
@@ -7262,6 +7282,7 @@ func drawBall(b: Dictionary) -> void:
 	var s: float = b.get("fire", 1.0)
 	ell(b.x, b.y, 9 * s, 3 * s, Color(0, 0, 0, .3))
 	var c := Vector2(b.x, b.y - b.z - 8)
+	if reds.draw_ball(b, c): return
 	if b.has("egg"):
 		xf(Transform2D(b.r * 1.4, c))
 		ell(0, 0, 12.5, 9.5, "#4a3a2a")
@@ -8159,6 +8180,7 @@ func _draw() -> void:
 	for e in foes:
 		if dazed(e): drawStars(e)
 	if P.stun > 0: drawStars(P)
+	reds.draw_player()
 	if P.combo == 2 and P.la < CHAIN_T and chainHit and P.state in ["atk", "idle", "walk"]:
 		var up = airTgt(P)
 		if up != null: stext(kb_name("k") + " วอลเลย์!", up.x, up.y - up.z - 118, 22, "#ffd23f")

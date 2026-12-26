@@ -1,7 +1,8 @@
 """Cut a new team's sheet (4 columns x 3 rows, white background, facing left) into foe frames.
 
 usage: python3 -I tools/cut_team_sheet.py <godot/assets> <art dir> [key ...]     (then make_foe_walk.py for the walks:
-       g6=...=1.0=long=84303F g6b=...=1.0=slim b6=...=1.0, g9 b9 g10 b10 =1.0, g9b g10b =1.0=long, g8 =1.0, b8 =1.0=stone, g8b =1.0=skirt, gcel =1.0=slim=DFE2EA, g11 =1.0=wipe:322,190,376,273, b11 =1.0, g11b =1.0=long, gnews =1.0, gex =1.0=stone)
+       g6=...=1.0=long=84303F g6b=...=1.0=slim b6=...=1.0, g9 b9 g10 b10 =1.0, g9b g10b =1.0=long, g8 =1.0, b8 =1.0=stone, g8b =1.0=skirt, gcel =1.0=slim=DFE2EA, g11 =1.0=wipe:322,190,376,273, b11 =1.0, g11b =1.0=long, gnews =1.0, gex =1.0=stone,
+       g2d g2e =1.15=C83734=hip:-30, g2f =1.15=stone=C83734=hip:-30=bare:D83A36, g2g =1.15=long=838282=hip:-30)
 SHEETS: frame names in reading order with the pose's own middle (px on the sheet: between the feet, or the torso
 when a foot is off the ground; None = middle of the picture) and how far off the ground it is drawn.
 Every pose of a sheet has the same scale: the stance becomes HEIGHT px tall.
@@ -56,6 +57,15 @@ SHEETS = {
                     ("shout", 150), ("whip", 480), ("prep", 730), ("throw", 1078)]),
     "gex": (128, [("stance", 150), ("walk1", 430), ("walk2", 717), ("atk", 1026), ("hurt", 150), ("dive", None, 18), ("getup", 735), ("lie", None),
                   ("point", 170), ("slide", None), ("ache", 730), ("smash", 1010)]),
+    # Liverpool's four extra men
+    "g2d": (138, [("stance", 150), ("walk1", 432), ("walk2", 717), ("atk", 1026), ("hurt", 145), ("dive", None, 18), ("getup", 725), ("lie", None),
+                  ("crouch", 155), ("run", 440), ("shot", 745), ("hush", 1016)]),
+    "g2e": (122, [("stance", 150), ("walk1", 432), ("walk2", 717), ("atk", 1026), ("hurt", 145), ("dive", None, 18), ("getup", 725), ("lie", None),
+                  ("spin", 145), ("heel", 440), ("dizzy", 740), ("sick", 1015)]),
+    "g2f": (128, [("stance", 150), ("walk1", 432), ("walk2", 717), ("atk", 1026), ("hurt", 145), ("dive", None, 18), ("getup", 725), ("lie", None),
+                  ("wind", 150), ("shot", 440), ("hop", 745), ("proud", 1015)]),
+    "g2g": (124, [("stance", 150), ("walk1", 432), ("walk2", 717), ("atk", 1026), ("hurt", 145), ("dive", None, 18), ("getup", 725), ("lie", None),
+                  ("tell", 140), ("whack", 470), ("throw", 760), ("wipe", 1012)]),
     # the VAR room
     "g11": (128, [("stance", 148), ("walk1", 434), ("walk2", 712), ("atk", 1030), ("hurt", 145), ("dive", None, 18), ("getup", 725), ("lie", None, -14),
                   ("prep", 148), ("smash", 475)]),
@@ -70,7 +80,7 @@ MIRROR = {("gcel", "slap"), ("gex", "hurt"), ("gex", "dive"), ("g11b", "smash")}
 
 
 # paper shut in by an arm, a lasso or a pair of legs: white spots of at least so many px are cut out too
-POCKET = {"g11": 55, "g11b": 55, "b11": 600}
+POCKET = {"g2d": 55, "g2e": 55, "g2f": 55, "g2g": 1500, "g11": 55, "g11b": 55, "b11": 600}
 
 
 def pockets(a, least):
