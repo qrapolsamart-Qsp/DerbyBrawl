@@ -694,7 +694,7 @@ func _ready() -> void:
 	musicP = AudioStreamPlayer.new()
 	musicP.volume_db = -80
 	add_child(musicP)
-	for m in ["stage1", "stage2", "stage3", "stage4", "stage5", "stage6", "stage7", "stage8", "stage9", "stage10", "boss"]:
+	for m in ["stage1", "stage2", "stage3", "stage4", "stage5", "stage6", "stage7", "stage8", "stage9", "stage10", "stage11", "boss"]:
 		var ms: AudioStreamOggVorbis = load("res://assets/music/%s.ogg" % m)
 		ms.loop = true
 		MUSIC[m] = ms
@@ -1636,7 +1636,7 @@ func startStage(i: int) -> void:
 	balls = []
 	items = []
 	fx = []
-	music_want = "stage%d" % (i + 1) if i < 10 else "stage4"
+	music_want = "stage%d" % (i + 1)
 	st_combo = 0
 	nSw = 0
 	nLand = 0
