@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/cutin_k3.png-8788f75063c064b46d71a86b9bbfd2a8
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

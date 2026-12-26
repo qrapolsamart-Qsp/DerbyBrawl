@@ -2801,7 +2801,7 @@ func upPlayer() -> void:
 				p.pcd = 26
 			elif p.t >= (13 if fin else 10) and bufT > 0 and buf == "k" and chainKick(p) != "":  # a landed punch flows straight into the kick
 				startChainKick(p)
-			elif p.t >= ((10 if injT > 0 else 20) if fin else (10 if injT > 0 else 14)):
+			elif p.t >= ((10 if injT > 0 else (15 if hasPower("speed") else 20)) if fin else (10 if injT > 0 or hasPower("speed") else 14)):
 				if p.hs.is_empty() and sayCd <= 0 and randf() < .3: missed(p)
 				setst(p, "idle")
 		"dash":
@@ -3427,7 +3427,7 @@ func superStep(p: Ent) -> void:
 				burst(p.x, p.y, 60, 34, ICE_COLS, 9.0)
 				snd(1300, .5, "sine", .05)
 				for e in foes.duplicate():
-					if onScreen(e) and hit(p, e, 16, false, sg1(e.x - p.x) * 2) and e.hp > 0 and not e.state in ["groggy", "down"]:
+					if onScreen(e) and hit(p, e, 26, false, sg1(e.x - p.x) * 2) and e.hp > 0 and not e.state in ["groggy", "down"]:
 						e.frz = 85 if is_boss(e) else 200
 						e.burn = 0
 						setst(e, "frozen")
