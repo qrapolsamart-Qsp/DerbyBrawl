@@ -1,10 +1,10 @@
 """Cut OiL's recording of the minions' lines into one clip per script line.
 
-usage: python3 -I tools/cut_voice_lines.py <recording.m4a> <godot/assets/sfx/vo>
+usage: python3 -I tools/cut_voice_lines.py <recording.m4a> <godot/assets/sfx/vo> [set ...]
 
 Needs ffmpeg and numpy. The times below are listed per recording and picked by the file's name; line numbers
 are those of the voice script (set.line). STYLE picks how each line is tuned; anything not listed is "cheeky",
-and the hero's answers (sets 8 and 10, cut from the game again: they came too long after the tease) are "hero".
+and the hero's answers (sets 8 and 10, cut from the game again: they came too long after the tease; set 11 is what he shouts while stomping) are "hero".
 """
 import os
 import subprocess
@@ -40,6 +40,9 @@ CUTS = {
         "8.13": (82.9, 84.75), "8.14": (87.8, 89.5), "8.15": (93.4, 95.6), "8.16": (99.0, 100.15),
         "8.17": (103.05, 105.45), "8.18": (109.1, 110.55), "8.19": (115.7, 118.1), "8.20": (122.7, 124.8),
         "8.21": (127.85, 128.8), "8.22": (129.5, 131.65),
+        # set 11: short cries for the stomp, words lifted out of the answers (see also recording 5)
+        "11.4": (69.86, 70.17), "11.5": (59.92, 60.37), "11.6": (105.09, 105.42), "11.7": (58.93, 59.33),
+        "11.8": (4.6, 6.1),
     },
     "My recording 5": {
         "9.1": (0.3, 6.1), "10.1": (7.3, 9.45), "9.2": (11.9, 16.0), "10.2": (18.7, 20.55),
@@ -50,6 +53,8 @@ CUTS = {
         "9.11": (93.05, 95.3), "10.11": (96.2, 98.2), "9.12": (100.3, 102.4), "10.12": (104.1, 107.15),
         "9.13": (108.85, 109.5), "10.13": (109.9, 110.85), "9.14": (111.75, 113.75), "10.14": (114.2, 115.3),
         "9.15": (116.25, 117.15), "10.15": (117.8, 119.25), "9.16": (120.2, 121.9), "10.16": (123.3, 125.7),
+        "11.1": (124.42, 124.65), "11.2": (124.96, 125.17), "11.3": (125.36, 125.68), "11.9": (109.9, 110.85),
+        "11.10": (114.2, 115.3),
     },
 }
 STYLE = {"4.3": "clean", "4.4": "clean", "5.4": "megaphone", "5.5": "megaphone"}
@@ -140,17 +145,19 @@ def level(x, target=-12.0):  # same loudness for every line, peaks rounded off i
     return x * .92
 
 
-def main(src, out):
+def main(src, out, *sets):
     os.makedirs(out, exist_ok=True)
     raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", src, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
                          check=True, capture_output=True).stdout
     clean = denoise(np.frombuffer(raw, np.float32).astype(np.float64)).astype("<f4")
     for n, (s, e) in CUTS[os.path.splitext(os.path.basename(src))[0]].items():
+        if sets and n.split(".")[0] not in sets:
+            continue
         s, e = max(0, s - .06), e + .14
         x = clean[int(s * SR):int(e * SR)].copy()
         if int(n.split(".")[0]) >= 8:
             x = tighten(x)
-        af = CLEAN + TUNE[STYLE.get(n, "hero" if n.split(".")[0] in ("8", "10") else "cheeky")]
+        af = CLEAN + TUNE[STYLE.get(n, "hero" if n.split(".")[0] in ("8", "10", "11") else "cheeky")]
         if n in FAST:
             af += f",atempo={FAST[n]}"
         raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-af",
@@ -169,4 +176,4 @@ def main(src, out):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:])

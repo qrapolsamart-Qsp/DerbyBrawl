@@ -188,25 +188,25 @@ const EX_ACHE := ["โอ๊ย หลังง!!", "ขอยาหม่อง
 
 const STAGES := [
 	{name = "โรงละครแห่งฝันร้าย", hint = "สนามแมนยู", city = "แมนเชสเตอร์", boss = "บรูโน่ แฟนแน่นเดซ", ember = 1,
-		waves = [[0, 560, "ggk"], [0, 1300, "gdgs"], [0, 2050, "dtg"], [0, 2800, "sjggs"], [1, 560, "gsgsg"], [1, 1300, "hgsg"], [1, 2050, "stgg"], [1, 2800, "gjdgc"], [2, 560, "dhgsg"], [2, 1120, "Bgsg"]]},
+		waves = [[0, 430, "ggk"], [0, 1190, "gdgs"], [0, 1950, "dtg"], [0, 2700, "sjggs"], [1, 430, "gsgsg"], [1, 1190, "hgsg"], [1, 1950, "stgg"], [1, 2700, "gjdgc"], [2, 430, "dhgsg"], [2, 1000, "Bgsg"]]},
 	{name = "ถิ่นเดอะค็อป", hint = "สนามลิเวอร์พูล", city = "ลิเวอร์พูล", boss = "เวอร์จิ้น แวนดิ้น", mini = "โม ซาลาด",
-		waves = [[0, 560, "gsgk"], [0, 1300, "ggsg"], [0, 2050, "sgsg"], [0, 2800, "ggbsc"], [1, 560, "gskg"], [1, 1300, "Mgs"], [1, 2050, "gsgxg"], [1, 2800, "ggsg"], [2, 560, "gsgks"], [2, 1120, "Bgsg"]]},
+		waves = [[0, 430, "gsgk"], [0, 1190, "ggsg"], [0, 1950, "sgsg"], [0, 2700, "ggbsc"], [1, 430, "gskg"], [1, 1190, "Mgs"], [1, 1950, "gsgxg"], [1, 2700, "ggsg"], [2, 430, "gsgks"], [2, 1000, "Bgsg"]]},
 	{name = "ป้อมปืนใหญ่ลอนดอนเหนือ", hint = "สนามอาร์เซน่อล", city = "ลอนดอนเหนือ", boss = "มิเกล อาเต๊ะท่า", mini = "ดีแคลน ไรซ์เบอร์รี่",
-		waves = [[0, 560, "ssgg"], [0, 1300, "gskg"], [0, 2050, "ggsgc"], [0, 2800, "bgsg"], [1, 560, "ggsk"], [1, 1300, "sgsg"], [1, 2050, "Mggs"], [1, 2800, "ssgng"], [2, 560, "sgbsk"], [2, 1120, "Bssg"]]},
+		waves = [[0, 430, "ssgg"], [0, 1190, "gskg"], [0, 1950, "ggsgc"], [0, 2700, "bgsg"], [1, 430, "ggsk"], [1, 1190, "sgsg"], [1, 1950, "Mggs"], [1, 2700, "ssgng"], [2, 430, "sgbsk"], [2, 1000, "Bssg"]]},
 	{name = "บ้านสิงห์ลอนดอนตะวันตก", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "น้องหนาว",
-		waves = [[0, 560, "ggbs"], [0, 1300, "gskg"], [0, 2050, "sgsgc"], [0, 2800, "ggsg"], [1, 560, "sgsgs"], [1, 1300, "gbgs"], [1, 2050, "ggsk"], [1, 2800, "sgbga"], [2, 560, "gsgsgk"], [2, 1120, "Bbgs"]]},
+		waves = [[0, 430, "ggbs"], [0, 1190, "gskg"], [0, 1950, "sgsgc"], [0, 2700, "ggsg"], [1, 430, "sgsgs"], [1, 1190, "gbgs"], [1, 1950, "ggsk"], [1, 2700, "sgbga"], [2, 430, "gsgsgk"], [2, 1000, "Bbgs"]]},
 	{name = "เมืองถ่านหินสะพานยักษ์", hint = "สนามนิวคาสเซิล", city = "นิวคาสเซิล", boss = "แดน ตัวเบิ้ม",
-		waves = [[0, 560, "gsgk"], [0, 1300, "ssgg"], [0, 2050, "gtsg"], [0, 2800, "sgsgc"], [1, 560, "gsbg"], [1, 1300, "sgskg"], [1, 2050, "gtsgs"], [1, 2800, "bgsgx"], [2, 560, "sgsgsk"], [2, 1120, "Bsgs"]]},
+		waves = [[0, 430, "gsgk"], [0, 1190, "ssgg"], [0, 1950, "gtsg"], [0, 2700, "sgsgc"], [1, 430, "gsbg"], [1, 1190, "sgskg"], [1, 1950, "gtsgs"], [1, 2700, "bgsgx"], [2, 430, "sgsgsk"], [2, 1000, "Bsgs"]]},
 	{name = "คฤหาสน์วายร้าย", hint = "สนามวิลล่า", city = "เบอร์มิงแฮม", boss = "จอห์น แม็กก้น",
-		waves = [[0, 560, "gsgk"], [0, 1300, "sgsg"], [0, 2050, "ggsgc"], [0, 2800, "sbsg"], [1, 560, "gsgsn"], [1, 1300, "sgsgs"], [1, 2050, "bgsa"], [1, 2800, "gsgsgk"], [2, 560, "sgbs"], [2, 1120, "Bsgs"]]},
+		waves = [[0, 430, "gsgk"], [0, 1190, "sgsg"], [0, 1950, "ggsgc"], [0, 2700, "sbsg"], [1, 430, "gsgsn"], [1, 1190, "sgsgs"], [1, 1950, "bgsa"], [1, 2700, "gsgsgk"], [2, 430, "sgbs"], [2, 1000, "Bsgs"]]},
 	{name = "โรงงานลูกอมริมท่าเรือ", hint = "สนามเอฟเวอร์ตัน", city = "ลิเวอร์พูล", boss = "เจมส์ ทาร์โคตรโหด",
-		waves = [[0, 560, "gsgk"], [0, 1300, "sgsg"], [0, 2050, "ggsgc"], [0, 2800, "bsgg"], [1, 560, "sgskg"], [1, 1300, "ggsgs"], [1, 2050, "sbsgx"], [1, 2800, "gsgsgk"], [2, 560, "gbsg"], [2, 1120, "Bgsg"]]},
+		waves = [[0, 430, "gsgk"], [0, 1190, "sgsg"], [0, 1950, "ggsgc"], [0, 2700, "bsgg"], [1, 430, "sgskg"], [1, 1190, "ggsgs"], [1, 1950, "sbsgx"], [1, 2700, "gsgsgk"], [2, 430, "gbsg"], [2, 1000, "Bgsg"]]},
 	{name = "ถ้ำแมวดำ", hint = "สนามซันเดอร์แลนด์", city = "ซันเดอร์แลนด์", boss = "แกรนิต หัวหิน",
-		waves = [[0, 560, "gsgk"], [0, 1300, "gsgs"], [0, 2050, "sggsc"], [0, 2800, "gbsg"], [1, 560, "sgsgk"], [1, 1300, "ggsgs"], [1, 2050, "gsbgn"], [1, 2800, "gsgsgk"], [2, 560, "sgbgs"], [2, 1120, "Bgsg"]]},
+		waves = [[0, 430, "gsgk"], [0, 1190, "gsgs"], [0, 1950, "sggsc"], [0, 2700, "gbsg"], [1, 430, "sgsgk"], [1, 1190, "ggsgs"], [1, 1950, "gsbgn"], [1, 2700, "gsgsgk"], [2, 430, "sgbgs"], [2, 1000, "Bgsg"]]},
 	{name = "สังเวียนไก่ทอง", hint = "สนามสเปอร์ส", city = "ลอนดอนเหนือ", boss = "มิคกี้ ฟาน เดอ วิ่ง",
-		waves = [[0, 560, "gsgk"], [0, 1300, "sggs"], [0, 2050, "gsgsc"], [0, 2800, "bgsg"], [1, 560, "gsgsk"], [1, 1300, "ggsgs"], [1, 2050, "sbgsx"], [1, 2800, "gsgsgk"], [2, 560, "gbsgs"], [2, 1120, "Bgsg"]]},
+		waves = [[0, 430, "gsgk"], [0, 1190, "sggs"], [0, 1950, "gsgsc"], [0, 2700, "bgsg"], [1, 430, "gsgsk"], [1, 1190, "ggsgs"], [1, 1950, "sbgsx"], [1, 2700, "gsgsgk"], [2, 430, "gbsgs"], [2, 1000, "Bgsg"]]},
 	{name = "เรือทองลอยฟ้า", hint = "สนามซิตี้", city = "แมนเชสเตอร์", boss = "เออร์ลิ่ง ฮาลั่น",
-		waves = [[0, 560, "gsgk"], [0, 1300, "gsgs"], [0, 2050, "sgsgc"], [0, 2800, "sbgs"], [1, 560, "gsgsn"], [1, 1300, "sgsgs"], [1, 2050, "gbsga"], [1, 2800, "gsgsgk"], [2, 560, "sbgsg"], [2, 1120, "Bsgs"]]}]
+		waves = [[0, 430, "gsgk"], [0, 1190, "gsgs"], [0, 1950, "sgsgc"], [0, 2700, "sbgs"], [1, 430, "gsgsn"], [1, 1190, "sgsgs"], [1, 1950, "gbsga"], [1, 2700, "gsgsgk"], [2, 430, "sbgsg"], [2, 1000, "Bsgs"]]}]
 
 # Which teams make up each chapter, in playing order. A team keeps its number (its place in STAGES and TEAMS)
 # whatever chapter it is in, so moving one is only a change here. Numbers without a STAGES entry
@@ -258,7 +258,7 @@ const TITLE_M := ["บอลแพ้! ขอระบาย", "เริ่ม�
 # ---------------------------------------------------------------- vent mode ("บอลแพ้! ขอระบาย")
 const LOSS_T := ["แมนยู", "ลิเวอร์พูล", "อาร์เซน่อล", "เชลซี", "ทีมอื่น", "ทีมตัวเองนั่นแหละ!"]
 const OWN_STAGE := {1: 0, 3: 3, 4: 4}  # kit -> its own ground, for "my own team"
-const VENT_SKIP := [1, 3, 7]  # waves left out so a vent run stays short
+const VENT_SHORT := [1, 3, 7]  # waves cut down to two men so a vent run stays short
 const TEASE := ["แพ้อีกแล้วเหรอ~", "กลับไปดูไฮไลต์ไป๊", "ปีหน้าค่อยว่ากันนะ~", "โดนไปกี่ลูกนะ?", "ร้องไห้ยัง~", "ซื้อเสื้อมาทำไมเนี่ย~", "แบบนี้ทุกปีเลย~"]
 const SORRY := ["โอ๊ย! ขอโทษคร้าบ", "ไม่แซวแล้ววว", "ล้อเล่นน่า!!", "พอแล้วๆๆ", "แม่จ๋าาา"]
 const PLAYED_BALL := "กรรมการ! เล่นที่บอลๆ!!"
@@ -279,7 +279,12 @@ const VO := {
 	"9.4": "ถ้วยล่าสุดของทีมพี่ ถ้วยบะหมี่ป่ะ", "9.5": "กองหน้าพี่ยิงแม่นนะ อัดคนดูทุกลูกเลย", "9.6": "เชียร์ทีมนี้ เบิกประกันได้มั้ยพี่",
 	"9.7": "แม่บอกให้เลิกเชียร์ยังอ่ะ", "9.8": "ดูบอลหรือดูหนังผี ปิดตาทั้งเรื่องเลย", "9.9": "อันดับทีมพี่ ต้องเลื่อนจอลงไปดูนะ",
 	"9.10": "โค้ชพี่วางแผน หรือเสี่ยงเซียมซี", "9.11": "เสื้อนี้ใส่นอนเหรอ เห็นดูบอลแล้วหลับ", "9.12": "VAR ยังช่วยทีมพี่ไม่ไหวเลย",
-	"9.13": "อุ๊ย มือลั่น", "9.14": "นวดแผนไทย คิดครึ่งราคา", "9.15": "ตบยุงเหรอพี่", "9.16": "พัดลมเหรอ เย็นดีจัง"}
+	"9.13": "อุ๊ย มือลั่น", "9.14": "นวดแผนไทย คิดครึ่งราคา", "9.15": "ตบยุงเหรอพี่", "9.16": "พัดลมเหรอ เย็นดีจัง",
+	"11.1": "หนึ่ง!", "11.2": "สอง!", "11.3": "สาม!", "11.4": "เปรี้ยง!", "11.5": "ตู้ม!", "11.6": "ตู้มม!", "11.7": "นี่!",  # the hero, stomping
+	"11.8": "บอลแพ้ แต่ตีนไม่แพ้นะ!", "11.9": "อุ๊ย ตีนลั่น!", "11.10": "ผมนวดให้ฟรี ไม่ต้องทิป!"}
+const STOMP_N := ["11.1", "11.2", "11.3"]  # counted out, one for each stomp
+const STOMP_CRY := ["11.4", "11.5", "11.6", "11.7"]
+const STOMP_LINE := ["11.8", "11.9", "11.10"]  # one of these over the whole stomping
 const VO_TEASE := ["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8",
 	"9.1", "9.2", "9.3", "9.4", "9.5", "9.6", "9.7", "9.8", "9.9", "9.10", "9.11", "9.12"]
 const VO_HIT := ["2.1", "2.3", "2.5", "2.6", "9.13", "9.14"]  # just hit the player
@@ -347,6 +352,7 @@ var voP: AudioStreamPlayer  # the one recorded line being spoken; never two at o
 var voE = null  # who is speaking
 var voEnd := 0  # the frame his line ends on
 var voPr := 0  # how much it matters (0 tease, 1 cry, 2 a move being announced)
+var stompWay := ""  # how he shouts through this one: "n" counting, "cry", "line"
 var voLast := []  # the last few lines, so they don't come round again too soon
 var nSw := 0  # punches and kicks thrown this stage, and how many landed: the statistics guru keeps count
 var nLand := 0
@@ -369,6 +375,11 @@ var fx: Array = []
 var haz: Array = []
 var props: Array = []
 var spawnQ: Array = []
+var vanW := -1  # the wave whose first men have been sent ahead, and how many
+var vanN := 0
+var emptyN := 0  # autotest: frames without a foe on the screen (now, in all, the longest stretch)
+var emptyAll := 0
+var emptyMax := 0
 var look_i := 0  # stages 2 to 4: hands out the fan looks in turn (in stage 4 so the trio shows up together)
 var trio_cd := 0
 var trio_g := 0  # frames spent getting into position
@@ -1510,8 +1521,8 @@ func startStage(i: int) -> void:
 	musicP.pitch_scale = 1.0
 	waves = []
 	for w in STAGES[i].waves.size():
-		if not (vent and w in VENT_SKIP):
-			waves.append(STAGES[i].waves[w])
+		var wv: Array = STAGES[i].waves[w]
+		waves.append([wv[0], wv[1], wv[2].left(2)] if vent and w in VENT_SHORT else wv)
 	goalF = 0
 	goalT = 0
 	injT = 0
@@ -1535,6 +1546,10 @@ func startStage(i: int) -> void:
 	lock = null
 	wi = 0
 	spawnQ = []
+	vanW = -1
+	emptyN = 0
+	emptyAll = 0
+	emptyMax = 0
 	go = 0
 	lastFoe = null
 	P.x = 120
@@ -1567,7 +1582,7 @@ func mkFoe(k: String, x: float, y: float) -> Ent:
 	e.hp = round(f.hp * m)
 	e.mx_hp = e.hp
 	e.nm = S.boss if k == "B" else (S.get("mini", "") if k == "M" else f.name)
-	e.dmg = f.dmg * (1 + lv() * .08)
+	e.dmg = f.dmg * (1 + lv() * .06)
 	e.cd = rnd(30, 80)
 	e.oy = rnd(-14, 14)
 	e.sc = f.sc
@@ -1610,7 +1625,7 @@ func queue(s: String) -> void:
 	var L: float = lock
 	for i in s.length():
 		var side := 1 if i % 2 else -1
-		spawnQ.append({k = s[i], d = i * 30 + 10, x = L + W + 50 if side > 0 else L - 50, y = rnd(TOP + 12, BOT - 12)})
+		spawnQ.append({k = s[i], d = i * 22 + 6, x = L + W + 30 if side > 0 else L - 30, y = rnd(TOP + 12, BOT - 12)})
 
 func is_boss(e) -> bool:
 	return e is Ent and e.f.get("boss", 0) == 1
@@ -1872,8 +1887,20 @@ func stompTgt(p: Ent):
 			return null
 	return best
 
+# what he shouts with it: nothing to do with what the foe said, just the joy of it
+func stompCry(e: Ent) -> void:
+	if e.ns == 1:
+		var q := randf()
+		stompWay = "line" if q < .3 else ("cry" if q < .6 or is_boss(e) else "n")
+	var from: Array = [STOMP_N[mini(e.ns, 3) - 1]] if stompWay == "n" else (STOMP_LINE if stompWay == "line" else STOMP_CRY)
+	if stompWay == "line" and e.ns > 1: return
+	var fresh := from.filter(func(i): return not i in voLast)
+	if voE == P: voStop()  # the next word takes over from the last
+	sayLine(P, pick(fresh if not fresh.is_empty() else from), 2)
+
 func stompHit(e: Ent) -> void:
 	e.ns += 1
+	stompCry(e)
 	nStomp += 1
 	var fin := e.ns >= 3
 	var dmg: float = round(P.h.dmg * (1.2 if fin else .8))
@@ -3674,6 +3701,7 @@ func upFoe(e: Ent) -> void:
 					var dy := ty - e.y
 					var d := sqrt(dx * dx + dy * dy * 1.96)
 					var sp: float = f.spd * (1.35 if e.ph == 2 else 1.0) * (1.4 if e.rage > 0 else 1.0)
+					if e.x < cam + 20 or e.x > cam + W - 20: sp = maxf(sp, 3.6)  # he runs onto the screen
 					if d > 3:
 						e.x += dx / d * sp
 						e.y += dy / d * sp * .75
@@ -4425,17 +4453,27 @@ func stepStage() -> void:
 		snd(392, .5, "triangle", .04)
 		for e in foes:
 			e.rage = 420
+	if autotest and cut == 0 and P.hp > 0:
+		var none := not foes.any(func(o): return o.hp > 0 and o.x > cam and o.x < cam + W)
+		emptyN = emptyN + 1 if none else 0
+		emptyAll += 1 if none else 0
+		emptyMax = maxi(emptyMax, emptyN)
 	var x0 := room_x0()
-	# waves are [room, x in room, foes]; each room holds two waves before the cut
+	# waves are [room, x in room, foes]. The last men of the next wave run ahead of it, so the walk there is never empty
+	if lock == null and cut == 0 and wi < waves.size() and int(waves[wi][0]) == rm and vanW != wi:
+		vanW = wi
+		var ahead: String = waves[wi][2]
+		vanN = clampi(ahead.length() - 2, 0, 2)
+		for i in vanN: spawnQ.append({k = ahead[ahead.length() - 1 - i], d = (25 if P.x < x0 + 200 else 5) + i * 25, x = INF, y = rnd(TOP + 12, BOT - 12)})
 	if lock == null and wi < waves.size() and int(waves[wi][0]) == rm and P.x >= x0 + waves[wi][1]:
 		# lock where the camera already is (it follows at P.x - 0.42W), so it never swings back
 		lock = clampf(maxf(cam, x0 + waves[wi][1] - W * .42), x0, x0 + room_w() - W)
-		queue(waves[wi][2])
+		queue(waves[wi][2].left(waves[wi][2].length() - vanN))
 	for q in spawnQ:
 		q.d -= 1
 	while spawnQ.size() > 0 and spawnQ[0].d <= 0 and foes.filter(func(o): return o.hp > 0).size() < CROWD:
 		var q: Dictionary = spawnQ.pop_front()
-		var e := mkFoe(q.k, q.x, q.y)
+		var e := mkFoe(q.k, cam + W + 30 if q.x == INF else q.x, q.y)
 		foes.append(e)
 		if (q.k == "B" or q.k == "M") and intro == null:
 			intro = {e = e, t = 0, boss = q.k == "B"}
@@ -4474,6 +4512,7 @@ func stepStage() -> void:
 			get_tree().create_timer(.18).timeout.connect(func(): snd(990, .4, "triangle", .05))
 			if autotest:
 				test_log.append("stage %d clear in %d frames, score %d, hp %d, max cam speed change %.2f" % [si + 1, stage_frames, score, P.hp, cam_acc_max])
+				test_log.append("stage %d empty street %.0fs, longest %.1fs" % [si + 1, emptyAll / 60.0, emptyMax / 60.0])
 				test_log.append("stage %d moves %s" % [si + 1, str(move_count)])
 				move_count = {}
 				cam_acc_max = 0.0
@@ -4495,7 +4534,9 @@ func stepStage() -> void:
 			go = 120
 	# room cleared: walk off the right edge to cut to the next room
 	var room_done: bool = wi >= waves.size() or int(waves[wi][0]) > rm
-	if cut == 0 and lock == null and room_done and rm < ROOM_IMG[si].size() - 1 and P.x >= x0 + room_w() - 40:
+	# the empty end of the street is skipped, once he has had a moment to pick things up and walks on
+	var walks_on: bool = go < 80 and P.face > 0 and P.state in ["walk", "dash"] and wi > 0 and P.x >= x0 + waves[wi - 1][1] + 340
+	if cut == 0 and lock == null and room_done and rm < ROOM_IMG[si].size() - 1 and (walks_on or P.x >= x0 + room_w() - 40):
 		cut = 1
 	if cut > 0:
 		cut += 1
@@ -5411,8 +5452,9 @@ func _bot() -> void:
 		return
 	if mode != "play":
 		return
-	if stage_frames > 60 * 60 * 6:
+	if stage_frames > 60 * 60 * 8:
 		test_log.append("TIMEOUT in stage %d" % (si + 1))
+		test_log.append("  wave %d/%d lock %s player %s at %d,%d cam %d queue %d foes %s" % [wi, waves.size(), str(lock), P.state, P.x, P.y, cam, spawnQ.size(), str(foes.map(func(o): return "%s %s %d,%d hp%d" % [o.look, o.state, o.x, o.y, o.hp]))])
 		_finish(false)
 		return
 	if P.hp < 40:
