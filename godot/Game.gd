@@ -145,7 +145,7 @@ const KITS := [
 	{n = "สิงห์บลู", sh = "#1f4fc0", so = "#ffffff", nu = "#ffffff"},
 	{n = "สาลิกาดง", sh = "#161616", st = "#f2f2f2", so = "#161616", nu = "#ffffff"},
 	{n = "สายฟ้าดำทอง", sh = "#1a1a1a", st = "#e0b530", so = "#e0b530", nu = "#e0b530"},
-	{n = "แมวดำแดงขาว", sh = "#e0302a", st = "#f6f6f6", so = "#161616", nu = "#ffffff"}]
+	{n = "ปืนใหญ่แขนขาว", sh = "#e0302a", st = "#e0302a", so = "#f6f6f6", nu = "#ffffff"}]
 # kits the player can pick, in menu order (yellow 0 and black-gold 5 are set aside for now; their art stays)
 const KIT_ON := [4, 1, 2, 3, 6]
 
