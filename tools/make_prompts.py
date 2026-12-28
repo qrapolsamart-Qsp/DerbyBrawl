@@ -811,6 +811,72 @@ Art style: bold arcade fighting-game key art that clearly belongs to the same ga
 
 No text, no letters, no numbers, no logos, no crests, no watermark.""")])
 
+# ---------------------------------------------------------------- big half-body portraits of the bosses (boss talk + big-move cut-in)
+def portrait(look, a, b):
+    return ("Character art for a 2D beat 'em up game: two half-body portraits of the same boss, side by side in one wide 16:9 landscape picture. "
+            "The attached picture shows this boss as small game sprites. Redraw him LARGE with much more detail: same face, hair, body shape, clothes and colours, "
+            "in the same detailed pixel-art style with crisp pixels, a dark outline all around him and strong light and shade.\n\n"
+            f"WHO HE IS: {look}\n\n"
+            "FACE: he is an original, completely fictional comedy character, NOT based on or resembling any real person, footballer or celebrity. "
+            "Draw a funny cartoon caricature with exaggerated features and a big readable expression, not a realistic portrait.\n\n"
+            f"LEFT PORTRAIT, before the fight: {a}\n"
+            f"RIGHT PORTRAIT, after losing the fight: {b} Slapstick and funny: a small bump or a sticking plaster and messy clothes are fine, no blood and no real wounds.\n\n"
+            "LAYOUT: both portraits show him from the waist up, the same size, body and face turned to the LEFT (three-quarter view). "
+            "The whole head, hair, headwear, hands and elbows are visible with free space above and at the sides; only the waist is cut off, by the bottom edge of the picture. "
+            "Leave a wide empty gap between the two portraits, nothing overlaps or touches.\n\n"
+            "BACKGROUND: one flat, solid, bright green colour everywhere (green screen), with no gradient, no floor, no shadow, no scenery, no frame, and no green light on the character.\n\n"
+            "Do not draw any text, letters, numbers, logos, club badges, sponsor marks, speech bubbles, glow or effects, and no other people.")
+
+
+team("portrait", "ภาพบอสครึ่งตัว", "ใช้ตอนบอสคุยและตอนบอสปล่อยท่าไม้ตาย ภาพละ 2 สีหน้า", "#8a2be2", [
+    (f"{n}-{k}", "ภาพบอส", th, f"boss-{n}.jpg", portrait(*x)) for n, (k, th, *x) in enumerate([
+        ("devil", "บรูโน่ แฟนแน่นเดซ (แมนยู)",
+         "the hot-tempered captain of a devil theatre. Short spiky black hair, thick black eyebrows, a full dark beard, plain red football shirt, a plain white captain's armband on his upper arm, white shorts.",
+         "shouting and complaining dramatically, mouth wide open, one eyebrow up, both arms spread wide with open palms.",
+         "sulking like a child, lower lip pushed out, tears in the corners of his eyes, hair flattened, the armband slipping down to his wrist."),
+        ("rock", "เวอร์จิ้น แวนดิ้น (ลิเวอร์พูล)",
+         "the towering, very calm giant of a 1960s rock-and-roll town. Short brown hair, full dark beard, long face, broad shoulders, big arms, plain red football shirt with a simple round collar.",
+         "completely sure of himself, chin up, half-closed eyes, a small superior smile, both arms raised to call for applause.",
+         "dazed and cross-eyed, jaw hanging open, hair sticking up as if electrified, both arms hanging limp."),
+        ("cannon", "มิเกล อาเต๊ะท่า (อาร์เซน่อล)",
+         "the vain and overthinking commander of a cannon fortress. Perfectly neat side-parted black hair, light stubble, thin eyebrows, black sweater over a beige shirt collar, dark trousers.",
+         "striking a thinker's pose, eyes closed, a smug little smile, one hand on his chin and the other arm folded under it.",
+         "his perfect hair completely ruined, face black with soot, eyes wide in panic, both hands grabbing his own head."),
+        ("ice", "น้องหนาว (เชลซี)",
+         "the sleepy, always freezing young prince of an ice palace. Short curly light-brown hair with a little frost on it, a boyish face with heavy eyelids, a pink cold nose, slim, plain royal-blue football shirt with a blue collar.",
+         "hugging himself and shivering, yet looking coolly down his nose with a tiny smirk, a little puff of cold breath at his mouth.",
+         "sneezing miserably, eyes squeezed shut, red nose, an icicle hanging from his hair, wrapped tightly in his own arms."),
+        ("giant", "แดน ตัวเบิ้ม (นิวคาสเซิล)",
+         "a gigantic shipyard foreman from a coal town. Long rectangular face, very long chin, tiny eyes close together, big ears, short blond hair under a flat grey cloth cap, black-and-white vertically striped football shirt with rolled-up sleeves, thick brown leather work gloves, a brown leather tool belt.",
+         "looking down for someone tiny, one gloved hand shading his eyes, a crooked mean grin, very wide shoulders.",
+         "the cap crushed over one eye, a large bump pushing it up, tongue hanging out, eyes rolling in different directions."),
+        ("villain", "จอห์น แม็กก้น (วิลล่า)",
+         "the vain villain of a dark mansion. Slicked-back brown hair, thin moustache with curled-up ends, a pointed little goatee, claret football shirt with light-blue sleeves, a claret velvet cape with a high collar.",
+         "looking back over his shoulder with one eyebrow raised and a wicked smile, twirling one end of his moustache with two fingers.",
+         "furious and humiliated, one side of the moustache pointing up and the other hanging down, cape torn, hair in his face, teeth clenched."),
+        ("candy", "เจมส์ ทาร์โคตรโหด (เอฟเวอร์ตัน)",
+         "the rough foreman of a candy factory. Completely bald, huge bushy black eyebrows, flat broken nose, square jaw, thick neck, a blue paper factory cap, plain royal-blue football shirt with a white collar, a brown leather apron stained with toffee, brown gloves.",
+         "roaring with laughter, mouth wide open, eyes squeezed shut, slapping his own chest with one big hand.",
+         "covered in sticky golden toffee, a round lollipop stuck to his forehead, the paper cap squashed, a sad confused frown."),
+        ("stone", "แกรนิต หัวหิน (ซันเดอร์แลนด์)",
+         "a stubborn man who is partly made of stone. Square head, short flat-top black hair like a brush, tiny frowning eyes, big square nose, grey granite plates with small cracks on his forehead, shoulders, forearms and fists, red-and-white vertically striped football shirt.",
+         "arms crossed like a statue, one eyebrow raised, looking completely unimpressed.",
+         "big cracks through the stone forehead, small stone crumbs falling off his shoulders, eyes wide with surprise, mouth a small round O."),
+        ("rooster", "มิคกี้ ฟาน เดอ วิ่ง (สเปอร์ส)",
+         "a super-fast runner who behaves like a proud fighting rooster. Long neck, narrow face, a long pointed beak-like nose, tall spiky bright golden hair shaped like a rooster's crest, very lean, plain white football shirt with a navy collar, navy shorts.",
+         "chest pushed far out, chin up, eyes closed, a very smug smile, both fists on his hips with the elbows out like wings.",
+         "like a plucked chicken, the golden crest drooping over his face, a few white feathers stuck in his hair, eyes wide and stunned."),
+        ("viking", "เออร์ลิ่ง ฮาลั่น (ซิตี้)",
+         "the enormous captain of a flying golden viking ship. A golden helmet with small golden wings, long blond hair, a thick orange braided beard, huge shoulders with white fur trim, plain sky-blue football shirt, a wide brown leather belt.",
+         "peacefully meditating, eyes closed, a blissful and slightly creepy smile, both hands held up with thumb and finger touching.",
+         "the helmet turned sideways over one eye with one wing bent, the beard braids undone, crying loudly with a huge open mouth."),
+        ("referee", "มิสเตอร์ปรี๊ด (ห้อง VAR)",
+         "the crazy all-powerful referee of a video control room. Bald on top with two wild black tufts of hair at the sides, round glasses, a small black moustache, a silver whistle, a headset with a microphone, black referee shirt with a yellow collar, one plain red card and one plain yellow card tucked into his belt.",
+         "blowing the whistle with puffed-out cheeks, eyes huge behind the glasses, pointing to the left with both hands.",
+         "the glasses cracked and crooked, the headset cable tangled around his head and ears, the whistle falling from his open mouth, holding up a small plain white flag."),
+    ], 1)])
+
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
 DONE = {"iron", "cat", "bird", "lfc", "manu", "liverpool", "everton", "newcastle"}
@@ -845,7 +911,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["iron", "cat", "bird", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["portrait", "iron", "cat", "bird", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["gold", "oni", "bio"].index(i["id"].split("-")[1]) if t["key"] in ("form", "super", "scene", "down") else 0)
