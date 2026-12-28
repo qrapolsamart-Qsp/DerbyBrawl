@@ -145,8 +145,7 @@ func _behind(L: Node2D) -> void:
 			var o := _fly()
 			pic(L, "glow", o - Vector2(0, 200), Vector2(5, 5), col(c2, .5))
 			pic(L, "glow", Vector2(480, FLOOR), Vector2(6, 1.6), col(c2, .5 * (1 - sm(LIFT + 26, LAND))))
-			for x in [-28, 28]: jet(L, o + Vector2(x, -6), 50 + 150 * sm(LIFT + 6, LIFT + 26), .3, .6 * sm(LIFT + 3, LIFT + 9))
-			for x in [-105, 105]: jet(L, o + Vector2(x, -116), 30 + 80 * sm(LIFT + 6, LIFT + 26), .2, .6 * sm(LIFT + 3, LIFT + 9))
+			for x in [-86, 86]: jet(L, o + Vector2(x, -138), 30 + 80 * sm(LIFT + 6, LIFT + 26), .2, .6 * sm(LIFT + 3, LIFT + 9))
 		10:
 			var o := foot() - Vector2(0, 220)
 			var k := out(LAND, LAND + 16)
@@ -275,6 +274,7 @@ func _front(L: Node2D) -> void:
 			var k := sin(clampf((q - 8) / 20.0, 0, 1) * PI)
 			if k > 0: pic(L, "flare", Vector2(620 - q * .8, 212), Vector2(2.4, 1.2) * k, col(c2, k))
 		9:
+			for x in [-28, 28]: jet(L, _fly() + Vector2(x, -6), 50 + 150 * sm(LIFT + 6, LIFT + 26), .3, .6 * sm(LIFT + 6, LIFT + 12))
 			smoke(L, 26, 200, 760, FLOOR + 40, .5 * sm(LIFT + 4, LIFT + 18) * (1 - sm(LIFT + 34, LAND)))
 		10:
 			blast(L, foot() - Vector2(0, 20), q - 5, 6)
@@ -307,13 +307,13 @@ func _top(L: Node2D) -> void:
 			word(L, "ร่าง!!", 730, 450, 92, c, SHUT + 10)
 		9: word(L, "ออกตัว!!", 640, 250, 72, c2, LIFT + 14)
 		10:
-			word(L, F.nm, 36, 170, 56, Color.WHITE, LAND + 20)
+			word(L, F.nm, 36, 146, 50, Color.WHITE, LAND + 20)
 			var k := out(LAND + 36, LAND + 52)
-			letters(L, String(g.SAVE.name), 50 - 30 * (1 - k), 226, 32, col(Color.WHITE, k), 5)
-			letters(L, F.pt, 50 - 50 * (1 - k), 262, 20, col(Color(1, .92, .8), k), 4)
+			letters(L, String(g.SAVE.name), 50 - 30 * (1 - k), 200, 32, col(Color.WHITE, k), 5)
+			letters(L, F.pt, 50 - 50 * (1 - k), 234, 20, col(Color(1, .92, .8), k), 4)
 	var bar := 46.0 + (90 * (1 - out(0, 14)) if s == 0 else 0.0)
 	L.draw_rect(Rect2(0, 0, W, bar), Color(0, 0, 0, a))
 	L.draw_rect(Rect2(0, H - bar, W, bar), Color(0, 0, 0, a))
 	var f: Font = g.FB
 	var hint: String = "แตะจอเพื่อข้าม" if g.touch else "กด %s ข้าม" % g.kb_name("f")
-	L.draw_string(f, Vector2(W - 24 - f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, H - 16), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col(Color("#949c9c"), .8))
+	L.draw_string(f, Vector2(W - 24 - f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, H - 15), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col(Color.WHITE, .92))

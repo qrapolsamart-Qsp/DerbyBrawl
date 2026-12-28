@@ -11,6 +11,7 @@ const FLIGHT := 26
 
 var g: Node2D
 var at := []  # where the balls come down
+var hitting := false  # a rocket is doing the hitting, not his fists
 var rockets := []  # {t, a, b, e}: from, to, whom
 
 func bigX(p) -> float:
@@ -80,7 +81,7 @@ const TAKEOFF := 84  # out over the edge he faces
 const BACK := 104  # in again from behind
 const TOUCH := 122
 const GUNS_LEN := 160
-const MUZZLES := [Vector2(14, 111), Vector2(45, 110)]
+const MUZZLES := [Vector2(-20, 113), Vector2(14, 111)]  # at the kick, when the picture leans back
 var marks := []  # whom the volley goes to: {e, o}
 var lastX := 0.0  # where the last bomb went off
 
@@ -184,7 +185,7 @@ func draw_guns(p, t: int) -> void:
 				g.circ(o.x, o.y, 22 - (t - v) * 3, Color(1, .55, .12, .85))
 				g.circ(o.x, o.y, 12 - (t - v) * 1.5, Color(1, .95, .7, .95))
 		var q: float = (t - v) / float(SHELL)
-		if q < 0 or q >= 1: continue
+		if q < .12 or q >= 1: continue
 		for i in marks.size():
 			var z: Vector2 = MUZZLES[i % 2]
 			var from := Vector2(p.x + p.face * (z.x + 14), p.y - z.y - 8)
@@ -203,8 +204,10 @@ func step() -> void:
 		g.burst(o.x, o.y, 60, 9, ["#ffd23f", "#ff7a1a", "#8fe8ff"], 6.0)
 		g.fx.append({k = "ring", x = o.x, y = o.y, t = 0, s = .6, col = "#ff9a2e"})
 		g.thud(.6)
+		hitting = true
 		for e in g.foes.duplicate():
-			if e.hp > 0 and absf(e.x - o.x) < 50 and absf(e.y - o.y) < 30: g.hit(g.P, e, 9, false, signf(e.x - g.P.x + .01) * 2)
+			if e.hp > 0 and e.state != "held" and absf(e.x - o.x) < 50 and absf(e.y - o.y) < 30: g.hit(g.P, e, 6, false, signf(e.x - g.P.x + .01) * 2)
+		hitting = false
 	if not g.hasPower("iron") or g.G % EVERY != 0 or g.P.hp <= 0 or g.P.state in ["sp", "morph", "down"]: return
 	var near: Array = g.foes.filter(func(e): return g.onScreen(e) and e.hp > 0 and e.state != "down")
 	if near.is_empty(): return

@@ -205,7 +205,7 @@ func piece(L: Node2D, k: String, glow: bool) -> void:
 		var d: Vector2 = -FROM[k].normalized()
 		pic(L, "streak", p - d * 150, Vector2(.75, 2.4), col(EMBER, .9), d.angle())
 		pic(L, "streak", p - d * 110, Vector2(.5, 1.0), col(HOT, 1), d.angle())
-		pic(L, "glow", p, Vector2(1.1, 1.1), col(EMBER, .7))
+		pic(L, "glow", p, Vector2(.8, .8), col(EMBER, .5))
 		return
 	var fresh := maxf(0, 1 - (t - land) / 7.0) if u >= 1 else 0.0
 	L.draw_set_transform_matrix(g.T * Transform2D(rest * 7 * sd, Vector2(z, z) * (1 + 1.3 * rest), 0, p))
@@ -223,7 +223,7 @@ func _man(L: Node2D) -> void:
 			var tremble := Vector2(rnd2(), rnd2() * .4) * 1.4 * sm(FIRE + 10, FIRE + 40)
 			at(L, "t_0", o + tremble, z)
 		2:
-			var w := exp(-last_hit() * .28) * .8
+			var w := exp(-last_hit() * .28) * .35
 			at(L, pose_now(), o, z, Color(1 + w, 1 + w * .8, 1 + w * .6))
 			for k in HIT: piece(L, k, false)
 		3:
@@ -255,7 +255,9 @@ func _front(L: Node2D) -> void:
 				var q: float = t - HIT[k]
 				if q >= 0 and q < 16:
 					var x: Texture2D = g.kit_tex("p_" + k)
+					soft = .3  # nine of them close together: kept low, for eyes that cannot take flicker
 					blast(L, o + (x.get_size() / 2 - g.kit_ab("p_" + k)) * z, q, hash(k) % 90)
+					soft = 1.0
 		3:
 			var e := Vector2(W / 2 - 40 + (t - FACE) * 1.1, H / 2 + 20) + Vector2(355, -40)
 			var k := sin(clampf((t - FACE - 6) / 20.0, 0, 1) * PI)
@@ -285,14 +287,14 @@ func _top(L: Node2D) -> void:
 		word(L, "แปลง", 60, 200, 78, Color.WHITE, RISE + 10)
 		word(L, "ร่าง!!", 60, 302, 98, c, RISE + 22)
 	if s == 6:
-		word(L, F.nm, 40, 250, 52, c, STAND + 28)
+		word(L, F.nm, 40, 250, 52, Color.WHITE, STAND + 28)
 		var k := out(STAND + 44, STAND + 60)
 		letters(L, String(g.SAVE.name), 50 - 30 * (1 - k), 316, 32, col(Color.WHITE, k), 5)
-		letters(L, F.pt, 50 - 50 * (1 - k), 356, 20, col(c2, k), 4)
+		letters(L, F.pt, 50 - 50 * (1 - k), 356, 20, col(Color(1, .92, .8), k), 4)
 	var bar := 46.0
 	if s == 0: bar = 46 + 90 * (1 - out(0, 14))
 	L.draw_rect(Rect2(0, 0, W, bar), Color(0, 0, 0, a))
 	L.draw_rect(Rect2(0, H - bar, W, bar), Color(0, 0, 0, a))
 	var f: Font = g.FB
 	var hint: String = "แตะจอเพื่อข้าม" if g.touch else "กด %s ข้าม" % g.kb_name("f")
-	L.draw_string(f, Vector2(W - 24 - f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, H - 16), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col(Color("#a08a80"), .8))
+	L.draw_string(f, Vector2(W - 24 - f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, H - 15), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col(Color.WHITE, .92))

@@ -8,7 +8,7 @@ const LEFT := 400.0  # a finger that lands left of this steers
 # key: [centre, radius, colour]
 const BTN := {a = [Vector2(872, 458), 47.0, "#ffd23f"], k = [Vector2(776, 484), 38.0, "#ffb020"], j = [Vector2(890, 362), 36.0, "#9be27a"],
 	g = [Vector2(796, 398), 34.0, "#8fd3ff"], s = [Vector2(694, 492), 34.0, "#ff5468"], f = [Vector2(714, 412), 32.0, "#ff8a2a"],
-	p = [Vector2(480, 78), 21.0, "#ffffff"]}
+	p = [Vector2(698, 36), 21.0, "#ffffff"]}
 
 var g: Node2D
 var pad: Node2D

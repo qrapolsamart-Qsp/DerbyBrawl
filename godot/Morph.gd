@@ -238,7 +238,7 @@ func _man(L: Node2D) -> void:
 			var y := lineY() if climb() < 1 else 9999.0
 			var w := exp(-stepHit() * .3) if stepHit() >= 0 else 0.0
 			if y < 9999: man(L, a0, ab0, o, z, 0, Color.WHITE, 0, ab0.y - y)
-			man(L, a1, ab1, o, z, 0, Color(1 + .8 * w, 1 + .8 * w, 1 + .8 * w), maxf(0, ab1.y - y))
+			man(L, a1, ab1, o, z, 0, Color(1 + .25 * w, 1 + .25 * w, 1 + .25 * w), maxf(0, ab1.y - y))
 		5:
 			if t < SNAP: closeUp(L, "close_1", closeO(MASK), closeZ(MASK))
 			else:  # shut: the whole helmet, in the same place
@@ -255,11 +255,13 @@ func gem(L: Node2D, o: Vector2, k: float) -> void:  # the stone lights up
 	pic(L, "glow", o, Vector2(1.2, 1.2) * k, col(c, minf(1, k)))
 	pic(L, "flare", o, Vector2(1.3, 1) * k, col(c2.lerp(c, .4), minf(1, k)))
 
+var soft := 1.0  # how bright the next blast is
+
 func blast(L: Node2D, o: Vector2, q: float, seed: int) -> void:  # ring and sparks of something snapping shut
 	var w := clampf(q / 16.0, 0, 1)
 	if q < 0 or w >= 1: return
-	pic(L, "ring", o, Vector2(1, 1) * (.5 + 2.8 * (1 - pow(1 - w, 2.5))), col(c2, .8 * (1 - w)))
-	pic(L, "glow", o, Vector2(4, 3), col(c.lerp(c2, .5), .6 * pow(1 - w, 2)))
+	pic(L, "ring", o, Vector2(1, 1) * (.5 + 2.8 * (1 - pow(1 - w, 2.5))), col(c2, .8 * soft * (1 - w)))
+	pic(L, "glow", o, Vector2(4, 3), col(c.lerp(c2, .5), .6 * soft * pow(1 - w, 2)))
 	for i in 20:
 		var an := hs(i + seed) * TAU
 		var r := 70 + 440 * (1 - pow(1 - w, 2)) * (.5 + .5 * hs(i + 7))
@@ -307,7 +309,9 @@ func _front(L: Node2D) -> void:
 					var w := fposmod(t * .06 + hs(i + 5), 1.0)
 					pic(L, "streak", at + Vector2((hs(i) - .5) * 330 * z / BODY * .5, -w * 90), Vector2(.12, .5), col(c2, (1 - w) * al), -PI / 2)
 			else:
+				soft = .3
 				blast(L, o - Vector2(0, y * .8 * z), stepHit(), step() * 40)
+				soft = 1.0
 			gem(L, o + Vector2(8, -BUCKLE) * z, .45)
 		5:
 			var e := closeO(MASK) + Vector2(150, -14) * closeZ(MASK)
@@ -360,7 +364,7 @@ func _top(L: Node2D) -> void:
 			var x := hs(i + 3) * W + 34 * sin(t * .035 + i * 2)
 			pic(L, "feather_%d" % (i % 2), Vector2(x, y), Vector2(1, .55 + .45 * sin(t * .05 + i)) * (2.4 if near else .35 + .4 * hs(i + 8)), col(Color.WHITE, (.28 if near else .95) * sm(4, 16, q)), sin(t * .035 + i * 2) * .7 + i)
 	L.draw_texture_rect(tx.vignette, Rect2(0, 0, W, H), false, Color(1, 1, 1, a * (.55 if s == 7 else .9)))
-	for m in [[POSE[0], 7.0, .6], [LOCK, 9.0, .95], [SWEEP, 8.0, .7], [SHOUT, 8.0, .7], [MASK, 9.0, .9], [SNAP, 10.0, 1.0], [BANG, 22.0, 1.0]]:  # white at the cuts, fading softly
+	for m in [[POSE[0], 7.0, .6], [LOCK, 9.0, .95], [SWEEP, 8.0, .7], [SHOUT, 8.0, .7], [MASK, 9.0, .45], [SNAP, 10.0, 1.0], [BANG, 22.0, 1.0]]:  # white at the cuts, fading softly
 		var q: float = t - m[0]
 		if q >= 0 and q < m[1]: L.draw_rect(Rect2(0, 0, W, H), Color(.93, 1, .97, a * m[2] * pow(1 - q / m[1], 1.7)))
 	for m in [[SNAP, 5.0], [BANG, 2.0]]:  # and swelling just before
@@ -380,7 +384,7 @@ func _top(L: Node2D) -> void:
 	L.draw_rect(Rect2(0, H - bar, W, bar), Color(0, 0, 0, a))
 	var f: Font = g.FB
 	var hint: String = "แตะจอเพื่อข้าม" if g.touch else "กด %s ข้าม" % g.kb_name("f")
-	L.draw_string(f, Vector2(W - 24 - f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, H - 16), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col(Color("#7f949c"), .8))
+	L.draw_string(f, Vector2(W - 24 - f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, H - 15), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col(Color.WHITE, .92))
 
 func letters(L: Node2D, s: String, x: float, y: float, size: int, m: Color, edge: int) -> void:
 	L.draw_string_outline(g.FX, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, edge, Color(.01, .03, .04, m.a))

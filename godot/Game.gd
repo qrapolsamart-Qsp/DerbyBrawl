@@ -74,6 +74,7 @@ class Ent:
 	var mood := 0  # the guru's hologram: frames left of cheering (>0) or of fright (<0)
 	var burn := 0  # frames left on fire (red super)
 	var daze := 0  # gold super: frames of dizziness waiting for him when he gets up
+	var flG := -999  # when a full charge last floored him (bosses)
 	var drop := false  # storm super: takes a second hit when he lands
 	var frz := 110  # how long the ice holds him
 	var pois := 0.0  # boss: damage taken since the last knockdown
@@ -226,7 +227,7 @@ const STAGES := [
 	{name = "เรือทองลอยฟ้า", hint = "สนามซิตี้", city = "แมนเชสเตอร์", boss = "เออร์ลิ่ง ฮาลั่น",
 		waves = [[0, 430, "gsgk"], [0, 1190, "gsgs"], [0, 1950, "sgsgc"], [0, 2700, "sbgs"], [1, 430, "gsgsn"], [1, 1190, "sgsgs"], [1, 1950, "gbsga"], [1, 2700, "gsgsgk"], [2, 430, "sbgsg"], [2, 1000, "Bsgs"]]},
 	{name = "ห้องลับ VAR", hint = "ด่านสุดท้าย", city = "ห้อง VAR", boss = "มิสเตอร์ปรี๊ด",  # one long room; see Preed.gd
-		waves = [[0, 430, "gsgsk"], [0, 1000, "sgsgn"], [0, 1570, "gsgcs"], [0, 2140, "sgxgs"], [0, 2700, "Bgsg"]]}]
+		waves = [[0, 430, "gsgsk"], [0, 890, "sgsgn"], [0, 1350, "gsgcs"], [0, 1810, "sgxgs"], [0, 2270, "gbsagk"], [0, 2700, "Bgsg"]]}]
 
 # Which teams make up each chapter, in playing order. A team keeps its number (its place in STAGES and TEAMS)
 # whatever chapter it is in, so moving one is only a change here. Numbers without a STAGES entry
@@ -457,8 +458,16 @@ var muted := false
 var voices := {}  # the streams that are someone's voice (their own volume slider)
 var setOpen := false  # the sound and gamepad settings, over the title or the pause menu
 var setI := 0
-const SET_L := ["เพลง", "เสียงต่อสู้", "เสียงร้อง", "จอยหรือมือถือสั่น", "เสียงทั้งหมด", "เต็มจอ", "ลดภาพสั่นและแสงวาบ", "กลับ"]
+# down the left column, then down the right one
+const SET_K := ["v_music", "v_fight", "v_voice", "mute", "rumble", "hard", "calm", "full", "keys", "back"]
+const SET_L := ["เพลง", "เสียงต่อสู้", "เสียงร้อง", "เสียงทั้งหมด", "จอยหรือมือถือสั่น", "ความยาก", "ลดภาพสั่น แสงวาบ", "เต็มจอ", "ตั้งปุ่มเอง", "กลับ"]
 const SET_V := ["v_music", "v_fight", "v_voice"]
+const HARD_N := ["ง่าย", "ปกติ", "โหด"]
+const ACTS := ["a", "k", "j", "g", "s", "f"]  # the moves whose button can be changed
+const ACT_N := {a = "ต่อย", k = "เตะ", j = "กระโดด", g = "ปัด", s = "ไม้ตาย", f = "แปลงร่าง"}
+var keyOpen := false  # the "own buttons" panel, over the settings
+var keyI := 0
+var keyWait := false  # the next button pressed is the new one
 const TOUCH_N := {a = "ต่อย", k = "เตะ", g = "ปัด", s = "ไม้ตาย", j = "โดด", f = "แปลงร่าง"}  # the buttons on the glass (Touch.gd)
 var touch := false  # playing on a touch screen
 var padDev := -1  # the gamepad in use; -1 while playing on the keyboard
@@ -466,6 +475,7 @@ var rumT := 0  # when the current rumble ends (msec) and how strong it is
 var rumP := 0.0
 const REVIVES := 2  # per stage; no limit in vent mode
 var revives := 0  # used in this stage
+var toldBoss := -1  # the ground whose boss has had his say
 var score0 := 0  # score when the stage began, put back when it is restarted
 var pauseI := 0
 const PAUSE_L := ["เล่นต่อ", "วิธีเล่น", "ตั้งค่า", "เริ่มด่านนี้ใหม่", "กลับเมนูหลัก"]
@@ -487,7 +497,8 @@ var swell := 0.0
 var SAVE := {cleared = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], best = 0, name = "ออยนิว", kit = 4,  # default kit: สาลิกาดง
 	v_music = 8, v_fight = 8, v_voice = 8, mute = false, rumble = true, tips = {},
 	full = false, calm = false, last = 6,  # last: the ground last played, by team
-	story = -1}  # how many grounds the story has behind it; -1 = never begun
+	story = -1, sscore = 0,  # sscore: the score the story goes on with
+	hard = 1, km = {}, jm = {}}  # 0 easy, 1 normal, 2 hard; the player's own keys and gamepad buttons  # how many grounds the story has behind it; -1 = never begun
 
 var keys := {}
 var pressed := {}
@@ -780,6 +791,10 @@ func load_game() -> void:
 		SAVE.last = int(cf.get_value("save", "last", 6))
 		if not ready_at(SAVE.last): SAVE.last = 6
 		SAVE.story = clampi(int(cf.get_value("save", "story", -1)), -1, run_order().size())
+		SAVE.sscore = int(cf.get_value("save", "sscore", 0))
+		SAVE.hard = clampi(int(cf.get_value("save", "hard", 1)), 0, 2)
+		SAVE.km = cf.get_value("save", "km", {})
+		SAVE.jm = cf.get_value("save", "jm", {})
 		SAVE.tips = cf.get_value("save", "tips", {})
 		SAVE.mute = bool(cf.get_value("save", "mute", false))
 		muted = SAVE.mute
@@ -860,7 +875,7 @@ func formHas(k: String) -> bool:
 # landing blows fills the bar; much less while it is being used up, so the form always ends
 func addSp(v: float) -> void:
 	var was := sp
-	sp = minf(100, sp + v * (.3 if hotT > 0 else 1.0))
+	sp = minf(100, sp + v * (.15 if hotT > 0 else 1.0))
 	if hotT <= 0 and ((was < SP_MIN and sp >= SP_MIN) or (was < 100 and sp >= 100)):
 		fx.append({k = "txt", s = "SP %s กด %s แปลงร่าง!" % ["เต็ม!" if sp >= 100 else "พร้อม!", kb_name("f")], x = P.x, y = P.y, z = 175.0, t = 0})
 		snd(660, .15, "triangle", .06)
@@ -1251,6 +1266,7 @@ func morphStep() -> void:
 
 # back to his own shirt
 func endForm() -> void:
+	iron.rockets.clear()
 	var F := formOf()
 	hotT = 0
 	hotCd = 40
@@ -1512,6 +1528,55 @@ const JB := {JOY_BUTTON_X: "a", JOY_BUTTON_B: "k", JOY_BUTTON_A: "j", JOY_BUTTON
 	JOY_BUTTON_LEFT_SHOULDER: "g", JOY_BUTTON_START: "p", JOY_BUTTON_DPAD_LEFT: "l", JOY_BUTTON_DPAD_RIGHT: "r",
 	JOY_BUTTON_DPAD_UP: "u", JOY_BUTTON_DPAD_DOWN: "d"}
 
+const PAD_R2 := 100  # the triggers are axes; here they pass for buttons
+const PAD_L2 := 101
+const PAD_N := {JOY_BUTTON_X: "X", JOY_BUTTON_B: "B", JOY_BUTTON_A: "A", JOY_BUTTON_Y: "Y", JOY_BUTTON_RIGHT_SHOULDER: "R1",
+	JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", PAD_R2: "R2", PAD_L2: "L2"}
+
+# what a key or a gamepad button does: the player's own choice first, then the usual one unless he moved that move away
+func key_act(code: int) -> String:
+	for k in SAVE.km:
+		if int(SAVE.km[k]) == code: return k
+	var d: String = KM.get(code, "")
+	return "" if SAVE.km.has(d) else d
+
+func pad_act(b: int) -> String:
+	for k in SAVE.jm:
+		if int(SAVE.jm[k]) == b: return k
+	var d: String = "s" if b == PAD_R2 else JB.get(b, "")
+	return "" if SAVE.jm.has(d) else d
+
+func take_key(code: int) -> void:
+	var was := key_act(code)
+	if was != "" and not was in ACTS: return refuse_key()  # walking, pausing and confirming stay where they are
+	padDev = -1
+	_take(SAVE.km, code, was)
+
+func take_pad(b: int) -> void:
+	keyWait = false
+	stick = {}
+	if not PAD_N.has(b): return refuse_key()
+	_take(SAVE.jm, b, pad_act(b))
+
+func refuse_key() -> void:
+	snd(180, .15, "square", .04)
+
+func _take(m: Dictionary, code: int, was: String) -> void:
+	var k: String = ACTS[keyI]
+	if was != "" and was != k:  # it did something else: the two change places
+		m[was] = pad_code(k) if is_same(m, SAVE.jm) else key_code(k)
+	m[k] = code
+	clearPressed()
+	releaseAll()
+	save_game()
+	snd(780, .08, "triangle", .05)
+
+func key_code(k: String) -> int:
+	return int(SAVE.km.get(k, {a = KEY_J, k = KEY_K, j = KEY_SPACE, g = KEY_I, s = KEY_L, f = KEY_O}[k]))
+
+func pad_code(k: String) -> int:
+	return int(SAVE.jm.get(k, {a = JOY_BUTTON_X, k = JOY_BUTTON_B, j = JOY_BUTTON_A, g = JOY_BUTTON_RIGHT_SHOULDER, s = PAD_R2, f = JOY_BUTTON_Y}[k]))
+
 func kdn(k: String) -> void:
 	if not keys.get(k, false):
 		pressed[k] = true
@@ -1524,13 +1589,12 @@ func _input(ev: InputEvent) -> void:
 	if ev is InputEventKey:
 		var code: int = ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode
 		if not ev.pressed:
-			if KM.has(code):
-				kup(KM[code])
+			if key_act(code) != "": kup(key_act(code))
 			return
 		if ev.echo:
 			return
 		if le.visible and le.has_focus():
-			if code == KEY_ENTER or code == KEY_KP_ENTER or code == KEY_ESCAPE:
+			if code in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE, KEY_UP, KEY_DOWN]:
 				le.release_focus()
 				get_viewport().set_input_as_handled()
 			return
@@ -1539,24 +1603,34 @@ func _input(ev: InputEvent) -> void:
 			applyFull()
 			save_game()
 			return
-		if KM.has(code):
+		if keyWait:
+			if code != KEY_ESCAPE: take_key(code)
+			keyWait = false
+			return
+		if key_act(code) != "":
 			padDev = -1
+			touch = false
 			if code in [KEY_Z, KEY_X, KEY_C, KEY_V, KEY_B, KEY_N]: altKeys = true
 			elif code in [KEY_J, KEY_K, KEY_L, KEY_I, KEY_U, KEY_O, KEY_SPACE]: altKeys = false
-			kdn(KM[code])
+			kdn(key_act(code))
+			if code in [KEY_ENTER, KEY_KP_ENTER]: pressed["ok"] = true
 			if code == KEY_ESCAPE: pressed["b"] = true
 	elif ev is InputEventJoypadButton:
 		padDev = ev.device
 		touch = false
-		if JB.has(ev.button_index):
+		if keyWait:
+			if ev.pressed: take_pad(ev.button_index)
+			return
+		if pad_act(ev.button_index) != "":
 			if ev.pressed:
-				kdn(JB[ev.button_index])
+				kdn(pad_act(ev.button_index))
 				if ev.button_index == JOY_BUTTON_A:
 					pressed["e"] = true
+					pressed["ok"] = true
 				elif ev.button_index == JOY_BUTTON_B:
 					pressed["b"] = true
 			else:
-				kup(JB[ev.button_index])
+				kup(pad_act(ev.button_index))
 	elif ev is InputEventJoypadMotion:
 		if absf(ev.axis_value) > .45:
 			padDev = ev.device
@@ -1565,8 +1639,11 @@ func _input(ev: InputEvent) -> void:
 			_axis("l", "r", ev.axis_value)
 		elif ev.axis == JOY_AXIS_LEFT_Y:
 			_axis("u", "d", ev.axis_value)
-		elif ev.axis == JOY_AXIS_TRIGGER_RIGHT:
-			_axis("", "s", ev.axis_value)
+		elif ev.axis in [JOY_AXIS_TRIGGER_RIGHT, JOY_AXIS_TRIGGER_LEFT]:
+			var b := PAD_R2 if ev.axis == JOY_AXIS_TRIGGER_RIGHT else PAD_L2
+			if keyWait:
+				if ev.axis_value > .6: take_pad(b)
+			else: _axis("", pad_act(b), ev.axis_value)
 	elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		if touch and mode == "play" and not paused and not tale.on(): return  # Touch.gd has this finger
 		if Time.get_ticks_msec() - focusMs < 250 and paused:
@@ -1635,6 +1712,9 @@ func blink(n: float) -> bool:
 	return SAVE.calm or fl(G / n) % 2 == 1
 
 func _title_rect(i: int) -> Rect2:
+	if touch:
+		if i < 2: return Rect2(70, 178 + i * 60, 400, 55)
+		return Rect2(70 + (i % 2) * 203, 178 + (i / 2 + 1) * 60, 197, 55)
 	if i < 2: return Rect2(70, 236 + i * 46, 400, 42)
 	return Rect2(70 + (i % 2) * 203, 236 + (i / 2 + 1) * 46, 197, 42)
 
@@ -1669,12 +1749,19 @@ func pointer(x: float, y: float) -> void:
 		helpOpen = false
 		return
 	if setOpen:
+		if keyOpen:
+			keyWait = false
+			for i in ACTS.size() + 2:
+				if _key_rect(i).has_point(Vector2(x, y)):
+					keyI = i
+					keyGo()
+			return
 		for i in SET_L.size():
 			var q := _set_rect(i)
 			if q.has_point(Vector2(x, y)):
 				setI = i
 				if i < 3:
-					if x > q.position.x + 210: setVol(i, ceili((x - q.position.x - 236) / 24.0))
+					if x > q.position.x + 150: setVol(i, ceili((x - q.position.x - 170) / 20.0))
 				else:
 					setAct(i, 0)
 		return
@@ -1753,6 +1840,7 @@ func startGame(v := false, st := false) -> void:
 	vent = v
 	story = st
 	score = 0
+	toldBoss = -1
 	meter = 100 if vent else 0
 	sp = 100.0 if vent else 0.0
 	var h := HERO.duplicate()
@@ -1879,10 +1967,14 @@ func startStage(i: int) -> void:
 	if autotest:
 		test_log.append("stage %d start" % (i + 1))
 
+# how hard the player wants it; letting off steam has no hard way
+func level() -> int:
+	return mini(int(SAVE.hard), 1) if vent else int(SAVE.hard)
+
 func mkFoe(k: String, x: float, y: float) -> Ent:
 	var f: Dictionary = FOES[k]
 	var S: Dictionary = STAGES[si]
-	var m := 1 + lv() * .12
+	var m: float = (1 + lv() * .12) * [.8, 1.0, 1.15][level()]
 	var e := Ent.new()
 	e.x = x
 	e.y = y
@@ -1891,7 +1983,7 @@ func mkFoe(k: String, x: float, y: float) -> Ent:
 	e.hp = round(f.hp * m)
 	e.mx_hp = e.hp
 	e.nm = S.boss if k == "B" else (S.get("mini", "") if k == "M" else f.name)
-	e.dmg = f.dmg * (1 + lv() * .06)
+	e.dmg = f.dmg * (1 + lv() * .06) * [.6, 1.0, 1.35][level()]
 	e.cd = rnd(30, 80)
 	e.oy = rnd(-14, 14)
 	e.sc = f.sc
@@ -2007,7 +2099,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		return injuryHit(t, dmg, kb) if a == P else false
 	if a is Ent and a == P and hotT > 0 and t != P:
 		dmg *= 1.5
-		if not is_boss(t) and P.state != "grab":  # hot-headed: any punch sends minions flying into each other
+		if not is_boss(t) and not iron.hitting and not P.state in ["grab", "sp"] and not (P.state == "atk" and P.combo < 2):  # hot-headed: the end of a combo and every kick send minions flying into each other
 			kd = true
 			kb = sg1(kb) * 7
 			if hasPower("burn"): setBurn(t, 150)
@@ -2077,8 +2169,8 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		P.gv = null
 	fx.append({k = "hit", x = t.x - sign(kb) * 12, y = t.y, z = t.z + 62 * t.sc, t = 0})
 	if a == P:
-		meter = minf(100, meter + (1 if P.state == "sp" else 6))  # a super must not refill itself
-		addSp(1.0 if P.state == "sp" else 3.0 + minf(2, comboN * .2))
+		meter = minf(100, meter + (1 if P.state == "sp" or iron.hitting else 6))  # a super must not refill itself
+		if not iron.hitting: addSp(1.0 if P.state == "sp" else 3.0 + minf(2, comboN * .2))
 		score += int(dmg * 10)
 		lastFoe = t
 		lastT = 160
@@ -2093,7 +2185,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		if t.mouthy:
 			t.mouthy = false
 			meter = minf(100, meter + 10)
-			fx.append({k = "txt", s = "ปากดีนัก!", x = t.x, y = t.y, z = 175.0, t = 0})
+			shout({k = "txt", s = "ปากดีนัก!", x = t.x, y = t.y, z = 175.0, t = 0})
 		if t.hp <= 0 and not is_boss(t):
 			if teased or randf() < .3: sorry(t)
 		elif t.k == "B" and randf() < .16 and t.sayT <= 0:
@@ -2653,7 +2745,9 @@ func chargePunch(p: Ent) -> void:
 		var before: Array = p.hs.keys()
 		if p.cl == 3:
 			for e in foes:
-				if is_boss(e) and not p.hs.has(e): e.pois = 99  # a full charge floors even a boss
+				if is_boss(e) and not p.hs.has(e) and G - e.flG > 600:  # a full charge floors even a boss, once in a while
+					e.pois = 99
+					e.flG = G
 		strikeP(p, p.h.reach + 6 + 8 * p.cl, p.h.dmg * CHARGE_DMG[p.cl - 1], p.cl == 3, 30.0)
 		var got := p.hs.keys().filter(func(o): return not before.has(o) and o in foes)
 		for e in got:
@@ -2827,7 +2921,7 @@ func stepTips() -> void:
 		return
 	var was := tipK
 	tipK = ""
-	if banner > 0 or intro != null or injT != 0 or phase_t > 0 or goalT > 0 or P.hp <= 0 or foes.any(is_boss):
+	if banner > 0 or intro != null or injT != 0 or phase_t > 0 or goalT > 0 or P.hp <= 0 or dimT > 0 or P.state in ["sp", "morph"] or foes.any(is_boss):
 		return
 	var near := foes.filter(func(o): return o.hp > 0 and absf(o.x - P.x) < 330)
 	if tipLeft("k") and near.any(func(o): return o.state == "shield" or (was == "k" and o.f.get("shield", 0))):
@@ -2852,7 +2946,7 @@ func tipText(k: String) -> String:
 		"g": return "เห็น ! บนหัวศัตรู กด %s ปัดหมัด" % kb_name("g")
 		"grab": return "เดินดันศัตรูค้างไว้เพื่อจับตัว แล้วกด %s ทุ่ม" % kb_name("k")
 		"jump": return "กด %s กระโดด แล้วกด %s กลางอากาศ เตะ" % [kb_name("j"), kb_name("k")]
-		"dash": return "แตะ → → วิ่งพุ่ง"
+		"dash": return "ดันก้านไปทางเดิม 2 ครั้งเร็วๆ = วิ่งพุ่ง" if touch else "แตะ → → วิ่งพุ่ง"
 		"k": return "ต่อยไม่เข้า! กด %s เตะให้แตก" % kb_name("k")
 	return ""
 
@@ -2868,8 +2962,8 @@ func drawTip() -> void:
 # the name of a button on whatever is being played with
 func kb_name(k: String) -> String:
 	if touch: return TOUCH_N[k]
-	if padDev >= 0:
-		return {a = "X", k = "B", g = "R1", s = "R2", j = "A", f = "Y"}[k]
+	if padDev >= 0: return PAD_N[pad_code(k)]
+	if SAVE.km.has(k): return OS.get_keycode_string(key_code(k))
 	if altKeys:
 		return {a = "Z", k = "X", g = "V", s = "B", j = "C", f = "N"}[k]
 	return {a = "J", k = "K", g = "I", s = "L", j = "Space", f = "O"}[k]
@@ -2967,7 +3061,7 @@ func upPlayer() -> void:
 			var dashed := false
 			for d in ["l", "r"]:
 				if pr.call(d):
-					if G - tapG[d] < 14 and p.carry == null:
+					if G - tapG[d] < (24 if touch else 14) and p.carry == null:
 						p.face = -1 if d == "l" else 1
 						setst(p, "dash")
 						tipDone("dash")
@@ -3148,12 +3242,13 @@ func upPlayer() -> void:
 				elif p.kt == 0 and ((pr.call("a") and p.kn >= 3) or pr.call("k") or pr.call("j")):
 					# throw him over the shoulder: he lands behind and bowls over anyone there
 					setst(p, "gthrow")
+					p.inv = maxi(p.inv, 24)  # nobody punishes him for it
 					p.gv = null
 					v.x = p.x - p.face * 18
 					v.thrown = true
 					nThrow += 1
 					tipDone("grab")
-					hit(p, v, h.dmg * 1.4, true, -p.face * 7)
+					hit(p, v, h.dmg * 2.2, true, -p.face * 7)
 					v.vz = 8.5
 					whoosh(1.2)
 				elif p.t >= 120:
@@ -3278,7 +3373,17 @@ const GOLD_BEATS := [8, 24, 42]
 func spLen() -> int:
 	return SP_LEAD + int(SP_LEN.get(superOf().kind, 44))
 
+# a word over the fight, unless the same one is still standing there
+func shout(f: Dictionary) -> void:
+	for o in fx:
+		if o.k == "txt" and o.s == f.s and o.t < 25 and absf(o.x - f.x) < 150: return
+	fx.append(f)
+
+var flashes: Array = []  # when the last ones were: never more than three in a second (photosensitivity)
 func flash(c, n := 8) -> void:
+	flashes = flashes.filter(func(q): return clockN - q < 62)
+	if flashes.size() >= 3: return
+	flashes.append(clockN)
 	flashC = Color(c)
 	flashT = n
 
@@ -3387,7 +3492,7 @@ func riderKick(p: Ent, t: int) -> void:
 		for i in 5: anim("fire", cx + (i - 2) * 66, p.y - 12, 38, 1.9 - absf(i - 2) * .25, -absi(i - 2) * 2)
 		burst(cx, p.y, 50, 44, ["#4dff9a", "#ffffff", "#ffd23f"], 11.0)
 		for e in foes.duplicate():
-			if onScreen(e) and absf(e.y - p.y) < 140: hit(p, e, 24, true, sg1(e.x - cx) * 8)
+			if onScreen(e) and absf(e.y - p.y) < 140: hit(p, e, 49 if is_boss(e) else 24, true, sg1(e.x - cx) * 8)
 
 # the burning blade: hand on the hilt, one step through everybody, and the picture itself falls in two.
 # Nobody feels it until the sword clicks back into its sheath.
@@ -3757,7 +3862,7 @@ func superStep(p: Ent) -> void:
 				burst(p.x, p.y, 60, 34, ICE_COLS, 9.0)
 				snd(1300, .5, "sine", .05)
 				for e in foes.duplicate():
-					if onScreen(e) and hit(p, e, 26, false, sg1(e.x - p.x) * 2) and e.hp > 0 and not e.state in ["groggy", "down"]:
+					if onScreen(e) and hit(p, e, 40, false, sg1(e.x - p.x) * 2) and e.hp > 0 and not e.state in ["groggy", "down"]:
 						e.frz = 85 if is_boss(e) else 200
 						e.burn = 0
 						setst(e, "frozen")
@@ -4023,7 +4128,12 @@ func tired(e: Ent) -> void:
 
 # frame on which a minion's punch lands: a long wind-up at first, a little shorter each stage
 func hitAt() -> int:
-	return maxi(14, 18 - lv())
+	return maxi(16, 18 - lv() / 4) + (4 if level() == 0 else 0)  # nobody reacts in less than about 16 frames
+
+# the frame a plain punch lands on: a boss winds up long enough to be read, a little quicker in phase 2
+func atkAt(e: Ent) -> int:
+	if not is_boss(e): return hitAt()
+	return (24 if e.ph == 1 else 20) + (5 if level() == 0 else 0)
 
 func upFoe(e: Ent) -> void:
 	var f := e.f
@@ -4071,7 +4181,7 @@ func upFoe(e: Ent) -> void:
 				e.vx *= -.35
 				e.vz = maxf(e.vz, 4)
 				fx.append({k = "hit", x = e.x, y = e.y, z = e.z + 40, t = 0})
-				fx.append({k = "txt", s = "โครม!!", x = e.x + sg1(e.vx) * 50, y = e.y, z = 150.0, t = 0})
+				shout({k = "txt", s = "โครม!!", x = e.x + sg1(e.vx) * 50, y = e.y, z = 150.0, t = 0})
 				shake = maxf(shake, 10)
 				thud(1.25)
 			for o in foes:
@@ -4091,6 +4201,9 @@ func upFoe(e: Ent) -> void:
 	if e.k == "B" and e.ph == 1 and e.hp > 0 and e.hp < e.mx_hp * .5 and e.z <= 0 and P.hp > 0 \
 			and (e.state in ["idle", "walk", "taunt"] or (e.state == "hurt" and e.t >= 6)):
 		setst(e, "enrage")
+		if voE == e: voStop()  # the roar is what is heard and read now
+		e.say = ""
+		e.sayT = 0
 	if e.gcd > 0: e.gcd -= 1
 	if e.burn > 0:
 		e.burn -= 1
@@ -4216,14 +4329,14 @@ func upFoe(e: Ent) -> void:
 		"blow", "deal", "offside", "rewind": preed.step(e)
 		"poach", "whirl", "blast", "tale", "mags", "wipe": reds.step(e)
 		"atk":
-			var at := 12 if boss else hitAt()
+			var at := atkAt(e)
 			if e.t >= at and e.t <= at + 3:
 				strike(e, [P], f.reach, e.dmg, false)
-			if boss and e.t == 20:
+			if boss and e.t == at + 8:
 				e.hs = {}
-			if boss and e.t >= 24 and e.t <= 27:
+			if boss and e.t >= at + 12 and e.t <= at + 15:
 				strike(e, [P], f.reach + 6, e.dmg * 1.2, true)
-			if e.t >= (36 if boss else at + 16):
+			if e.t >= at + (24 if boss else 16):
 				setst(e, "idle")
 				e.cd = rnd(40, 110) * (.4 if e.ph == 2 else (.6 if boss else 1.0))
 				if boss and randf() < .35:
@@ -4736,7 +4849,7 @@ func upFoe(e: Ent) -> void:
 					anim("ice", e.x + cos(a) * q, clampf(e.y + sin(a) * q * .4, TOP, BOT + 20), 38, .8 + .3 * (i % 2), -(i % 2) * 6)
 				burst(e.x, e.y, 80, 24, ICE_COLS, 9.0)
 				snd(900, .4, "sine", .04)
-				if P.hp > 0 and Vector2(P.x - e.x, (P.y - e.y) * 2).length() < 290 and P.inv <= 0:
+				if P.hp > 0 and Vector2(P.x - e.x, (P.y - e.y) * 2).length() < 290 and P.inv <= 0 and P.z <= 12 and P.state != "parry":
 					P.stun = 75
 					fx.append({k = "txt", s = "มึน!", x = P.x, y = P.y, z = 150.0, t = 0})
 			if e.t >= 62:
@@ -4956,7 +5069,8 @@ func stepStage() -> void:
 			intro = {e = e, t = 0, boss = q.k == "B"}
 			if q.k == "B":
 				music_want = "boss"
-				if story: tale.play(tale.before(si))
+				if story and toldBoss != si: tale.play(tale.before(si))
+				toldBoss = si  # said once, not again at every try
 			whistle()
 			P.inv = maxi(P.inv, 70)
 			for o in foes:
@@ -4977,6 +5091,7 @@ func stepStage() -> void:
 			if not vent: SAVE.last = next_team(si) if next_team(si) >= 0 else (next_chapter(si) if next_chapter(si) >= 0 else si)
 			if story:
 				SAVE.story = maxi(int(SAVE.story), stage_no(si))
+				SAVE.sscore = score
 				tale.play(tale.after(si))
 			save_game()
 			mode = "chapter" if next_team(si) < 0 and not vent else "clear"
@@ -5349,6 +5464,8 @@ func menuAct(i: int) -> void:
 		if storyLeft():
 			ss = run_order()[int(SAVE.story)]
 			startGame(false, true)
+			score = int(SAVE.sscore)
+			score0 = score
 		else:
 			openCust(true)
 	elif i == 2:
@@ -5380,10 +5497,10 @@ func storySub() -> String:
 	if not storyLeft(): return "ตามหาคลิป VAR ที่หายไป" if int(SAVE.story) < 0 else "ได้คลิปครบแล้ว เล่นใหม่ได้"
 	return "ต่อด่าน %d %s" % [int(SAVE.story) + 1, STAGES[run_order()[int(SAVE.story)]].name]
 
-# from the top: only the road travelled is forgotten. Name, shirt, best score and settings stay
+# from the top: only the place in the story is forgotten. Grounds beaten, name, shirt, best score and settings stay
 func newStory() -> void:
 	SAVE.story = 0
-	SAVE.cleared.fill(0)
+	SAVE.sscore = 0
 	save_game()
 	ss = run_order()[0]
 	startGame(false, true)
@@ -5400,25 +5517,67 @@ func closeSettings() -> void:
 
 # change row i by d; d = 0 means it was picked (switches flip, "back" closes)
 func setAct(i: int, d: int) -> void:
-	if i < 3:
-		if d != 0:
-			setVol(i, int(SAVE[SET_V[i]]) + d)
-	elif i == 3:
-		SAVE.rumble = not SAVE.rumble
-		rumble(.8, .3)
-		snd(520, .04, "triangle", .03)
-	elif i == 4:
-		muted = not muted
-		SAVE.mute = muted
-		snd(520, .04, "triangle", .03)
-	elif i == 5:
-		SAVE.full = not SAVE.full
-		if not autotest: applyFull()
-	elif i == 6:
-		SAVE.calm = not SAVE.calm
-	elif d == 0:
-		closeSettings()
+	if i >= 3 and i < 9 and SET_K[i] != "rumble": snd(520, .04, "triangle", .03)
+	match SET_K[i]:
+		"v_music", "v_fight", "v_voice":
+			if d != 0: setVol(i, int(SAVE[SET_V[i]]) + d)
+		"rumble":
+			SAVE.rumble = not SAVE.rumble
+			rumble(.8, .3)
+			snd(520, .04, "triangle", .03)
+		"mute":
+			muted = not muted
+			SAVE.mute = muted
+		"full":
+			SAVE.full = not SAVE.full
+			if not autotest: applyFull()
+		"calm": SAVE.calm = not SAVE.calm
+		"hard": SAVE.hard = (int(SAVE.hard) + (d if d != 0 else 1) + 3) % 3
+		"keys":
+			keyOpen = true
+			keyWait = false
+			keyI = 0
+		"back":
+			if d == 0: closeSettings()
 	save_game()
+
+# ---- his own buttons
+func _key_rect(i: int) -> Rect2:
+	if i >= ACTS.size(): return Rect2(W / 2.0 - 270 + (i - ACTS.size()) * 280, 432, 260, 52)
+	return Rect2(W / 2.0 - 270, 104 + i * 53, 540, 48)
+
+func keyGo() -> void:
+	if keyI < ACTS.size():
+		keyWait = true
+		snd(520, .04, "triangle", .03)
+	elif keyI == ACTS.size():
+		(SAVE.jm if padDev >= 0 else SAVE.km).clear()
+		save_game()
+		snd(660, .08, "triangle", .04)
+	else: keyOpen = false
+
+func stepKeys() -> void:
+	if keyWait: return
+	var n := ACTS.size()
+	if pressed.get("u"): keyI = (keyI + n + 1) % (n + 2) if keyI <= n else n - 1
+	if pressed.get("d"): keyI = keyI + 1 if keyI < n else 0
+	if keyI >= n and (pressed.get("l") or pressed.get("r")): keyI = n if keyI == n + 1 else n + 1
+	if pressed.get("e") or pressed.get("a"): keyGo()
+	elif pressed.get("p") or pressed.get("b"): keyOpen = false
+
+func drawKeys() -> void:
+	rect(0, 0, W, H, Color(.01, .05, .04, .97))
+	stext("ตั้งปุ่มเอง", W / 2.0, 52, 40, "#ffd23f")
+	text("กำลังตั้งปุ่มของ" + ("จอยเกม" if padDev >= 0 else "คีย์บอร์ด") + " · กดปุ่มจากอีกอุปกรณ์เพื่อสลับ", W / 2.0, 86, 15, "#bcd6c8", "center", 500)
+	for i in ACTS.size() + 2:
+		var q := _key_rect(i)
+		var on := i == keyI
+		if i < ACTS.size():
+			var v: String = PAD_N[pad_code(ACTS[i])] if padDev >= 0 else OS.get_keycode_string(key_code(ACTS[i]))
+			menuItem(ACT_N[ACTS[i]], q.position.x, q.position.y, q.size.x, on, "กดปุ่มที่ต้องการ..." if on and keyWait else v, q.size.y, 19)
+		else:
+			menuItem(["คืนปุ่มเดิม", "เสร็จแล้ว"][i - ACTS.size()], q.position.x, q.position.y, q.size.x, on, "", q.size.y)
+	text("ปุ่มเดินและปุ่มหยุดเกมเปลี่ยนไม่ได้ · ปุ่มที่ซ้ำกันจะสลับที่ให้เอง", W / 2.0, 508, 15, "#bcd6c8", "center", 500)
 
 func setVol(i: int, v: int) -> void:
 	SAVE[SET_V[i]] = clampi(v, 0, 10)
@@ -5427,6 +5586,7 @@ func setVol(i: int, v: int) -> void:
 	elif i == 2: play(SFX.ko_1, .85)
 
 func stepSettings() -> void:
+	if keyOpen: return stepKeys()
 	if pressed.get("u"): setI = (setI + SET_L.size() - 1) % SET_L.size()
 	if pressed.get("d"): setI = (setI + 1) % SET_L.size()
 	if pressed.get("l"): setAct(setI, -1)
@@ -5435,7 +5595,7 @@ func stepSettings() -> void:
 	elif pressed.get("p") or pressed.get("k") or pressed.get("b"): closeSettings()
 
 func _set_rect(i: int) -> Rect2:
-	return Rect2(W / 2.0 - 270, 104 + i * 48, 540, 44)
+	return Rect2(40 + (i / 5) * 450, 104 + (i % 5) * 76, 430, 66)
 
 func drawSettings() -> void:
 	rect(0, 0, W, H, Color(.01, .05, .04, .93))
@@ -5443,20 +5603,31 @@ func drawSettings() -> void:
 	for i in SET_L.size():
 		var q := _set_rect(i)
 		var on := i == setI
-		menuItem(SET_L[i], q.position.x, q.position.y, q.size.x, on, "" if i < 3 or i == 7 else ("เปิด" if [SAVE.rumble, not muted, SAVE.full, SAVE.calm][i - 3] else "ปิด"), 44)
+		var v := ""
+		match SET_K[i]:
+			"rumble": v = "เปิด" if SAVE.rumble else "ปิด"
+			"mute": v = "ปิด" if muted else "เปิด"
+			"calm": v = "เปิด" if SAVE.calm else "ปิด"
+			"full": v = "เต็มอยู่แล้ว" if OS.has_feature("mobile") else ("เปิด" if SAVE.full else "ปิด")
+			"hard": v = HARD_N[int(SAVE.hard)]
+			"keys": v = "คีย์บอร์ดและจอย"
+		menuItem(SET_L[i], q.position.x, q.position.y, q.size.x, on, v, q.size.y, 17)
 		if i < 3:
-			var v := int(SAVE[SET_V[i]])
+			var n := int(SAVE[SET_V[i]])
 			for k in 10:
-				var c := Color(.1, .1, .1, .9 if k < v else .22) if on else Color(1, .82, .25, 1.0 if k < v else .2)
-				rr(q.position.x + 236 + k * 24, q.position.y + 11, 18, 22, 4, c)
-			text(str(v), q.end.x - 18, q.position.y + 23, 18, "#1b1b1b" if on else "#ffffff", "right")
-	text(("แตะที่แถบเพื่อปรับ" if touch else "↑ ↓ เลือก · ← → ปรับ · %s ตกลง · %s กลับ · คลิกที่แถบก็ได้" % [okN(), backN()]), W / 2.0, 508, 15, "#bcd6c8", "center", 500)
+				var c := Color(.1, .1, .1, .9 if k < n else .22) if on else Color(1, .82, .25, 1.0 if k < n else .2)
+				rr(q.position.x + 170 + k * 20, q.position.y + 19, 15, 28, 4, c)
+			text(str(n), q.end.x - 18, q.position.y + 34, 18, "#1b1b1b" if on else "#ffffff", "right")
+	text("ความยากมีผลกับศัตรูที่ออกมาใหม่", W / 2.0, 490, 14, "#bcd6c8", "center", 500)
+	text(("แตะที่แถบเพื่อปรับ" if touch else "↑ ↓ เลือก · ← → ปรับ · %s ตกลง · %s กลับ · คลิกที่แถบก็ได้" % [okN(), backN()]), W / 2.0, 512, 15, "#bcd6c8", "center", 500)
+	if keyOpen: drawKeys()
 
 func openCust(fresh := false) -> void:
 	mode = "cust"
 	custNew = fresh
 	le.text = SAVE.name
 	le.visible = true
+	if fresh and not touch and padDev < 0: le.grab_focus()
 
 # go: he is done here (and with a new story, sets off)
 func closeCust(go_on := false) -> void:
@@ -5475,7 +5646,7 @@ func stepCust() -> void:
 		kit_step(1)
 	if pressed.get("p") or pressed.get("b"):
 		closeCust()
-	elif pressed.get("e") or pressed.get("a"):
+	elif pressed.get("ok") or (not custNew and (pressed.get("e") or pressed.get("a"))):  # a new story takes a clear yes: Enter or A
 		closeCust(true)
 
 func stepTitle() -> void:
@@ -5513,7 +5684,7 @@ func ready_list() -> Array:
 
 # how far into the running order this stage is, from 0: foes get tougher with it
 func lv() -> int:
-	return stage_no(si) - 1
+	return mini(stage_no(si) - 1, 3) if vent else stage_no(si) - 1  # letting off steam is never the hard way
 
 # the first ground that can be played in the chapters after this team's, or -1
 func next_chapter(i: int) -> int:
@@ -5740,7 +5911,10 @@ func _process(delta: float) -> void:
 func clearPressed() -> void:
 	pressed.clear()
 
+var clockN := 0  # real frames, whatever the world does
+
 func step() -> void:
+	clockN += 1
 	G += 1
 	if G % 4 == 0:
 		crowdTick()
@@ -5799,7 +5973,7 @@ func step() -> void:
 				clearPressed()
 				return
 			if cutin > 0:  # the world waits while the super move cut-in shows
-				if cutForm and pressed.get("f", false) and cutin < sceneLen() - 12: cutin = mini(cutin, 1)
+				if cutForm and (pressed.get("f", false) or pressed.get("e", false)) and cutin < sceneLen() - 12: cutin = mini(cutin, 1)
 				cutin = maxi(0, cutin - (2 if supSeen and not cutForm else 1))
 				if cutForm and hasScene():
 					match int(SAVE.kit):
@@ -5865,7 +6039,7 @@ func step() -> void:
 				snd(440, .05, "triangle", .03)
 			elif ready and pressed.get("b") and calmB:
 				mode = "title"
-				menuI = 0
+				menuI = 1 if story else 0
 			elif mode == "clear" and vent:
 				if pressed.get("l") or pressed.get("r"):
 					ventI = 1 - ventI
@@ -6688,7 +6862,7 @@ func boss1Frame(e: Ent) -> String:
 	var t := e.t
 	match e.state:
 		"walk": return "walk" if fl(G / 12.0) % 2 else "stance"
-		"atk": return "stance" if (t < 10 or (t > 18 and t < 22)) else "run"
+		"atk": return "stance" if (t < atkAt(e) - 2 or (t > atkAt(e) + 6 and t < atkAt(e) + 10)) else "run"
 		"dash": return "run" if t < 8 else "slide"
 		"flop": return "dive" if t < 14 else ("lie" if t < 64 else ("run" if e.pk and t >= 66 else "stance"))
 		"taunt", "enrage": return "taunt"
@@ -6784,8 +6958,6 @@ func drawAura(e: Ent) -> void:
 		var x1: float = cam + W if e.face > 0 else cam
 		rect(minf(e.x, x1), e.uy - 13, absf(x1 - e.x), 26, Color(1, .85, .2, .16 + .14 * absf(sin(G * .5))))
 		for sd in [-13, 11]: rect(minf(e.x, x1), e.uy + sd, absf(x1 - e.x), 2, Color(1, .9, .4, .9))
-	if e.state == "enrage":
-		stext(PH2[si].s, clampf(e.x, cam + 190, cam + W - 190), maxf(208, e.y - (255 if si == 4 else 215)), 26, "#ffffff")
 
 # each boss's own element around him
 func _aura_kind(e: Ent, g: float) -> void:
@@ -7202,7 +7374,7 @@ func foeFrame(e: Ent, key: String) -> String:
 			if key == "gtv" and t < hitAt() - 2: return "raise"
 			if key == "gst" or key == "gtv": return "slam" if (t >= hitAt() - 2 and t <= hitAt() + 9) else "stance"
 			if gr: return "atk" if (t >= hitAt() - 2 and t <= hitAt() + 9) else "stance"
-			if t < 10 or (t > 18 and t < 22):
+			if t < atkAt(e) - 2 or (t > atkAt(e) + 6 and t < atkAt(e) + 10):
 				return "wind" if FS[key].has("wind") else ("side" if key == "m2" else "stance")
 			return "atk"
 		"dash":
@@ -7398,6 +7570,8 @@ func drawFS(e: Ent, key: String) -> void:
 	if e.state == "shield" and not FS[key].has("shield"):
 		if key == "g3c": drawBoard(e)
 		else: drawShield(e)
+	if e.state == "atk" and is_boss(e) and e.t < atkAt(e):
+		stext("!", e.x + e.face * 34, e.y - e.z - 186, roundf(30 + 8 * minf(1, e.t / 6.0)), "#ff4a3a")
 	if e.state == "atk" and key[0] == "g" and e.t < hitAt():
 		stext("!", e.x, e.y - 128 * s - 16, roundf(28 + 6 * minf(1, e.t / 6.0)), "#ff4a3a")
 	if e.state == "shoot" and e.t < 34:  # the ball goes up and comes down onto his fist
@@ -7438,7 +7612,7 @@ func drawFS(e: Ent, key: String) -> void:
 		stext(L[fl(e.x) % L.size()], e.x, e.y - 205, 22, "#ffffff")
 
 func drawEnt(e: Ent) -> void:
-	if e.inv > 0 and not e.state in ["sp", "enrage", "morph"] and not (e == P and bird.hatching() != "") and fl(G / 3.0) % 2:
+	if e.inv > 0 and not e.state in ["sp", "enrage", "morph"] and not (e == P and poseT > 0) and not (e == P and bird.hatching() != "") and fl(G / 3.0) % 2:
 		return
 	if e.state == "dead" and fl(e.t / 3.0) % 2:
 		return
@@ -7917,51 +8091,52 @@ func drawHUD() -> void:
 	circ(48, 49, 26, h.shirt)
 	text(h.no, 48, 50, 26, h.num)
 	text(h.name, 86, 28, 17, "#ffffff", "left")
-	text(h.pos, 330, 28, 13, "#bcd6c8", "right", 500)
+	text(h.pos, 330, 28, 14, "#bcd6c8", "right", 500)
 	var hv := P.hp / P.mx_hp
 	bar(86, 42, 244, 14, hv, "#5be37a" if hv > .5 else ("#ffd23f" if hv > .25 else "#ff5468"))
 	var full := meter >= 100
-	bar(86, 64, 244, 9, meter / 100.0, "#ffffff" if (full and blink(8)) else "#ffd23f")
-	text("เกจเชียร์", 334, 77, 11, "#bcd6c8", "right", 500)
+	bar(86, 64, 176, 9, meter / 100.0, "#ffffff" if (full and blink(8)) else "#ffd23f")
+	text("เกจเชียร์", 330, 68, 14, "#bcd6c8", "right", 500)
 	var F := formOf()  # SP: the notch marks how much it takes to transform
 	var can := hotT <= 0 and sp >= SP_MIN
-	bar(86, 85, 200, 9, sp / 100.0, ("#ffffff" if hotT > 0 and hotT < 120 and blink(6) else F.c1) if hotT > 0 or can else "#6f8a94")
-	rect(86 + 2 * SP_MIN - 1, 84, 2, 11, Color(1, 1, 1, .85))
+	bar(86, 86, 176, 9, sp / 100.0, ("#ffffff" if hotT > 0 and hotT < 120 and blink(6) else F.c1) if hotT > 0 or can else "#6f8a94")
+	rect(86 + 1.76 * SP_MIN - 1, 85, 2, 11, Color(1, 1, 1, .85))
 	text("SP", 74, 90, 13, F.c1 if hotT > 0 or can else "#bcd6c8")
-	if not touch: text("คืนร่าง %s" % kb_name("f") if hotT > 0 else ("แปลง %s" % kb_name("f") if can else ""), 334, 92, 11, F.c1, "right")
+	if not touch: text("คืนร่าง %s" % kb_name("f") if hotT > 0 else ("แปลง %s" % kb_name("f") if can else ""), 330, 90, 14, F.c1, "right")
 	if full:
 		rr(12, 108, 200, 30, 10, Color(1, 210 / 255.0, 63 / 255.0, .95))
-		text("กด %s ปล่อยไม้ตาย!" % kb_name("s"), 112, 123, 18, "#1b1b1b")
+		text("ไม้ตายพร้อมแล้ว!" if touch else "กด %s ปล่อยไม้ตาย!" % kb_name("s"), 112, 123, 18, "#1b1b1b")
 	var fy := 54 if full else 18
 	rr(W - 232, 12, 220, 42, 12, Color(0, 0, 0, .6))
 	text("แต้ม " + fmt(score), W - 122, 33, 20, "#ffd23f")
 	text("ด่าน %d · %s" % [stage_no(si), S.name], W / 2.0, 24, 15, "#ffffff")
 	if lastFoe != null and lastT > 0 and not is_boss(lastFoe):
-		text(lastFoe.nm, 22, 100 + fy, 13, "#ffffff", "left", 500)
+		text(lastFoe.nm, 22, 99 + fy, 15, "#ffffff", "left", 500)
 		bar(22, 108 + fy, 160, 8, lastFoe.hp / lastFoe.mx_hp, "#ff5468")
 	var k := 0
 	for b in foes:
 		if not is_boss(b):
 			continue
+		var mid := W / 2.0 - (62 if touch else 0)  # the buttons are on the right there
 		var y := H - 34 - k * 30
-		rr(W / 2.0 - 230, y - 8, 460, 26, 10, Color(0, 0, 0, .6))
-		text(b.nm, W / 2.0 - 220, y + 5, 14, "#ffffff", "left")
-		bar(W / 2.0 - 60, y, 280, 10, b.hp / b.mx_hp, "#ff5468" if b.ph == 1 else PH2[si].c)
+		rr(mid - 230, y - 8, 460, 26, 10, Color(0, 0, 0, .6))
+		text(b.nm, mid - 220, y + 5, 14, "#ffffff", "left")
+		bar(mid - 60, y, 280, 10, b.hp / b.mx_hp, "#ff5468" if b.ph == 1 else PH2[si].c)
 		if b.k == "B":
 			if b.ph == 2:
-				stext("เฟส 2", W / 2.0 + 190, y + 5, 14, "#ffffff")
+				stext("เฟส 2", mid + 190, y + 5, 14, "#ffffff")
 			else:
-				rect(W / 2.0 + 79, y, 2, 10, "#ffffff")  # phase 2 starts here
+				rect(mid + 79, y, 2, 10, "#ffffff")  # phase 2 starts here
 		k += 1
 
-func menuItem(label: String, x: float, y: float, w: float, on: bool, sub := "", h := 46.0) -> void:
+func menuItem(label: String, x: float, y: float, w: float, on: bool, sub := "", h := 46.0, sz := 14) -> void:
 	rr(x, y, w, h, 12, Color(1, 210 / 255.0, 63 / 255.0, .95) if on else Color(0, 0, 0, .55))
 	text(label, x + 22, y + h / 2 + 1, 22, "#1b1b1b" if on else "#ffffff", "left")
 	if sub != "":
-		text(sub, x + w - 18, y + h / 2 + 1, 14, "#3a2c00" if on else "#bcd6c8", "right", 500)
+		text(sub, x + w - 18, y + h / 2 + 1, sz, "#3a2c00" if on else "#bcd6c8", "right", 500)
 
 func _swatch_rect(i: int) -> Rect2:
-	return Rect2(72 + (i % 11) * 36, 368 + (i / 11) * 40, 32, 32)
+	return Rect2(72 + i * 52, 364, 44, 44)
 
 func drawMenu() -> void:
 	var bx := fmod(G * .7, 1600.0)
@@ -7974,12 +8149,12 @@ func drawMenu() -> void:
 	hgrad(0, W * .6, 0, H, c0, Color(c0, .55))
 	hgrad(W * .6, W, 0, H, Color(c0, .55), Color(c0, .15))
 	if mode == "title":
-		draw_texture_rect(TITLE_LOGO, Rect2(76, 6, 354, 224), false)
+		draw_texture_rect(TITLE_LOGO, Rect2(128, 6, 262, 166) if touch else Rect2(76, 6, 354, 224), false)
 		var subs := ["วันนี้แพ้ใครมา?", storySub(), "ตั้งชื่อ เลือกเสื้อ แล้วเริ่มเรื่องจากต้น", SAVE.name + " · " + KITS[int(SAVE.kit)].n, "แผนที่อังกฤษ เล่นได้แล้ว %d ด่าน" % ready_list().size(), "ปุ่มและท่าต่างๆ", "ปิดเสียงอยู่" if muted else "เสียง จอ และจอย", ""]
 		for i in TITLE_M.size():
 			var q := _title_rect(i)
 			menuItem(TITLE_M[i], q.position.x, q.position.y, q.size.x, i == menuI, subs[i] if i < 2 else "", q.size.y)
-		if menuI >= 2: text(subs[menuI], 74, 480, 15, "#ffd23f", "left", 600)  # no room for it on the half width ones
+		if menuI >= 2 and not touch: text(subs[menuI], 74, 480, 15, "#ffd23f", "left", 600)  # no room for it on the half width ones
 		if int(SAVE.best) > 0:
 			var nc := 0
 			for v in SAVE.cleared:
@@ -8014,10 +8189,10 @@ func drawMenu() -> void:
 			if i == int(SAVE.kit):
 				rrs(r.position.x - 3, r.position.y - 3, r.size.x + 6, r.size.y + 6, 8, "#ffd23f", 3)
 		rr(70, 462, 180, 46, 12, Color(1, 210 / 255.0, 63 / 255.0, .95))
-		text("ออกเดินทาง!" if custNew else "เสร็จแล้ว", 160, 486, 22, "#1b1b1b")
+		text(("ออกเดินทาง!" if touch else "ออกเดินทาง! (%s)" % okN()) if custNew else "เสร็จแล้ว", 160, 486, 22 if touch or not custNew else 17, "#1b1b1b")
 		if custNew:
 			drawBtn(Rect2(264, 462, 110, 46), "กลับ" if touch else "กลับ (%s)" % backN())
-			if int(SAVE.story) > 0: text("เรื่องที่เล่นค้างไว้ถึงด่าน %d จะเริ่มนับใหม่" % mini(int(SAVE.story) + 1, run_order().size()), 72, 440, 15, "#ff9a8a", "left", 600)
+			if int(SAVE.story) > 0: text("เรื่องที่เล่นไว้ถึงด่าน %d จะเริ่มใหม่ (ด่านที่ผ่านแล้วยังอยู่)" % mini(int(SAVE.story) + 1, run_order().size()), 72, 440, 15, "#ff9a8a", "left", 600)
 		var fr := ["c_guard", "c_cross", "win"]
 		for i in 3:
 			drawSprite(fr[i], [575, 705, 885][i], 470, 1, 1.5 if i == 1 else 1.35)
@@ -8139,26 +8314,26 @@ func helpRows() -> Array:
 	var pad := padDev >= 0
 	var n := func(k: String) -> String:
 		if touch: return "ปุ่ม" + kb_name(k)
-		if pad: return kb_name(k) + (" หรือ L1" if k == "g" else "")
+		if pad: return kb_name(k) + (" หรือ L1" if k == "g" and SAVE.jm.is_empty() else "")
+		if SAVE.km.has(k): return kb_name(k)
 		return {a = "J หรือ Z", k = "K หรือ X", j = "Space หรือ C", g = "I หรือ V", s = "L หรือ B", f = "O หรือ N"}[k]
 	var a := kb_name("a")
 	var k := kb_name("k")
 	var j := kb_name("j")
 	return [["ลากนิ้วฝั่งซ้าย" if touch else "ก้านซ้ายหรือปุ่มทิศ" if pad else "ลูกศร หรือ WASD", "เดิน (เดินเฉียงได้)"],
-		[n.call("a"), "คอมโบ 3 จังหวะ · กดค้างจนเต็มแล้วปล่อย = หมัดล้างแค้น (โดนตีก่อนจะมึน) / หยิบของ / ขว้างของ"],
+		[n.call("a"), "คอมโบ 3 จังหวะ · กดค้างแล้วปล่อย = หมัดล้างแค้น / หยิบและขว้างของ"],
 		["คอมโบเตะ", "%s %s เข่าจุก · %s %s %s เตะส่งใส่พวกมัน · %s %s %s แล้ว %s วอลเลย์กลางอากาศ!" % [a, k, a, a, k, a, a, a, k]],
 		[n.call("k"), "เตะแรงล้มศัตรู เตะโล่และกระดานให้แตก / ขว้างของ"],
 		[n.call("j"), "กระโดด (กด %s หรือ %s กลางอากาศ = เตะ · วิ่งก่อนกระโดด = เตะล้ม)" % [a, k]],
 		[n.call("g"), "ปัด กดตอนศัตรูจะโดนพอดี = ไม่เจ็บ ศัตรูเสียหลัก"],
 		[n.call("s"), "ไม้ตาย เมื่อเกจเชียร์เต็ม"],
 		[n.call("f"), "แปลงร่างตามชุดที่ใส่ เมื่อมี SP · กดอีกครั้งคืนร่าง เก็บ SP ที่เหลือไว้ใช้ต่อ"],
-		["แตะ ← ← หรือ → →", "วิ่งพุ่ง (กด %s ระหว่างวิ่ง = พุ่งตี)" % a],
+		["ดันก้าน 2 ครั้งเร็วๆ" if touch else "แตะ ← ← หรือ → →", "วิ่งพุ่ง (กด %s ระหว่างวิ่ง = พุ่งตี)" % a],
 		["เดินดันศัตรู", "จับตัว: %s ตีเข่า 3 ที แล้วทุ่ม · %s หรือ %s ทุ่มเลย" % [a, k, j]],
 		["%s หรือ %s ใส่คนล้ม" % [a, k], "กระทืบซ้ำ! ได้ 3 ทีต่อการล้มหนึ่งครั้ง (บอสได้ทีเดียว)"],
 		["ของในฉาก", "ถังขยะ กรวย เก้าอี้ หยิบขว้างได้ ตู้น้ำ ลัง ป้าย ตีพังได้ มีของกินเพิ่มพลัง"],
 		["บอสโวยวาย", "ตอนบอสกางแขนบ่น เข้าไปซัดได้เต็มๆ"],
-		["ปุ่ม II ด้านบน" if touch else "Start" if pad else "P หรือ Esc", "หยุดเกม" + ("" if pad or touch else " · F11 เต็มจอ")],
-		["คีย์บอร์ด" if pad else "จอยเกม", "J ต่อย · K เตะ · Space กระโดด · I ปัด · L ไม้ตาย · O แปลงร่าง" if pad else "X ต่อย · B เตะ · A กระโดด · R1 ปัด · R2 ไม้ตาย · Y แปลงร่าง · Start หยุดเกม"]]
+		["ปุ่ม II ด้านบน" if touch else "Start" if pad else "P หรือ Esc", "หยุดเกม" + ("" if pad or touch else " · F11 เต็มจอ")]] + ([] if touch else [["คีย์บอร์ด" if pad else "จอยเกม", " · ".join(ACTS.map(func(q): return "%s %s" % [OS.get_keycode_string(key_code(q)) if pad else PAD_N[pad_code(q)], ACT_N[q]]))]])
 
 func drawHelp() -> void:
 	stext("วิธีเล่น", 70, 54, 44, "#ffd23f", "left")
@@ -8166,7 +8341,9 @@ func drawHelp() -> void:
 	for i in L.size():
 		rr(70, 80 + i * 28, 820, 26, 10, Color(0, 0, 0, .55))
 		text(L[i][0], 90, 93 + i * 28, 16, "#ffd23f", "left")
-		text(L[i][1], 280, 93 + i * 28, 15, "#ffffff", "left", 500)
+		var fs := 18
+		while fs > 14 and FB.get_string_size(L[i][1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 596: fs -= 1  # as big as the row holds
+		text(L[i][1], 280, 93 + i * 28, fs, "#ffffff", "left", 500)
 	text(tapTo("กลับ", backN()), W / 2.0, 522, 15, "#bcd6c8", "center", 500)
 
 func _vent_btn(i: int) -> Rect2:
@@ -8230,10 +8407,10 @@ func drawBubble(e: Ent) -> void:
 	text(e.say, x, y, 17, "#1b1b1b")
 
 func drawScoreboard() -> void:
-	var cx := W / 2.0 + 48  # between the player panel and the score
+	var cx := W / 2.0 + (30 if touch else 48)  # clear of the pause button too; between the player panel and the score
 	var a := String(SAVE.name)
 	var b: String = TEAMS[si].t
-	rr(cx - 170, 40, 340, 38, 10, Color(.04, .07, .12, .88))
+	rr(cx - 164, 42, 328, 38, 10, Color(.04, .07, .12, .88))
 	var pop := 1.0 + maxf(0, goalT - 112) * .03
 	text(a, cx - 48, 59, 16, "#ffffff", "right")
 	text(b, cx + 48, 59, 16, "#ffffff", "left")
@@ -8412,8 +8589,11 @@ func _draw() -> void:
 		drawFx(f)
 	bubbles.clear()
 	for e in foes:
-		drawBubble(e)
+		if P.state != "sp": drawBubble(e)  # his moment
 	if P != null: drawBubble(P)
+	for e in foes:
+		if e.state == "enrage" and PH2.size() > si:  # over every head and bubble
+			stext(PH2[si].s, clampf(e.x, cam + 190, cam + W - 190), maxf(206, e.y - (290 if si == 4 else 254)), 28, "#ffffff")
 	for e in foes:
 		if dazed(e): drawStars(e)
 	if P.stun > 0: drawStars(P)
@@ -8542,5 +8722,5 @@ func _draw() -> void:
 	if helpOpen:
 		rect(0, 0, W, H, Color(.01, .05, .04, .93))
 		drawHelp()
-	if (mode == "clear" and not vent) or mode == "over": drawBtn(_quit_rect(), "กดอีกครั้ง = ออก" if resArm else ("เมนูหลัก" if touch else "เมนูหลัก (%s)" % backN()))
+	if (mode == "clear" and not vent) or mode == "over" or (mode == "chapter" and next_chapter(si) >= 0): drawBtn(_quit_rect(), "กดอีกครั้ง = ออก" if resArm else ("เมนูหลัก" if touch else "เมนูหลัก (%s)" % backN()))
 	if setOpen: drawSettings()

@@ -4,7 +4,7 @@ extends "res://Morph.gd"
 # Uses the big pictures of tools/cut_form_gold.py; Game.gd owns the clock and the sounds (goldStep).
 
 const RAGE := 58  # closer; the gold comes and goes
-const FLICK := [[84, 88], [102, 108], [118, 128], [138, 170]]  # when the hair is half gold
+const FLICK := [[84, 90], [110, 122], [138, 170]]  # when the hair is half gold
 const HUSH := 160
 const BURST := 174
 const EYE := 272
@@ -102,7 +102,7 @@ func _back(L: Node2D) -> void:
 	var s := shot()
 	var base := Color(.02, .03, .075)
 	if s == 1: base = base.lerp(Color(.1, .06, .04), sm(RAGE, HUSH))
-	if s == 2: base = Color.BLACK
+	if s == 2: base = Color(.05, .035, .02)
 	if s >= 3: base = Color(.13, .075, .02)
 	L.draw_rect(Rect2(0, 0, W, H), col(base, 1))
 	if s == 2: return
@@ -167,7 +167,7 @@ func _man(L: Node2D) -> void:
 			stones(L, 22, .011, 1)
 			var j := Vector2(rnd2(), rnd2() * .5) * (1.6 + 1.6 * sm(RAGE, HUSH))
 			if f < 0: at(L, "t_0", o + j, z, Color(.8, .8, .92))
-			else: at(L, "t_1", o + j, z, Color(1, 1, 1).lerp(Color(1.9, 1.7, 1.2), exp(-f * .4)))
+			else: at(L, "t_1", o + j, z, Color(1, 1, 1).lerp(Color(1.35, 1.25, 1.05), exp(-f * .4)))
 		2: at(L, "t_1", o, z, Color(.34, .3, .36))
 		3:
 			stones(L, 26, .03, 1 - sm(EYE - 30, EYE))
@@ -213,7 +213,7 @@ func _top(L: Node2D) -> void:
 	var s := shot()
 	L.draw_texture_rect(tx.vignette, Rect2(0, 0, W, H), false, Color(1, 1, 1, a * (.5 if s in [3, 5] else .9)))
 	var calm: float = .35 if g.SAVE.calm else 1.0
-	for m in [[RAGE, 7.0, .4], [FLICK[0][0], 5.0, .45], [FLICK[1][0], 5.0, .45], [FLICK[2][0], 5.0, .5], [FLICK[3][0], 6.0, .5], [BURST, 20.0, 1.0], [EYE, 8.0, .8], [LAST_POSE, 10.0, .9]]:
+	for m in [[RAGE, 7.0, .4], [FLICK[0][0], 5.0, .12], [FLICK[1][0], 5.0, .12], [FLICK[2][0], 6.0, .3], [BURST, 20.0, 1.0], [EYE, 8.0, .8], [LAST_POSE, 10.0, .9]]:
 		var q: float = t - m[0]
 		if q >= 0 and q < m[1]: L.draw_rect(Rect2(0, 0, W, H), Color(1, .97, .86, a * m[2] * pow(1 - q / m[1], 1.6) * calm))
 	if s == 3:
@@ -231,4 +231,4 @@ func _top(L: Node2D) -> void:
 	L.draw_rect(Rect2(0, H - bar, W, bar), Color(0, 0, 0, a))
 	var f: Font = g.FB
 	var hint: String = "แตะจอเพื่อข้าม" if g.touch else "กด %s ข้าม" % g.kb_name("f")
-	L.draw_string(f, Vector2(W - 24 - f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x, H - 16), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col(Color("#a09880"), .8))
+	L.draw_string(f, Vector2(W - 24 - f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x, H - 15), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col(Color.WHITE, .92))
