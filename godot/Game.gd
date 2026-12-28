@@ -8165,7 +8165,7 @@ func drawHUD() -> void:
 	var fy := 54 if full else 18
 	rr(W - 232, 12, 220, 42, 12, Color(0, 0, 0, .6))
 	text("แต้ม " + fmt(score), W - 122, 33, 20, "#ffd23f")
-	text("ด่าน %d · %s" % [stage_no(si), S.name], W / 2.0, 24, 15, "#ffffff")
+	stext("ด่าน %d · %s" % [stage_no(si), S.name], W / 2.0, 24, 15, "#ffffff")
 	if lastFoe != null and lastT > 0 and not is_boss(lastFoe):
 		text(lastFoe.nm, 22, 99 + fy, 15, "#ffffff", "left", 500)
 		bar(22, 108 + fy, 160, 8, lastFoe.hp / lastFoe.mx_hp, "#ff5468")

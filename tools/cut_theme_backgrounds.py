@@ -19,15 +19,15 @@ OUT = {"manu_1": "stage1_bg", "manu_2": "stage1_tunnel", "manu_3": "stage1_goal"
        "liverpool_1": "stage2_bg1", "liverpool_2": "stage2_bg2", "liverpool_3": "stage2_bg3",
        "newcastle_1": "stage5_bg1", "newcastle_2": "stage5_bg2", "newcastle_3": "stage5_bg3",
        "everton_1": "stage7_bg1", "everton_2": "stage7_bg2", "everton_3": "stage7_bg3"}
-for t, n in {"villa": 6, "sunderland": 8, "spurs": 9, "city": 10}.items():
+for t, n in {"arsenal": 3, "chelsea": 4, "villa": 6, "sunderland": 8, "spurs": 9, "city": 10}.items():
     OUT.update({f"{t}_{r}": f"stage{n}_bg{r}" for r in (1, 2, 3)})
 OUT["var_1"] = "stage11_bg1"
-FLOOR = {"manu_1": 482, "liverpool_3": 496, "newcastle_2": 474, "newcastle_3": 490, "everton_3": 490,
+FLOOR = {"chelsea_2": 456, "manu_1": 482, "liverpool_3": 496, "newcastle_2": 474, "newcastle_3": 490, "everton_3": 490,
          "sunderland_3": 522, "villa_1": 548, "spurs_3": 526, "city_1": 522, "city_2": 504, "city_3": 528}
-LIFT = {"newcastle_1": 24}
-DIM = {"everton_2": .66, "villa_2": .72, "city_1": .8, "var_1": 1.4}  # over 1: lit up, for men in black
+LIFT = {"newcastle_1": 26, "arsenal_3": 16}
+DIM = {"arsenal_2": .72, "everton_2": .66, "villa_2": .72, "city_1": .8, "var_1": 1.4}  # over 1: lit up, for men in black
 SQUASH = {"villa_1": (112, 340), "city_3": (100, 470)}
-PATCH = {"sunderland_1": [((1056, 368, 1096, 385), 62), ((1134, 348, 1164, 372), -28)],
+PATCH = {"chelsea_3": [((12, 550, 90, 576), 90)], "sunderland_1": [((1056, 368, 1096, 385), 62), ((1134, 348, 1164, 372), -28)],
          "villa_3": [((8, 530, 80, 557), 90)], "city_3": [((6, 656, 76, 679), 160)], "spurs_3": [((6, 656, 76, 679), 160)]}
 DROP = {"newcastle_3": (92, [(0, 0), (1493, 0), (1493, 280), (0, 280)]),
         "everton_3": (92, [(0, 0), (1493, 0), (1493, 134), (946, 134), (912, 235), (905, 322), (590, 322), (583, 235), (552, 134), (0, 134)]),
@@ -72,6 +72,12 @@ def cut(src, name):
     im = Image.open(f"{src}/{name}.jpg").convert("RGB")
     for (x0, y0, x1, y1), dx in PATCH.get(name, []):
         im.paste(im.crop((x0 + dx, y0, x1 + dx, y1)), (x0, y0))
+    if name == "arsenal_2":  # no shields with a cannon on them: too close to a real badge
+        a = np.asarray(im).astype(np.float32).copy()
+        for x0, x1 in ((318, 372), (1358, 1412)):
+            t = np.linspace(0, 1, 262 - 188)[:, None, None]
+            a[188:262, x0:x1] = a[182:188, x0:x1].mean(0) * (1 - t) + a[262:268, x0:x1].mean(0) * t
+        im = Image.fromarray(a.astype(np.uint8))
     if name == "spurs_3":
         im = perch(im)
     if name == "villa_2":  # the small portrait is of a man: another lion hangs there instead

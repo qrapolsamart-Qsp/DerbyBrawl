@@ -877,10 +877,106 @@ team("portrait", "ภาพบอสครึ่งตัว", "ใช้ตอ�
     ], 1)])
 
 
+# ---------------------------------------------------------------- the first four bosses drawn again to match their big portraits
+def redraw(look, layout, poses):
+    return ("Pixel-art sprite sheet for a 2D side-scrolling beat 'em up (detailed 16-bit arcade style, crisp pixels, dark outline). "
+            "The attached picture shows one boss: his big portrait on the left and two of his old small sprites on the right. "
+            "Draw him as a full-body game sprite with the FACE, hair, clothes and cartoon style of the big portrait, and the height and body build of the small sprites. "
+            "Head slightly bigger than real life so that the face is easy to read.\n\n"
+            f"Character: {FAKE} {look}\n\n"
+            "Pure white background, no text, no labels, no numbers, no logos, no badges, no brand marks, no shadows on the ground, no visual effects, "
+            "no ball and no other objects (they are added in the game).\n\n"
+            f"Layout: 4 columns x 2 rows, 8 poses, {GRID}\n{poses}\n\n"
+            f"{layout}")
+
+
+SAME = ("His size, face, hair and clothes are exactly the same in all 8 poses. Do not crop any hand or foot.")
+BASIC = ("Row 1: 1) {0}  2) walk, left leg forward, right arm forward  3) walk, right leg forward, left arm forward, a calm walking step and NOT a run, "
+         "clearly the opposite legs of pose 2  4) {1}\n"
+         "Row 2: 5) {2}  6) hurt, recoiling back, mouth open  7) knocked into the air, falling backward, arms flailing  8) lying flat on his back, knocked out")
+MORE = ("Row 1: 1) getting up from the ground, one knee and one hand on the ground, angry  2) dizzy, knees bent, arms hanging, eyes rolling, mouth open  "
+        "3) rage: {0}  4) blocking: {1}\nRow 2: 5) {2}  6) {3}  7) {4}  8) {5}")
+FOUR = [
+    ("devil", "บรูโน่ แฟนแน่นเดซ (แมนยู)", 1,
+     "The hot-tempered captain: short spiky black hair, thick black eyebrows, big pointed nose, full dark beard, plain red football shirt, a plain white captain's armband on his upper arm, white shorts, black socks, black boots.",
+     ("fighting stance, fists up, angry", "strong side-foot kick to the left, leg fully extended", "taunt: shouting to the sky, both arms spread wide with open palms"),
+     ("screaming, fists clenched at his sides, body leaning forward", "both forearms crossed in front of his face",
+      "winding up a powerful football shot, kicking leg swung far back, arms out for balance", "follow-through of that shot, kicking leg high in front to the left, body leaning back",
+      "sliding tackle along the ground to the left, one leg stretched out", "pretending to be badly hurt: sitting on the ground, holding his shin with both hands, crying loudly")),
+    ("rock", "เวอร์จิ้น แวนดิ้น (ลิเวอร์พูล)", 2,
+     "The towering calm giant: very tall and broad, short brown hair, full dark beard, long face with a square chin, sleepy eyes, plain red football shirt, red shorts, red socks, black boots.",
+     ("standing tall like a wall, fists low, completely calm", "heavy straight punch to the left, arm fully extended", "taunt: both arms raised high to call for applause, chin up, eyes half closed"),
+     ("roaring, both arms bent with clenched fists, muscles tense", "both arms held out wide like a wall, feet planted",
+      "leaping high into the air, both fists together above his head, knees bent", "landing smash, both fists hammered on the ground in front of him on the left, body low",
+      "header, whole body thrown forward to the left, forehead leading", "calmly pointing to the left with one straight arm, giving an order")),
+    ("cannon", "มิเกล อาเต๊ะท่า (อาร์เซน่อล)", 3,
+     "The vain commander: slim, perfectly neat side-parted black hair, thin eyebrows, long narrow nose, light stubble, black sweater over a beige shirt collar, dark trousers, black shoes.",
+     ("standing with crossed arms, looking down his nose", "sharp two-handed push to the left, arms fully extended", "taunt: thinker's pose, eyes closed, one hand on his chin, the other hand on his hip"),
+     ("hair ruined, both hands grabbing his own head, screaming", "leaning far back, both palms held out in front of him, scared",
+      "giving the signal to fire: one arm raised straight up above his head, mouth wide open", "arm swung down and pointing hard to the left, body leaning forward",
+      "wild touchline gestures, both arms pointing in different directions, jumping with both feet off the ground", "crouching, both hands covering his ears, eyes squeezed shut, as if something very loud goes off")),
+    ("ice", "น้องหนาว (เชลซี)", 4,
+     "The sleepy, always freezing young prince: slim and tall, short curly light-brown hair with a little frost, big round pink nose, large ears, heavy eyelids, plain royal-blue football shirt, royal-blue shorts, white socks, black boots.",
+     ("standing lazily, arms hanging, bored", "kick to the left, leg fully extended", "taunt: hugging himself and shivering, knees together, tiny smirk"),
+     ("suddenly wide awake, eyes wide open, fists clenched, shouting", "curled up small behind his crossed arms, shoulders raised",
+      "taking a very deep breath, cheeks and chest puffed out, body leaning back", "blowing hard to the left, lips rounded, body leaning forward, arms swept back",
+      "winding up a curling football shot, kicking leg far back, one arm out", "sliding to the left on both feet like on ice, knees bent, arms out, laughing")),
+]
+team("redraw", "บอส 4 ตัวแรก วาดใหม่ทั้งชุด", "ให้หน้าเข้ากับภาพครึ่งตัว และมีท่าเท่าบอสตัวอื่น คนละ 2 แผ่น", "#d9480f", [
+    (f"{k}-{s}", "บอส", f"{th} แผ่น {s.upper()} {'ท่าพื้นฐาน' if s == 'a' else 'ท่าโจมตีและท่าโกรธ'}", f"redraw-{n}.jpg", redraw(look, SAME, (BASIC if s == "a" else MORE).format(*(a if s == "a" else b))))
+    for k, th, n, look, a, b in FOUR for s in "ab"])
+
+
+# ---------------------------------------------------------------- paintings for the story scenes and the chapter cards
+def scene(what, keep, box=True, rough=False):
+    return ("Wide 16:9 landscape painting for a story scene of a 2D beat 'em up game about football fans. Detailed pixel-art style with rich light and shade, "
+            + ("the quality of a hand-painted 2D game background. The attached picture is only a ROUGH LAYOUT SKETCH: take the places and sizes from it, not its flat drawing style. " if rough else
+               "the same style as the attached picture. ") + "Playful and a little over the top, like a cartoon and not a photo.\n\n"
+            f"SCENE: {what}\n\n"
+            f"COMPOSITION: {keep} " + ("The lowest third of the picture is covered by a dialogue box in the game, so keep it simple and put nothing important there. " if box else "") +
+            "The picture fills the whole frame from edge to edge, no border.\n\n"
+            "Do not draw any text, letters, numbers, logos, club badges, sponsor marks, speech bubbles or user interface. No real buildings, no real people.")
+
+
+CARD = ("A big title is written across the middle of the picture in the game, so keep a calm, darker area in the middle and put the interesting things to the left, the right and the top.")
+team("story", "ภาพเนื้อเรื่อง", "ฉากเปิดเรื่อง ฉากไขปริศนา และการ์ดจบบท", "#0b7285", [
+    ("1-home", "เนื้อเรื่อง", "ห้องนั่งเล่นของพระเอก (ฉากเปิดและฉากจบ)", "scene-home.jpg", scene(
+        "the small cosy living room of a football fan late at night, nobody in it. Dark blue patterned wallpaper, a window with the moon and city roofs, a worn sofa arm at the far left edge, a floor lamp switched off, "
+        "a shelf with a few plain gold cups and an old football, snack bags and a mug on the floor, a plain rug. A wide low wooden TV cabinet stands against the wall right of the centre. Its top is EMPTY and the wall above it is EMPTY, lit by a soft blue glow.",
+        "same layout as the attached picture: the window left of the centre, the empty wooden cabinet right of the centre with its top edge at two thirds of the height. IMPORTANT: draw no television and no scarf, the game puts them on the cabinet and on the wall.", rough=True)),
+    ("2-odd", "เนื้อเรื่อง", "สนามทั่วอังกฤษเริ่มเพี้ยน", "scene-odd.jpg", scene(
+        "a strange wave of magic light rolls over a whole country at night, seen from high in the air. Football grounds are scattered over dark green hills between small towns and rivers, and each one is just being transformed where the light touches it: "
+        "one becomes a candy factory with striped lollipops, one a 1960s rock city with a giant red guitar, one a red devil theatre with horns and lava, one an ice palace, one a fortress with cannons. "
+        "In the sky a huge swirl of television static, red and light blue, sends down the light rays.",
+        "the swirl at the top in the middle, the changing grounds spread over the upper two thirds from left to right, each one clearly different and easy to recognise.")),
+    ("3-var", "เนื้อเรื่อง", "ห้อง VAR กับเงาคนลึกลับ", "scene-var.jpg", scene(
+        "the secret video control room. A whole wall of glowing old monitors showing green football pitches and static, cables hanging everywhere, a long control desk with coloured buttons, a big red lamp. "
+        "In front of the monitors sits a mysterious man in a high-backed chair, turned to the viewer, ONLY a black silhouette against the light: round head with two wild tufts of hair at the sides, a headset, two small round glasses shining white, a whistle shining gold at his mouth. His face cannot be seen.",
+        "the silhouette right of the centre, large, from the chest up above the lowest third. The left third shows only darker monitors, because the hero's picture is put there in the game.", rough=True)),
+    ("4-clip", "เนื้อเรื่อง", "คลิปที่หายไป ล้ำหน้าหนึ่งหัวแม่เท้า", "scene-clip.jpg", scene(
+        "a dramatic freeze-frame from a football match, camera very low at the grass, seen exactly from the side. Only the lower legs of two players are in the picture, both running to the right. "
+        "In front, large: the attacker's leg with a plain black sock and a black boot, foot stretched forward to the right. Behind him, a little smaller: the defender's leg with a plain white sock and a golden boot. "
+        "The tip of the attacker's boot is just a tiny bit further to the right than the tip of the defender's boot. A plain black and white football is in the air at the left. Flying bits of grass, blurred crowd and floodlights behind.",
+        "both boot tips near the centre of the picture, side by side and clearly visible, with free space to the right of them. Draw no lines on the picture, the game draws the offside lines. The grass surface is a flat horizontal line at two thirds of the height.", rough=True)),
+    ("5-north", "เนื้อเรื่อง", "การ์ดจบบทที่ 1 บุกแดนเหนือ", "scene-ch1.jpg", scene(
+        "the north after the battle, peaceful early dawn over a river. From left to right: the chimneys of a candy factory with pink smoke fading away, a giant red guitar leaning broken over an old brick music street, "
+        "a huge riveted steel arch bridge in the mist, crooked roofs with black cats sleeping under a pale moon. Torn plain scarves and confetti blow in the wind.", CARD, False)),
+    ("6-south", "เนื้อเรื่อง", "การ์ดจบบทที่ 2 บุกลงใต้", "scene-ch2.jpg", scene(
+        "the south after the battle, golden sunset. From left to right: a dark villain mansion with a broken gate and a tilted lion statue, a round brick fortress with bent cannons and white smoke, "
+        "a golden rooster statue hanging crooked on top of a round wooden arena, an ice palace melting into small waterfalls. White feathers and snowflakes drift through the air.", CARD, False)),
+    ("7-manchester", "เนื้อเรื่อง", "การ์ดจบบทที่ 3 ศึกแมนเชสเตอร์", "scene-ch3.jpg", scene(
+        "one city split into two halves after a gigantic battle. On the left a red devil theatre with huge horns, dying flames and cooling lava. On the right a golden flying viking ship with torn sky-blue sails, crashed into golden towers above the clouds. "
+        "Red and light-blue light meet in the middle in a rainy night sky with one last bolt of lightning. At the bottom in the middle, small, an open steel door in the ground with white light coming out.", CARD, False)),
+    ("8-end", "เนื้อเรื่อง", "การ์ดจบบริบูรณ์ ทุกสนามกลับเป็นปกติ", "scene-end.jpg", scene(
+        "a bright happy morning. The whole country is back to normal: ordinary friendly football grounds with green pitches between small brick towns, hills and rivers, seen from high in the air under a big blue sky with soft clouds and a rainbow. "
+        "Old television sets with cracked screens lie in the grass at the front left, flowers growing out of them, and a lonely silver whistle hangs on a branch at the front right. Paper streamers and confetti in many colours float in the air.", CARD, False)),
+])
+
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
-DONE = {"portrait", "iron", "cat", "bird", "lfc", "manu", "liverpool", "everton", "newcastle"}
-KEEP = {"newcastle-1-quay"}
+DONE = {"portrait", "arsenal", "chelsea", "iron", "cat", "bird", "lfc", "manu", "liverpool", "everton", "newcastle"}
+KEEP = set()
 DONE_IDS = {"form-gold-a", "form-gold-b", "form-gold-d", "scene-gold-e", "scene-gold-f", "scene-gold-g", "super-gold",  # the scene and the super are made from the form sheets
             "villa-boss", "villa-minion-a", "villa-minion-b", "spurs-boss", "spurs-minion-a", "spurs-minion-b", "city-boss", "city-minion-a", "city-minion-b",
             "sunderland-boss", "sunderland-minion-a", "sunderland-minion-b",
@@ -911,8 +1007,8 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["portrait", "iron", "cat", "bird", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
-        left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 9)  # the numbers stay
+        first = ["arsenal", "chelsea", "redraw", "story", "portrait", "iron", "cat", "bird", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 99)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["gold", "oni", "bio"].index(i["id"].split("-")[1]) if t["key"] in ("form", "super", "scene", "down") else 0)
         json.dump(left, f, ensure_ascii=False, indent=1)
