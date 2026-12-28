@@ -182,6 +182,12 @@ func tap(at: Vector2) -> void:
 	else: g.pressed["e"] = true
 
 # ---------------------------------------------------------------- drawing
+var _pics := {}
+# a full-screen story painting; only the last one shown stays in memory
+func pic(nm: String) -> Texture2D:
+	if not _pics.has(nm): _pics = {nm: load("res://assets/story/%s.jpg" % nm)}
+	return _pics[nm]
+
 func _name(who: String) -> String:
 	match who:
 		"me": return g.SAVE.name
@@ -295,73 +301,46 @@ func _shadow(x: float, y: float, z: float) -> void:
 		for k in 3: g.ells(x + 12 * z, y - 95 * z + bob, (20 + t * 2 + k * 14) * z, (14 + t * 1.6 + k * 10) * z, Color(1, .85, .3, (1 - t / 40.0) * .7), 2)
 
 func _var_room() -> void:
-	g.rect(0, 0, g.W, g.H, Color(.02, .03, .06))
-	var order: Array = g.run_order()
-	for k in 15:
-		var q := Rect2(18 + (k % 5) * 187, 20 + (k / 5) * 116, 176, 106)
-		g.rr(q.position.x - 4, q.position.y - 4, q.size.x + 8, q.size.y + 8, 6, "#15191f")
-		_screen(q, order[k % order.size()])
-	g.rect(0, 0, g.W, g.H, Color(.01, .02, .06, .15))
-	_shadow(690, BOX.position.y + 12, 1.55)
-
-# a boot seen from the side, its toe at (x, y) pointing right, the leg out of the top of the picture
-func _boot(x: float, y: float, z: float, sock: Color, boot: Color) -> void:
-	for q in [[4.0, Color("#12151b")], [0.0, boot]]:
-		var o: float = q[0]
-		var leg: Color = Color("#12151b") if o > 0 else sock
-		g.draw_colored_polygon(PackedVector2Array([Vector2(x - 150 * z - o, 18), Vector2(x - 78 * z + o, 18), Vector2(x - 84 * z + o, y - 50 * z), Vector2(x - 146 * z - o, y - 50 * z)]), leg)
-		g.draw_colored_polygon(PackedVector2Array([Vector2(x - 152 * z - o, y - 72 * z - o), Vector2(x - 80 * z + o, y - 76 * z - o), Vector2(x - 52 * z, y - 48 * z - o),
-			Vector2(x - 14 * z + o, y - 36 * z - o), Vector2(x + o, y - 18 * z), Vector2(x - 4 * z + o, y + o), Vector2(x - 150 * z - o, y + o)]), q[1])
-	g.rect(x - 148 * z, y - 7 * z, 144 * z, 7 * z, "#e9edf2")
-	for k in 5: g.rect(x - (138 - k * 28) * z, y, 10 * z, 8 * z, "#c9ced6")
-	for k in 3: g.line(x - (66 - k * 13) * z, y - (52 - k * 5) * z, x - (56 - k * 13) * z, y - (38 - k * 4) * z, 4 * z, "#f4f4f4")
+	g.draw_texture_rect(pic("var"), Rect2(0, 0, g.W, g.H), false)
+	if t < 40:  # he blows it as he starts to speak
+		for k in 3: g.ells(686, 236, 24 + t * 2 + k * 16, 17 + t * 1.6 + k * 12, Color(1, .85, .3, (1 - t / 40.0) * .7), 2)
 
 # the lost clip: two boots, very slowly, and then the lines
 func _clip() -> void:
-	g.rect(0, 0, g.W, g.H, "#10141c")
-	var q := Rect2(24, 18, g.W - 48, 336)
-	g.rr(q.position.x - 8, q.position.y - 8, q.size.x + 16, q.size.y + 16, 8, "#2b3140")
-	g.rect(q.position.x, q.position.y, q.size.x, q.size.y, "#17334a")
-	for k in 60: g.circ(q.position.x + 14 + fmod(k * 73.0, q.size.x - 28), q.position.y + 16 + fmod(k * 37.0, 120.0), 7, Color(.3 + .3 * g.hashf(k), .35, .5, .5))
-	g.rect(q.position.x, 170, q.size.x, 184, "#2f8a4a")
-	for k in 6: g.rect(q.position.x + k * 156, 170, 78, 184, "#359752")
-	var u := smoothstep(0.0, 1.0, minf(1, placeT / 60.0))
-	var K: Dictionary = g.KITS[int(g.SAVE.kit)]
-	var his := Color(K.sh) if String(K.sh) != "" else Color("#d8232f")
-	_boot(560, 238, .72, Color("#f2efe6"), Color("#d8a92a"))  # the last defender
-	_boot(lerpf(470, 588, u), 316, .95, his, Color("#23272f"))  # our man, nearer the camera
-	g.circ(lerpf(270, 400, u), 318, 24, "#12151b")
-	g.circ(lerpf(270, 400, u), 318, 21, "#ffffff")
-	g.circ(lerpf(270, 400, u) - 3, 316, 7, "#23272f")
-	var a := clampf((placeT - 66) / 24.0, 0, 1)
+	var tex := pic("clip")
+	g.draw_texture_rect(tex, Rect2(0, 0, g.W, g.H), false)
+	var a := clampf((placeT - 50) / 24.0, 0, 1)
 	if a > 0:
-		for l in [[560.0, Color("#5ab4ff")], [588.0, Color("#ff4438")]]:
-			var x: float = lerpf(q.end.x - 10, l[0], a)
-			g.rect(x - 1.5, q.position.y, 3, q.size.y, l[1])
-	if placeT > 96:
-		var z := minf(1, (placeT - 96) / 12.0)
-		var c := Vector2(770, 150)
-		g.line(588, 300, c.x - 60, c.y + 60, 3, "#ffd23f")
-		g.circ(c.x, c.y, 104 * z, "#ffd23f")
-		g.circ(c.x, c.y, 98 * z, "#35975a")
-		if z >= 1:  # one big toe
-			g.rect(c.x - 30, c.y - 90, 5, 180, "#5ab4ff")
-			g.rect(c.x + 26, c.y - 90, 5, 180, "#ff4438")
-			for o in [[4.0, Color("#12151b")], [0.0, Color("#23272f")]]:
-				g.ell(c.x - 22, c.y + 24, 48 + o[0], 28 + o[0], o[1])
-				g.rect(c.x - 84 - o[0], c.y - 4 - o[0], 62, 56 + o[0] * 2, o[1])
-			g.ell(c.x - 6, c.y + 14, 16, 6, Color(1, 1, 1, .25))
-			g.stext("1 หัวแม่เท้า", c.x, c.y - 48, 24, "#ffffff")
-	g.rr(q.position.x + 14, q.position.y + 12, 150, 32, 6, Color(0, 0, 0, .65))
-	g.text("◀◀ ช้า x0.1", q.position.x + 89, q.position.y + 28, 17, "#ffffff")
-	for k in int(q.size.y / 6): g.rect(q.position.x, q.position.y + k * 6, q.size.x, 1.5, Color(0, 0, .05, .16))
+		for l in [[600.0, Color("#5ab4ff")], [607.0, Color("#ff4438")]]:  # the last defender's toe, then our man's
+			g.rect(lerpf(g.W, l[0], a) - 1.5, 0, 3, g.H, l[1])
+	if placeT > 84:  # the two toes close up
+		var z := minf(1, (placeT - 84) / 12.0)
+		var c := Vector2(790, 176)
+		var m := Vector2(603, 258)  # what the glass looks at
+		var k := 2.4
+		g.line(m.x, m.y, c.x - 70, c.y + 70, 3, "#ffd23f")
+		g.circ(c.x, c.y, 118 * z, "#ffd23f")
+		var pts := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		for j in 48:
+			var d := Vector2.from_angle(TAU * j / 48.0) * 111 * z
+			pts.append(c + d)
+			uvs.append((m + d / k) / Vector2(g.W, g.H))
+		g.draw_colored_polygon(pts, Color.WHITE, uvs, tex)
+		if z >= 1:
+			for l in [[600.0, Color("#5ab4ff")], [607.0, Color("#ff4438")]]:
+				var x: float = (l[0] - m.x) * k
+				var h := sqrt(111.0 * 111.0 - x * x)
+				g.rect(c.x + x - 1.5, c.y - h, 3, h * 2, l[1])
+			g.stext("ล้ำ 1 หัวแม่เท้า!", c.x, c.y + 144, 26, "#ffd23f")
+	g.rr(24, 22, 150, 32, 6, Color(0, 0, 0, .65))
+	g.text("◀◀ ช้า x0.1", 99, 38, 17, "#ffffff")
+	for k in 90: g.rect(0, k * 6, g.W, 1.5, Color(0, 0, .05, .14))
 
 func _odd() -> void:
-	var pick := [6, 1, 0]
-	for k in 3:
-		var a := clampf((t - k * 14) / 16.0, 0, 1)
-		g.draw_texture_rect_region(g.ZT[pick[k]][0], Rect2(k * 320, 0, 320, 540), Rect2(420, 0, 320, 540), Color(a, a * .85, a))
-		g.rect(k * 320, 0, 3, g.H, Color.BLACK)
+	var a := clampf(t / 16.0, 0, 1)
+	var z := 1.0 if g.SAVE.calm else 1.0 + .05 * (1 - smoothstep(0.0, 1.0, minf(1, t / 150.0)))  # drifting back until the whole country is seen
+	g.draw_texture_rect(pic("odd"), Rect2(g.W / 2.0 * (1 - z), 0, g.W * z, g.H * z), false, Color(a, a, a))
 	if t < 14: g.rect(0, 0, g.W, g.H, Color(1, 1, 1, (1 - t / 14.0) * (.3 if g.SAVE.calm else .8)))
 
 # the living room at night, lit by the set
@@ -370,29 +349,17 @@ func _home(who: String) -> void:
 	var bad: bool = not over and (who == "static" or i > 6)
 	var fl := .8 + .2 * sin(g.G * (.9 if bad else .13)) * (.3 if g.SAVE.calm else 1.0)
 	var glow := Color(1, .3, .35) if bad else Color(.45, .75, 1)
-	g.rect(0, 0, g.W, g.H, Color("#141a2c"))
-	for k in 13: g.rect(k * 80, 0, 38, 390, Color(1, 1, 1, .022))  # wallpaper
-	g.rect(0, 390, g.W, 150, Color("#0c0f1a"))
-	g.rect(0, 384, g.W, 8, Color("#232b42"))
-	# a window with the moon
-	g.rr(356, 44, 116, 142, 5, "#2b3450")
-	g.rect(364, 52, 100, 126, Color("#0a1330"))
-	g.circ(434, 84, 15, Color(1, .96, .8, .9))
-	for k in 7: g.rect(366 + k * 14, 178 - 18 - int(g.hashf(k) * 26), 12, 18 + int(g.hashf(k) * 26), Color("#050912"))
-	g.rect(412, 52, 4, 126, Color("#2b3450"))
-	g.rect(364, 112, 100, 4, Color("#2b3450"))
+	g.draw_texture_rect(pic("home"), Rect2(0, 0, g.W, g.H), false)
 	# his team's scarf over the set
 	var K: Dictionary = g.KITS[int(g.SAVE.kit)]
 	for k in 12: g.rect(508 + k * 22, 40, 22, 24, Color(K.sh) if k % 2 else Color(K.get("st", "#f4f4f4")))
 	for k in 2: g.rect(503 + k * 267, 36, 4, 34, Color("#c9b48a"))
 	# the set
-	for k in 5: g.ell(640, 236, (150 + k * 42) * fl, (110 + k * 32) * fl, Color(glow, .05))
-	g.rr(498, 352, 284, 60, 6, "#3a2618")
-	g.rect(498, 352, 284, 7, Color("#5c3d26"))
-	var pic: String = "static" if bad else ("talk" if who == "tv" and t / 12 % 2 == 0 else "calm")
-	if who == "me" and i == 1 and not over: pic = "cheer"
-	if i == 4 and not bad and not over: pic = "shame"
-	var tex: Texture2D = g.FS["tv"][pic]
+	for k in 5: g.ell(640, 236, (110 + k * 30) * fl, (84 + k * 24) * fl, Color(glow, .06 if bad else .03))
+	var face: String = "static" if bad else ("talk" if who == "tv" and t / 12 % 2 == 0 else "calm")
+	if who == "me" and i == 1 and not over: face = "cheer"
+	if i == 4 and not bad and not over: face = "shame"
+	var tex: Texture2D = g.FS["tv"][face]
 	var z := 3.0
 	var jx: int = (g.G / 2 % 2) * 3 if bad and not g.SAVE.calm else 0
 	g.draw_texture_rect(tex, Rect2(640 - tex.get_width() * z / 2 + jx, 354 - tex.get_height() * z, tex.get_width() * z, tex.get_height() * z), false)

@@ -975,7 +975,7 @@ team("story", "ภาพเนื้อเรื่อง", "ฉากเปิ�
 
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
-DONE = {"portrait", "arsenal", "chelsea", "iron", "cat", "bird", "lfc", "manu", "liverpool", "everton", "newcastle"}
+DONE = {"story", "portrait", "arsenal", "chelsea", "iron", "cat", "bird", "lfc", "manu", "liverpool", "everton", "newcastle"}
 KEEP = set()
 DONE_IDS = {"form-gold-a", "form-gold-b", "form-gold-d", "scene-gold-e", "scene-gold-f", "scene-gold-g", "super-gold",  # the scene and the super are made from the form sheets
             "villa-boss", "villa-minion-a", "villa-minion-b", "spurs-boss", "spurs-minion-a", "spurs-minion-b", "city-boss", "city-minion-a", "city-minion-b",

@@ -8759,17 +8759,21 @@ func _draw() -> void:
 		else:
 			ov("หมดแรงแล้ว!", "ฟื้นครบ %d ครั้งแล้ว ตั้งหลักใหม่ แล้วกลับไปเอาคืน" % REVIVES, tapTo("เริ่มด่านนี้ใหม่", okN()), "#ff5468")
 	if mode == "chapter":
-		rect(0, 0, W, H, Color(0, 0, 0, .7))
 		var fin := si == Preed.TEAM
-		stext("จบบริบูรณ์!" if fin else "จบบทที่ %d!" % (chapter_of(si) + 1), W / 2.0, H / 2.0 - 110, 64, "#ffd23f")
-		text("ทวงความยุติธรรมสำเร็จ! แต้ม " + fmt(score) if fin else "ล้มบอสครบ %d สนาม · แต้ม " % CHAPTERS[chapter_of(si)].filter(ready_at).size() + fmt(score), W / 2.0, H / 2.0 - 44, 22, "#ffffff")
-		drawSprite(gfr("win_%d" % P.wv), W / 2.0, H / 2.0 + 124, 1, 1.0)  # small enough to clear the score line
-		drawGrade()
-		drawReceipt(170, 288)
-		var nx := next_chapter(si)
-		text("บทต่อไป: " + STAGES[nx].name + " (%s)" % TEAMS[nx].t if nx >= 0 else "ขอบคุณที่ระบายไปด้วยกัน!", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)
-		if mt > resGate() and blink(30):
-			text(tapTo("ไปบทต่อไป" if nx >= 0 else "กลับเมนู", okN()), W / 2.0, H / 2.0 + 192, 18, "#ffd23f")
+		draw_texture_rect(tale.pic("end" if fin else "ch%d" % (chapter_of(si) + 1)), Rect2(0, 0, W, H), false)
+		rect(0, 0, W, H, Color(0, 0, 0, .3 * clampf((mt - 40) / 12.0, 0, 1)))  # the picture first, then the words stand out
+		if mt > 50:
+			rr(W / 2.0 - 240, 118, 480, 130, 14, Color(0, 0, 0, .55))
+			rr(W / 2.0 - 155, H / 2.0 + 138, 310, 74, 14, Color(0, 0, 0, .55))
+			stext("จบบริบูรณ์!" if fin else "จบบทที่ %d!" % (chapter_of(si) + 1), W / 2.0, H / 2.0 - 110, 64, "#ffd23f")
+			text("ทวงความยุติธรรมสำเร็จ! แต้ม " + fmt(score) if fin else "ล้มบอสครบ %d สนาม · แต้ม " % CHAPTERS[chapter_of(si)].filter(ready_at).size() + fmt(score), W / 2.0, H / 2.0 - 44, 22, "#ffffff")
+			drawSprite(gfr("win_%d" % P.wv), W / 2.0, H / 2.0 + 124, 1, 1.0)  # small enough to clear the score line
+			drawGrade()
+			drawReceipt(170, 288)
+			var nx := next_chapter(si)
+			text("บทต่อไป: " + STAGES[nx].name + " (%s)" % TEAMS[nx].t if nx >= 0 else "ขอบคุณที่ระบายไปด้วยกัน!", W / 2.0, H / 2.0 + 156, 18, "#bcd6c8", "center", 500)
+			if mt > resGate() and blink(30):
+				text(tapTo("ไปบทต่อไป" if nx >= 0 else "กลับเมนู", okN()), W / 2.0, H / 2.0 + 192, 18, "#ffd23f")
 	if paused:
 		rect(0, 0, W, H, Color(0, 0, 0, .6))
 		stext("หยุดเกม", W / 2.0, pause_y() - (56 if touch else 46), 50, "#ffffff")
