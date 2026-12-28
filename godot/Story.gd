@@ -253,11 +253,12 @@ func _panel(who: String, talks: bool) -> void:
 			if who == "mob": tex = g.FS["g%d" % (g.si + 1)]["hurt"]
 			elif g.si == 0: tex = g.B1["hurt" if won and g.B1.has("hurt") else "taunt"]
 			else: tex = g.FS["b%d" % (g.si + 1)]["hurt" if won else "taunt"]
+			for k in 7:
+				g.line(q.position.x + k * 45, q.end.y, q.position.x + k * 45 + 0.0, q.position.y, 2, Color(_col(who), .12))
+			if who == "boss" and g.bossFace(won, q, .47, dim): return
 			var z := 2.7
 			var w := minf(tex.get_width(), PIC.x / z)
 			var src := Rect2((tex.get_width() - w) / 2, 0, w, minf(tex.get_height(), (PIC.y - 14) / z))
-			for k in 7:
-				g.line(q.position.x + k * 45, q.end.y, q.position.x + k * 45 + 0.0, q.position.y, 2, Color(_col(who), .12))
 			g.draw_texture_rect_region(tex, Rect2(q.get_center().x - w * z / 2, q.end.y - src.size.y * z, w * z, src.size.y * z), src, dim)
 		"pree":
 			_screen(q, g.si)

@@ -677,6 +677,8 @@ func _ready() -> void:
 	cut_spr.region_enabled = true
 	cut_spr.visible = false
 	add_child(cut_spr)
+	boss_spr = cut_spr.duplicate()
+	add_child(boss_spr)
 	morph = Morph.new()
 	add_child(morph)
 	morph.setup(self)
@@ -6519,6 +6521,25 @@ func tumFrame(e: Ent) -> String:
 var title_art := {}
 var title_spr: Sprite2D
 var cut_spr: Sprite2D
+var boss_spr: Sprite2D
+var faces := {}  # the big portraits of the boss in play
+
+# the boss's half-body portrait inside `q`: head at the top, waist cut by the lower edge. false: no such picture
+func bossFace(beaten: bool, q: Rect2, z: float, tint: Color) -> bool:
+	var path := "res://assets/portraits/b%d_%s.png" % [si + 1, "b" if beaten else "a"]
+	if not faces.has(path):
+		if not faces.keys().all(func(k): return k.begins_with(path.left(-5))): faces.clear()  # only one boss is kept in memory
+		faces[path] = load(path) if ResourceLoader.exists(path) else null
+	var tex: Texture2D = faces[path]
+	if tex == null: return false
+	var size := Vector2(minf(tex.get_width(), q.size.x / z), minf(tex.get_height(), (q.size.y - 6) / z))
+	boss_spr.texture = tex
+	boss_spr.region_rect = Rect2(Vector2((tex.get_width() - size.x) / 2, 0), size)
+	boss_spr.scale = Vector2(z, z)
+	boss_spr.position = Vector2(q.get_center().x - size.x * z / 2, q.end.y - size.y * z)
+	boss_spr.modulate = tint
+	boss_spr.visible = true
+	return true
 var title_glow: Sprite2D
 var title_fx: Node2D
 var tbolts := []  # live lightning bolts on the title: {pts, br, life}
@@ -7106,12 +7127,14 @@ func drawBossCut() -> void:
 		line(lx, y0 + bh, lx - 110, y0, 3, Color(c.r, c.g, c.b, .5 if i % 3 else .9))
 	rect(0, y0, W, 6, c)
 	rect(0, y0 + bh - 6, W, 6, c)
-	var tex: Texture2D
-	if si == 0: tex = B1["taunt"]
-	else: tex = FS[foeKey(e)]["rage" if FS[foeKey(e)].has("rage") else "taunt"]
-	var s := 400.0 / tex.get_height()  # head and chest fill the band
-	var src := Rect2(0, 0, tex.get_width(), bh / s - 4)
-	draw_texture_rect_region(tex, Rect2(40 - slide * 420, y0 + 6, tex.get_width() * s, bh - 12), src, cc(Color(1.05, 1.05, 1.05)))
+	if paused: boss_spr.visible = false  # the portrait would sit on top of the menu
+	elif not bossFace(false, Rect2(30 - slide * 420, y0 + 6, 340, bh - 12), .6, Color(1, 1, 1, ga)):
+		var tex: Texture2D
+		if si == 0: tex = B1["taunt"]
+		else: tex = FS[foeKey(e)]["rage" if FS[foeKey(e)].has("rage") else "taunt"]
+		var s := 400.0 / tex.get_height()  # head and chest fill the band
+		var src := Rect2(0, 0, tex.get_width(), bh / s - 4)
+		draw_texture_rect_region(tex, Rect2(40 - slide * 420, y0 + 6, tex.get_width() * s, bh - 12), src, cc(Color(1.05, 1.05, 1.05)))
 	stext(e.nm, W - 50 + slide * 420, y0 + 56, 26, "#ffffff", "right")
 	stext(ULT_NM[si], W - 50 + slide * 420, y0 + 116, 50, c, "right")
 	ga = oga
@@ -8545,6 +8568,7 @@ func _draw() -> void:
 		title_spr.visible = mode == "title" and not setOpen and not tt.is_empty()
 	if cut_spr:
 		cut_spr.visible = false
+		boss_spr.visible = false
 		morph.visible = false
 		oni.visible = false
 		goldm.visible = false
