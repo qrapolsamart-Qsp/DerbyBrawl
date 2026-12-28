@@ -207,27 +207,27 @@ const EX_ACHE := ["โอ๊ย หลังง!!", "ขอยาหม่อง
 
 const STAGES := [
 	{name = "โรงละครแห่งฝันร้าย", hint = "สนามแมนยู", city = "แมนเชสเตอร์", boss = "บรูโน่ แฟนแน่นเดซ", ember = 1,
-		waves = [[0, 430, "ggsk"], [0, 1190, "gdgs"], [0, 1950, "dtgs"], [0, 2700, "sjggs"], [1, 430, "gsgsg"], [1, 1190, "hgsgs"], [1, 1950, "stggs"], [1, 2700, "gjdgc"], [2, 430, "dhgsg"], [2, 1000, "Bgsg"]]},
+		waves = [[0, 430, "gsjk"], [0, 1190, "gdgs"], [0, 1950, "dtgs"], [0, 2700, "sjggs"], [1, 430, "gsdsk"], [1, 1190, "hgsgs"], [1, 1950, "gsgsd"], [1, 2700, "gjdgc"], [2, 430, "dhgsg"], [2, 1000, "Bgsa"]]},
 	{name = "เมืองวงร็อกยุค 60", hint = "สนามลิเวอร์พูล", city = "ลิเวอร์พูล", boss = "เวอร์จิ้น แวนดิ้น", mini = "โม ซาลาด",
-		waves = [[0, 430, "gsgk"], [0, 1190, "ggsg"], [0, 1950, "sgsg"], [0, 2700, "ggbsc"], [1, 430, "gskg"], [1, 1190, "Mgs"], [1, 1950, "gsgxg"], [1, 2700, "ggsg"], [2, 430, "gsgks"], [2, 1000, "Bgsg"]]},
+		waves = [[0, 430, "gsgk"], [0, 1190, "ggsg"], [0, 1950, "gssc"], [0, 2700, "ggbsc"], [1, 430, "gggk"], [1, 1190, "Mgs"], [1, 1950, "gsgxg"], [1, 2700, "gssn"], [2, 430, "gsssk"], [2, 1000, "Bggk"]]},
 	{name = "ป้อมทหารปืนใหญ่", hint = "สนามอาร์เซน่อล", city = "ลอนดอนเหนือ", boss = "มิเกล อาเต๊ะท่า", mini = "ดีแคลน ไรซ์เบอร์รี่",
-		waves = [[0, 430, "ssgg"], [0, 1190, "gskg"], [0, 1950, "ggsgc"], [0, 2700, "bgsg"], [1, 430, "ggsk"], [1, 1190, "sgsg"], [1, 1950, "Mggs"], [1, 2700, "ssgng"], [2, 430, "sgbsk"], [2, 1000, "Bssg"]]},
+		waves = [[0, 430, "sssa"], [0, 1190, "gska"], [0, 1950, "ggcgk"], [0, 2700, "gggb"], [1, 430, "ggnk"], [1, 1190, "ssak"], [1, 1950, "Mggs"], [1, 2700, "gsgsa"], [2, 430, "sgbsk"], [2, 1000, "Bssc"]]},
 	{name = "ปราสาทน้ำแข็งสิงโต", hint = "สนามเชลซี", city = "ลอนดอนตะวันตก", boss = "น้องหนาว",
-		waves = [[0, 430, "ggbs"], [0, 1190, "gskg"], [0, 1950, "sgsgc"], [0, 2700, "ggsg"], [1, 430, "sgsgs"], [1, 1190, "gbgs"], [1, 1950, "ggsk"], [1, 2700, "sgbga"], [2, 430, "gsgsgk"], [2, 1000, "Bbgs"]]},
+		waves = [[0, 430, "ssba"], [0, 1190, "gsga"], [0, 1950, "gscsn"], [0, 2700, "gssa"], [1, 430, "gsssn"], [1, 1190, "sscb"], [1, 1950, "gsgc"], [1, 2700, "sgbga"], [2, 430, "gsgsgs"], [2, 1000, "Bbgs"]]},
 	{name = "เมืองถ่านหินสะพานยักษ์", hint = "สนามนิวคาสเซิล", city = "นิวคาสเซิล", boss = "แดน ตัวเบิ้ม",
-		waves = [[0, 430, "gsgk"], [0, 1190, "ssgg"], [0, 1950, "gtsg"], [0, 2700, "sgsgc"], [1, 430, "gsbg"], [1, 1190, "sgskg"], [1, 1950, "gtsgs"], [1, 2700, "bgsgx"], [2, 430, "sgsgsk"], [2, 1000, "Bsgs"]]},
+		waves = [[0, 430, "gssk"], [0, 1190, "gsck"], [0, 1950, "gtsg"], [0, 2700, "sgsgc"], [1, 430, "gssb"], [1, 1190, "gskgk"], [1, 1950, "gtsgs"], [1, 2700, "bgsgx"], [2, 430, "sgsgsk"], [2, 1000, "Bsgs"]]},
 	{name = "คฤหาสน์วายร้าย", hint = "สนามวิลล่า", city = "เบอร์มิงแฮม", boss = "จอห์น แม็กก้น",
-		waves = [[0, 430, "gsgk"], [0, 1190, "sgsg"], [0, 1950, "ggsgc"], [0, 2700, "sbsg"], [1, 430, "gsgsn"], [1, 1190, "sgsgs"], [1, 1950, "bgsa"], [1, 2700, "gsgsgk"], [2, 430, "sgbs"], [2, 1000, "Bsgs"]]},
+		waves = [[0, 430, "gskk"], [0, 1190, "ssck"], [0, 1950, "gscgk"], [0, 2700, "gsbk"], [1, 430, "gsgsn"], [1, 1190, "gsksa"], [1, 1950, "bgsa"], [1, 2700, "gskggk"], [2, 430, "ssbk"], [2, 1000, "Bgsk"]]},
 	{name = "โรงงานลูกอมริมท่าเรือ", hint = "สนามเอฟเวอร์ตัน", city = "ลิเวอร์พูล", boss = "เจมส์ ทาร์โคตรโหด",
-		waves = [[0, 430, "ggk"], [0, 1190, "sgsg"], [0, 1950, "ggsgc"], [0, 2700, "bsgg"], [1, 430, "sgskg"], [1, 1190, "ggsgs"], [1, 1950, "sbsgx"], [1, 2700, "gsgsgk"], [2, 430, "gbsg"], [2, 1000, "Bgsg"]]},
+		waves = [[0, 430, "ggk"], [0, 1190, "sgsg"], [0, 1950, "ggsgc"], [0, 2700, "bsgg"], [1, 430, "sgskg"], [1, 1190, "ggsgs"], [1, 1950, "sbsgx"], [1, 2700, "gsgsgk"], [2, 430, "gscb"], [2, 1000, "Bgsg"]]},
 	{name = "ตรอกแมวดำผีสิง", hint = "สนามซันเดอร์แลนด์", city = "ซันเดอร์แลนด์", boss = "แกรนิต หัวหิน",
-		waves = [[0, 430, "gsgk"], [0, 1190, "gsgs"], [0, 1950, "sggsc"], [0, 2700, "gbsg"], [1, 430, "sgsgk"], [1, 1190, "ggsgs"], [1, 1950, "gsbgn"], [1, 2700, "gsgsgk"], [2, 430, "sgbgs"], [2, 1000, "Bgsg"]]},
+		waves = [[0, 430, "ggkk"], [0, 1190, "gsss"], [0, 1950, "gsssc"], [0, 2700, "ggkb"], [1, 430, "gsgss"], [1, 1190, "gsggk"], [1, 1950, "gsbgn"], [1, 2700, "gskggn"], [2, 430, "sgbgs"], [2, 1000, "Bgsc"]]},
 	{name = "สังเวียนไก่ทอง", hint = "สนามสเปอร์ส", city = "ลอนดอนเหนือ", boss = "มิคกี้ ฟาน เดอ วิ่ง",
-		waves = [[0, 430, "gsgk"], [0, 1190, "sggs"], [0, 1950, "gsgsc"], [0, 2700, "bgsg"], [1, 430, "gsgsk"], [1, 1190, "ggsgs"], [1, 1950, "sbgsx"], [1, 2700, "gsgsgk"], [2, 430, "gbsgs"], [2, 1000, "Bgsg"]]},
+		waves = [[0, 430, "ggkc"], [0, 1190, "sssc"], [0, 1950, "gscsk"], [0, 2700, "gsbn"], [1, 430, "gsksk"], [1, 1190, "gsnsk"], [1, 1950, "gskxb"], [1, 2700, "gskgsk"], [2, 430, "gsbgk"], [2, 1000, "Bsck"]]},
 	{name = "เรือทองลอยฟ้า", hint = "สนามซิตี้", city = "แมนเชสเตอร์", boss = "เออร์ลิ่ง ฮาลั่น",
-		waves = [[0, 430, "gsgk"], [0, 1190, "gsgs"], [0, 1950, "sgsgc"], [0, 2700, "sbgs"], [1, 430, "gsgsn"], [1, 1190, "sgsgs"], [1, 1950, "gbsga"], [1, 2700, "gsgsgk"], [2, 430, "sbgsg"], [2, 1000, "Bsgs"]]},
+		waves = [[0, 430, "gsnk"], [0, 1190, "sskn"], [0, 1950, "gsagk"], [0, 2700, "sssb"], [1, 430, "gskgn"], [1, 1190, "gsssa"], [1, 1950, "ggbak"], [1, 2700, "gscgsk"], [2, 430, "gsggb"], [2, 1000, "Bssk"]]},
 	{name = "ห้องลับ VAR", hint = "ด่านสุดท้าย", city = "ห้อง VAR", boss = "มิสเตอร์ปรี๊ด",  # one long room; see Preed.gd
-		waves = [[0, 430, "gsgsk"], [0, 890, "sgsgn"], [0, 1350, "gsgcs"], [0, 1810, "sgxgs"], [0, 2270, "gbsagk"], [0, 2700, "Bgsg"]]}]
+		waves = [[0, 430, "ssksn"], [0, 890, "gsggn"], [0, 1350, "gsgsx"], [0, 1810, "gskgx"], [0, 2270, "gbsagk"], [0, 2700, "Bska"]]}]
 
 # Which teams make up each chapter, in playing order. A team keeps its number (its place in STAGES and TEAMS)
 # whatever chapter it is in, so moving one is only a change here. Numbers without a STAGES entry
@@ -350,6 +350,7 @@ var sp := 0.0  # 0-100, filled by landing hits, drained by the transformed look
 var spWarn := false
 var cutForm := false  # the cut-in on screen is the transformation, not the super move
 var formSeen := false
+var formDone := {}  # shirts whose whole scene has played since the game was opened
 var morphT := 0.0  # clock of the full transformation scene
 var morph: Node2D  # draws it (Morph.gd)
 var oni: Node2D  # ... and the horned armour's (OniMorph.gd)
@@ -892,7 +893,7 @@ func startForm() -> void:
 	hotCd = 40
 	spWarn = false
 	stillN = 0
-	if formSeen:  # the scene plays once a stage; after that he changes on the pitch, in the middle of the fight
+	if formSeen:  # the scene plays once for each shirt; after that he changes on the pitch, in the middle of the fight
 		P.carry = null
 		setst(P, "morph")
 	else:
@@ -909,6 +910,7 @@ func startForm() -> void:
 func formBlast() -> void:
 	cutForm = false
 	formSeen = true
+	formDone[int(SAVE.kit)] = true
 	var F := formOf()
 	flash(F.c2, 12)
 	shake = maxf(shake, 16)
@@ -1713,8 +1715,8 @@ func blink(n: float) -> bool:
 
 func _title_rect(i: int) -> Rect2:
 	if touch:
-		if i < 2: return Rect2(70, 178 + i * 60, 400, 55)
-		return Rect2(70 + (i % 2) * 203, 178 + (i / 2 + 1) * 60, 197, 55)
+		if i < 2: return Rect2(70, 148 + i * 66, 400, 63)
+		return Rect2(70 + (i % 2) * 203, 148 + (i / 2 + 1) * 66, 197, 63)
 	if i < 2: return Rect2(70, 236 + i * 46, 400, 42)
 	return Rect2(70 + (i % 2) * 203, 236 + (i / 2 + 1) * 46, 197, 42)
 
@@ -1730,8 +1732,19 @@ func title_next(i: int, k: String) -> int:
 			return i + 2 if i + 2 < n else 0
 	return i if i < 2 else (i ^ 1)
 
+const THUMB := 64.0  # the least a finger gets, however small the button is drawn
+func tapped(q: Rect2, at: Vector2) -> bool:
+	if touch: q = q.grow_individual(maxf(0, THUMB - q.size.x) / 2, maxf(0, THUMB - q.size.y) / 2, maxf(0, THUMB - q.size.x) / 2, maxf(0, THUMB - q.size.y) / 2)
+	return q.has_point(at)
+
 func _back_rect() -> Rect2:
 	return Rect2(W / 2.0 - 80, 486, 160, 40)
+
+func pause_y() -> float:
+	return 150.0 if touch else H / 2.0 - 70
+
+func pause_row() -> float:
+	return 68.0 if touch else 54.0
 
 func _quit_rect() -> Rect2:  # "main menu" on the result screens
 	return Rect2(W - 196, 12, 184, 42)
@@ -1773,14 +1786,14 @@ func pointer(x: float, y: float) -> void:
 				return
 		return
 	if mode == "cust":
-		if Rect2(70, 462, 180, 46).has_point(Vector2(x, y)):
+		if tapped(Rect2(70, 462, 180, 46), Vector2(x, y)):
 			closeCust(true)
 			return
-		if custNew and Rect2(264, 462, 110, 46).has_point(Vector2(x, y)):
+		if custNew and tapped(Rect2(264, 462, 110, 46), Vector2(x, y)):
 			closeCust()
 			return
 		for j in KIT_ON.size():
-			if _swatch_rect(j).has_point(Vector2(x, y)):
+			if tapped(_swatch_rect(j), Vector2(x, y)):
 				SAVE.kit = KIT_ON[j]
 				save_game()
 				snd(520, .04, "triangle", .03)
@@ -1790,13 +1803,13 @@ func pointer(x: float, y: float) -> void:
 		return
 	if mode == "stages":
 		var at := Vector2(x, y)
-		if _back_rect_map().has_point(at):
+		if tapped(_back_rect_map(), at):
 			mode = "title"
-		elif _go_rect_map().has_point(at):
+		elif tapped(_go_rect_map(), at):
 			map_go()
 		else:
 			var hit_i := -1
-			var bd := 30.0
+			var bd := 32.0 if touch else 30.0
 			for i in TEAMS.size():
 				var d: float = at.distance_to(TEAMS[i].at + TEAMS[i].head)
 				if d < bd:
@@ -1812,11 +1825,11 @@ func pointer(x: float, y: float) -> void:
 				else: lossN = i + 1
 				lossGo()
 				return
-		if _back_rect().has_point(Vector2(x, y)): lossBack()
+		if tapped(_back_rect(), Vector2(x, y)): lossBack()
 		return
 	if mode == "clear" and vent:
 		for i in 2:
-			if _vent_btn(i).has_point(Vector2(x, y)):
+			if _vent_btn(i).grow_individual(0, 14 if touch else 0, 0, 2).has_point(Vector2(x, y)):
 				ventI = i
 				pressed["e"] = true
 		if Rect2(W / 2.0 - 220, 508, 440, 28).has_point(Vector2(x, y)) and resReady(): saveReceipt()
@@ -1825,12 +1838,12 @@ func pointer(x: float, y: float) -> void:
 		mode = "title"
 		return
 	if mode == "play" and paused:
-		var i := fl((y - (H / 2.0 - 70)) / 54.0)
+		var i := fl((y - pause_y()) / pause_row())
 		if x > W / 2.0 - 160 and x < W / 2.0 + 160 and i >= 0 and i < PAUSE_L.size():
 			pauseI = i
 			pauseAct(i)
 		return
-	if mode in ["clear", "over", "chapter"] and _quit_rect().has_point(Vector2(x, y)):
+	if mode in ["clear", "over", "chapter"] and tapped(_quit_rect(), Vector2(x, y)):
 		pressed["b"] = true
 		return
 	pressed["e"] = true
@@ -1885,7 +1898,7 @@ func startStage(i: int) -> void:
 	goW = 0
 	goX = 0
 	supSeen = false
-	formSeen = false
+	formSeen = formDone.has(int(SAVE.kit))
 	bcutSeen = false
 	quietT = 0
 	revives = 0
@@ -1943,6 +1956,8 @@ func startStage(i: int) -> void:
 	lock = null
 	wi = 0
 	spawnQ = []
+	helpN = 0
+	helpT = 0
 	vanW = -1
 	emptyN = 0
 	emptyAll = 0
@@ -2037,6 +2052,23 @@ func queue(s: String) -> void:
 	for i in s.length():
 		var side := 1 if i % 2 else -1
 		spawnQ.append({k = s[i], d = i * 22 + 6, x = L + W + 30 if side > 0 else L - 30, y = rnd(TOP + 12, BOT - 12)})
+
+const BACKUP := 6  # a fight brings no more than these, so nobody can farm points here
+const BACKUP_GAP := 300  # frames with too little company before the next one comes
+var helpN := 0  # come so far
+var helpT := 0
+
+# the boss is never left alone for long in phase 2: one fan at a time runs in to help him
+func backup(_e: Ent) -> void:
+	if helpN >= BACKUP or not spawnQ.is_empty() or foes.filter(func(o): return o.hp > 0 and not is_boss(o)).size() >= 2:
+		helpT = 0
+		return
+	helpT += 1
+	if helpT < BACKUP_GAP: return
+	helpT = 0
+	queue("gsgksg"[helpN])
+	spawnQ[-1].x = lock + W + 30 if helpN % 2 else lock - 30
+	helpN += 1
 
 func is_boss(e) -> bool:
 	return e is Ent and e.f.get("boss", 0) == 1
@@ -4204,6 +4236,7 @@ func upFoe(e: Ent) -> void:
 		if voE == e: voStop()  # the roar is what is heard and read now
 		e.say = ""
 		e.sayT = 0
+	if e.k == "B" and e.ph == 2 and e.hp > 0 and not e.fin and e.state != "groggy" and lock != null: backup(e)
 	if e.gcd > 0: e.gcd -= 1
 	if e.burn > 0:
 		e.burn -= 1
@@ -5543,7 +5576,7 @@ func setAct(i: int, d: int) -> void:
 
 # ---- his own buttons
 func _key_rect(i: int) -> Rect2:
-	if i >= ACTS.size(): return Rect2(W / 2.0 - 270 + (i - ACTS.size()) * 280, 432, 260, 52)
+	if i >= ACTS.size(): return Rect2(W / 2.0 - 270 + (i - ACTS.size()) * 280, 426, 260, 64)
 	return Rect2(W / 2.0 - 270, 104 + i * 53, 540, 48)
 
 func keyGo() -> void:
@@ -8136,7 +8169,7 @@ func menuItem(label: String, x: float, y: float, w: float, on: bool, sub := "", 
 		text(sub, x + w - 18, y + h / 2 + 1, sz, "#3a2c00" if on else "#bcd6c8", "right", 500)
 
 func _swatch_rect(i: int) -> Rect2:
-	return Rect2(72 + i * 52, 364, 44, 44)
+	return Rect2(66 + i * 62, 352, 58, 60) if touch else Rect2(72 + i * 52, 364, 44, 44)
 
 func drawMenu() -> void:
 	var bx := fmod(G * .7, 1600.0)
@@ -8149,7 +8182,7 @@ func drawMenu() -> void:
 	hgrad(0, W * .6, 0, H, c0, Color(c0, .55))
 	hgrad(W * .6, W, 0, H, Color(c0, .55), Color(c0, .15))
 	if mode == "title":
-		draw_texture_rect(TITLE_LOGO, Rect2(128, 6, 262, 166) if touch else Rect2(76, 6, 354, 224), false)
+		draw_texture_rect(TITLE_LOGO, Rect2(166, 4, 218, 138) if touch else Rect2(76, 6, 354, 224), false)
 		var subs := ["วันนี้แพ้ใครมา?", storySub(), "ตั้งชื่อ เลือกเสื้อ แล้วเริ่มเรื่องจากต้น", SAVE.name + " · " + KITS[int(SAVE.kit)].n, "แผนที่อังกฤษ เล่นได้แล้ว %d ด่าน" % ready_list().size(), "ปุ่มและท่าต่างๆ", "ปิดเสียงอยู่" if muted else "เสียง จอ และจอย", ""]
 		for i in TITLE_M.size():
 			var q := _title_rect(i)
@@ -8715,10 +8748,10 @@ func _draw() -> void:
 			text(tapTo("ไปบทต่อไป" if nx >= 0 else "กลับเมนู", okN()), W / 2.0, H / 2.0 + 192, 18, "#ffd23f")
 	if paused:
 		rect(0, 0, W, H, Color(0, 0, 0, .6))
-		stext("หยุดเกม", W / 2.0, H / 2.0 - 116, 50, "#ffffff")
+		stext("หยุดเกม", W / 2.0, pause_y() - (56 if touch else 46), 50, "#ffffff")
 		for i in PAUSE_L.size():
-			menuItem(PAUSE_L[i], W / 2.0 - 160, H / 2.0 - 70 + i * 54, 320, i == pauseI, "กดอีกครั้งเพื่อยืนยัน" if i == pauseArm else "")
-		text(("แตะเลือกได้เลย" if touch else "↑ ↓ เลือก · %s ตกลง · %s เล่นต่อ" % [okN(), backN()]), W / 2.0, H / 2.0 + 220, 14, "#bcd6c8", "center", 500)
+			menuItem(PAUSE_L[i], W / 2.0 - 160, pause_y() + i * pause_row(), 320, i == pauseI, "กดอีกครั้งเพื่อยืนยัน" if i == pauseArm else "", pause_row() - 8)
+		text(("แตะเลือกได้เลย" if touch else "↑ ↓ เลือก · %s ตกลง · %s เล่นต่อ" % [okN(), backN()]), W / 2.0, 512 if touch else H / 2.0 + 220, 14, "#bcd6c8", "center", 500)
 	if helpOpen:
 		rect(0, 0, W, H, Color(.01, .05, .04, .93))
 		drawHelp()

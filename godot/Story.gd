@@ -178,7 +178,7 @@ func step() -> void:
 		else: _next()
 
 func tap(at: Vector2) -> void:
-	if SKIP.has_point(at): g.pressed["p"] = true
+	if g.tapped(SKIP, at): g.pressed["p"] = true
 	else: g.pressed["e"] = true
 
 # ---------------------------------------------------------------- drawing
