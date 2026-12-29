@@ -8463,14 +8463,19 @@ func drawBubble(e: Ent) -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(bx - 7, y + 16), Vector2(bx + 7, y + 16), Vector2(bx, y + 28)]), cc(bg))
 	text(e.say, x, y, 17, "#1b1b1b")
 
+# the biggest size up to z at which a line in bold stays within w
+func fit_size(t: String, z: int, w: float) -> int:
+	while z > 9 and FB.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x > w: z -= 1
+	return z
+
 func drawScoreboard() -> void:
 	var cx := W / 2.0 + (30 if touch else 48)  # clear of the pause button too; between the player panel and the score
 	var a := String(SAVE.name)
 	var b: String = TEAMS[si].t
 	rr(cx - 164, 42, 328, 38, 10, Color(.04, .07, .12, .88))
 	var pop := 1.0 + maxf(0, goalT - 112) * .03
-	text(a, cx - 48, 59, 16, "#ffffff", "right")
-	text(b, cx + 48, 59, 16, "#ffffff", "left")
+	text(a, cx - 48, 59, fit_size(a, 16, 108), "#ffffff", "right")
+	text(b, cx + 48, 59, fit_size(b, 16, 92), "#ffffff", "left")  # the minute stands after it
 	rr(cx - 38, 44, 76, 30, 6, "#ffd23f")
 	text("%d - %d" % [goalF, lossN], cx, 59, roundf(22 * pop), "#1b1b1b", "center", 800)
 	text("%d'" % (90 if wi >= waves.size() - 1 else int(wi * 90.0 / (waves.size() - 1))), cx + 160, 59, 13, "#7fffa0", "right", 500)
