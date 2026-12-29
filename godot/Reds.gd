@@ -5,7 +5,7 @@ extends RefCounted
 # g2f ซัดบอสไหล: a long wind-up and one heavy ball, which a blow sends back; then his foot hurts (hit the ball or step aside)
 # g2g น้าเล่าตำนาน: a story that makes the player sleepy, thrown magazines, and glasses to be wiped (stop the story early)
 
-const NAMES := {g2d = "อเล็กซานเดอร์ อิแสบ", g2e = "ฟลอเรียน เวียนหัว", g2f = "โดมินิก ซัดบอสไหล", g2g = "น้าเล่าตำนาน"}
+const NAMES := {g2d = "เจ้าแสบ", g2e = "น้องเวียนหัว", g2f = "พี่ซัดบอลไหล", g2g = "น้าเล่าตำนาน"}
 const G_TURN := ["g2", "g2f", "g2c", "g2g", "g2", "g2c"]  # what the ordinary fans turn into, in order
 const S_TURN := ["g2b", "g2d", "g2b", "g2e"]  # ... and the full-backs
 const HP := {g2d = 54.0, g2e = 50.0, g2f = 70.0, g2g = 60.0}

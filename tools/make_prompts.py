@@ -973,9 +973,46 @@ team("story", "ภาพเนื้อเรื่อง", "ฉากเปิ�
 ])
 
 
+# ---------------------------------------------------------------- the first four bosses with a costume and a face of their own (their old faces were too close to real people)
+def newboss(look, a, b):
+    return ("Character art for a 2D beat 'em up game: two half-body portraits of the same NEW boss, side by side in one wide 16:9 landscape picture. "
+            "The attached picture shows two OTHER bosses of the same game. Use it only for the drawing style: detailed pixel art, crisp pixels, dark outline, strong light and shade, funny cartoon proportions. Do not copy those two characters.\n\n"
+            f"WHO HE IS: {look}\n\n"
+            f"FACE: he is {FAKE} Not a footballer, not a coach, not a celebrity. "
+            "A silly cartoon caricature with strongly exaggerated features and a big readable expression, never a realistic face.\n\n"
+            f"LEFT PORTRAIT, before the fight: {a}\n"
+            f"RIGHT PORTRAIT, after losing the fight: {b} Slapstick and funny: a small bump or a sticking plaster and messy clothes are fine, no blood and no real wounds.\n\n"
+            "LAYOUT: both portraits show him from the waist up, the same size, body and face turned to the LEFT (three-quarter view). "
+            "The whole head, hair, headwear, hands and elbows are visible with free space above and at the sides; only the waist is cut off, by the bottom edge of the picture. "
+            "Leave a wide empty gap between the two portraits, nothing overlaps or touches.\n\n"
+            "BACKGROUND: one flat, solid, bright green colour everywhere (green screen), with no gradient, no floor, no shadow, no scenery, no frame, and no green light on the character. No green on the character himself.\n\n"
+            "Do not draw any text, letters, numbers, logos, club badges, sponsor marks, speech bubbles, glow or effects, and no other people.")
+
+
+team("newboss", "บอส 4 ตัว หน้าใหม่", "ดีไซน์ใหม่ให้เป็นตัวการ์ตูนเต็มตัว ไม่เหมือนคนจริง ส่ง 4 ภาพนี้ก่อน แล้วค่อยทำแผ่นท่าทางจากภาพที่ได้", "#e03131", [
+    (f"{k}-new", "ภาพบอส", th, "style-bosses.jpg", newboss(*x)) for k, th, *x in [
+        ("devil", "กัปตันพุ่งล้ม (ด่านปีศาจแดง)",
+         "the over-dramatic star actor and captain of a devil theatre. A round, chubby-cheeked red-nosed face, a long thin curled-up stage moustache, a tiny pointed chin beard, wild black hair standing up like flames, a headband with two crooked toy devil horns, thick stage make-up eyebrows. Plain red football shirt, a short tattered black theatre cape, a plain white captain's armband.",
+         "acting as if he was terribly wronged, mouth wide open, one hand on his forehead, the other arm stretched out with an open palm.",
+         "sulking like a child, lower lip pushed out, big tears, one toy horn broken off and hanging, the moustache drooping, the armband slipping down to his wrist."),
+        ("rock", "ร็อกกี้ กำแพงเสียง (ด่านหงแดง)",
+         "a gigantic, very calm 1960s rock-and-roll star, as wide as a wall. An enormous shiny black quiff hairstyle, big bushy sideburns, NO beard, a huge square chin with a dimple, small round dark sunglasses, a red leather jacket with fringes on the sleeves over a plain red football shirt, a plain guitar strap across his chest.",
+         "completely sure of himself, chin up, a small superior smile, both arms raised to call for applause.",
+         "dazed, jaw hanging open, the quiff exploded as if electrified, the sunglasses crooked with one cracked lens showing a rolling eye, the guitar strap snapped, both arms hanging limp."),
+        ("cannon", "โค้ชเต๊ะท่า (ด่านปืนใหญ่)",
+         "the vain and overthinking commander of a cannon fortress, a toy-soldier general. A very long thin face with a giant hooked nose, a monocle, a small waxed grey moustache, neat silver-grey hair under a tall black soldier hat with a red plume, a black military coat with gold cords and big shoulder pads, a folded plain paper plan in his belt.",
+         "striking a thinker's pose, eyes closed, a smug little smile, one gloved hand on his chin and the other arm folded under it.",
+         "the tall hat crushed and smoking, face black with soot, the monocle dangling, hair standing on end, eyes wide in panic, both hands grabbing his own head."),
+        ("ice", "น้องหนาว (ด่านสิงห์บลู)",
+         "the sleepy, always freezing young prince of an ice palace. Spiky pale-blue hair like icicles, a round boyish face with a giant round pink nose, heavy eyelids with dark rings, a small crooked ice crown, fluffy white earmuffs, a far too long thick blue-and-white knitted scarf wrapped many times around his neck, plain royal-blue football shirt.",
+         "hugging himself and shivering, yet looking coolly down his nose with a tiny smirk, a little puff of cold breath at his mouth.",
+         "sneezing miserably, eyes squeezed shut, the nose bright red, the ice crown melting and dripping, one earmuff missing, tangled up in his own scarf."),
+    ]])
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
-DONE = {"story", "portrait", "arsenal", "chelsea", "iron", "cat", "bird", "lfc", "manu", "liverpool", "everton", "newcastle"}
+# "redraw" is on hold: its pose sheets are written again from the new faces ("newboss")
+DONE = {"redraw", "story", "portrait", "arsenal", "chelsea", "iron", "cat", "bird", "lfc", "manu", "liverpool", "everton", "newcastle"}
 KEEP = set()
 DONE_IDS = {"form-gold-a", "form-gold-b", "form-gold-d", "scene-gold-e", "scene-gold-f", "scene-gold-g", "super-gold",  # the scene and the super are made from the form sheets
             "villa-boss", "villa-minion-a", "villa-minion-b", "spurs-boss", "spurs-minion-a", "spurs-minion-b", "city-boss", "city-minion-a", "city-minion-b",
@@ -1007,7 +1044,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["arsenal", "chelsea", "redraw", "story", "portrait", "iron", "cat", "bird", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["newboss", "arsenal", "chelsea", "redraw", "story", "portrait", "iron", "cat", "bird", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 99)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["gold", "oni", "bio"].index(i["id"].split("-")[1]) if t["key"] in ("form", "super", "scene", "down") else 0)
