@@ -206,27 +206,27 @@ const EX_KICK := ["สมัยผมนะ!!", "เด็กสมัยนี�
 const EX_ACHE := ["โอ๊ย หลังง!!", "ขอยาหม่องที...", "เปลี่ยนตัวๆ!!"]
 
 const STAGES := [
-	{name = "โรงละครแห่งฝันร้าย", hint = "ถิ่นปีศาจแดง", city = "แมนเชสเตอร์", boss = "กัปตันพุ่งล้ม", ember = 1,
+	{name = "โรงละครแห่งฝันร้าย", hint = "ถิ่นเจ้าแดง", city = "แมนเชสเตอร์", boss = "กัปตันขี้บ่น", ember = 1,
 		waves = [[0, 430, "gsjk"], [0, 1190, "gdgs"], [0, 1950, "dtgs"], [0, 2700, "sjggs"], [1, 430, "gsdsk"], [1, 1190, "hgsgs"], [1, 1950, "gsgsd"], [1, 2700, "gjdgc"], [2, 430, "dhgsg"], [2, 1000, "Bgsa"]]},
-	{name = "เมืองวงร็อกยุค 60", hint = "ถิ่นหงแดง", city = "ลิเวอร์พูล", boss = "ร็อกกี้ กำแพงเสียง", mini = "เจ้าชู่ว ตีนซ้าย",
+	{name = "เมืองวงร็อกยุค 60", hint = "ถิ่นเจ้าหง", city = "ลิเวอร์พูล", boss = "ยักษ์สีแดง", mini = "ปีกขี้เก๊ก",
 		waves = [[0, 430, "gsgk"], [0, 1190, "ggsg"], [0, 1950, "gssc"], [0, 2700, "ggbsc"], [1, 430, "gggk"], [1, 1190, "Mgs"], [1, 1950, "gsgxg"], [1, 2700, "gssn"], [2, 430, "gsssk"], [2, 1000, "Bggk"]]},
-	{name = "ป้อมทหารปืนใหญ่", hint = "ถิ่นปืนใหญ่", city = "ลอนดอนเหนือ", boss = "โค้ชเต๊ะท่า", mini = "ผู้กองใจเย็น",
+	{name = "ป้อมทหารปืนใหญ่", hint = "ถิ่นไอ้ปืน", city = "ลอนดอนเหนือ", boss = "โค้ชทีมนางเอก", mini = "น้องข้าวสวย",
 		waves = [[0, 430, "sssa"], [0, 1190, "gska"], [0, 1950, "ggcgk"], [0, 2700, "gggb"], [1, 430, "ggnk"], [1, 1190, "ssak"], [1, 1950, "Mggs"], [1, 2700, "gsgsa"], [2, 430, "sgbsk"], [2, 1000, "Bssc"]]},
-	{name = "ปราสาทน้ำแข็งสิงโต", hint = "ถิ่นสิงห์บลู", city = "ลอนดอนตะวันตก", boss = "น้องหนาว",
+	{name = "ปราสาทน้ำแข็งสิงโต", hint = "ถิ่นสิงคาเฟ่", city = "ลอนดอนตะวันตก", boss = "เจ้าหนาว",
 		waves = [[0, 430, "ssba"], [0, 1190, "gsga"], [0, 1950, "gscsn"], [0, 2700, "gssa"], [1, 430, "gsssn"], [1, 1190, "sscb"], [1, 1950, "gsgc"], [1, 2700, "sgbga"], [2, 430, "gsgsgs"], [2, 1000, "Bbgs"]]},
-	{name = "เมืองถ่านหินสะพานยักษ์", hint = "ถิ่นสาลิกาดง", city = "นิวคาสเซิล", boss = "พี่เบิ้ม เหมืองแตก",
+	{name = "เมืองถ่านหินสะพานยักษ์", hint = "ถิ่นสาลิกาน้อย", city = "นิวคาสเซิล", boss = "พี่เบิ้มตัวโต",
 		waves = [[0, 430, "gssk"], [0, 1190, "gsck"], [0, 1950, "gtsg"], [0, 2700, "sgsgc"], [1, 430, "gssb"], [1, 1190, "gskgk"], [1, 1950, "gtsgs"], [1, 2700, "bgsgx"], [2, 430, "sgsgsk"], [2, 1000, "Bsgs"]]},
-	{name = "คฤหาสน์วายร้าย", hint = "ถิ่นวายร้าย", city = "เบอร์มิงแฮม", boss = "ท่านเคานต์ก้นเหล็ก",
+	{name = "คฤหาสน์วายร้าย", hint = "ถิ่นคาเฟ่แถวพระราม9", city = "เบอร์มิงแฮม", boss = "หัวหน้าคณะ",
 		waves = [[0, 430, "gskk"], [0, 1190, "ssck"], [0, 1950, "gscgk"], [0, 2700, "gsbk"], [1, 430, "gsgsn"], [1, 1190, "gsksa"], [1, 1950, "bgsa"], [1, 2700, "gskggk"], [2, 430, "ssbk"], [2, 1000, "Bgsk"]]},
-	{name = "โรงงานลูกอมริมท่าเรือ", hint = "ถิ่นทอฟฟี่", city = "ลิเวอร์พูล", boss = "เฮียทอฟฟี่ โคตรโหด",
+	{name = "โรงงานลูกอมริมท่าเรือ", hint = "ถิ่นเจ้าท๊อฟฟี่", city = "ลิเวอร์พูล", boss = "ไอ้โหดเปิดหีบ",
 		waves = [[0, 430, "ggk"], [0, 1190, "sgsg"], [0, 1950, "ggsgc"], [0, 2700, "bsgg"], [1, 430, "sgskg"], [1, 1190, "ggsgs"], [1, 1950, "sbsgx"], [1, 2700, "gsgsgk"], [2, 430, "gscb"], [2, 1000, "Bgsg"]]},
-	{name = "ตรอกแมวดำผีสิง", hint = "ถิ่นแมวดำ", city = "ซันเดอร์แลนด์", boss = "พี่หิน หัวแกร่ง",
+	{name = "ตรอกแมวดำผีสิง", hint = "ถิ่นไอ้เหมียว", city = "ซันเดอร์แลนด์", boss = "มาเฟียสวิต",
 		waves = [[0, 430, "ggkk"], [0, 1190, "gsss"], [0, 1950, "gsssc"], [0, 2700, "ggkb"], [1, 430, "gsgss"], [1, 1190, "gsggk"], [1, 1950, "gsbgn"], [1, 2700, "gskggn"], [2, 430, "sgbgs"], [2, 1000, "Bgsc"]]},
-	{name = "สังเวียนไก่ทอง", hint = "ถิ่นไก่ทอง", city = "ลอนดอนเหนือ", boss = "เจ้าลมกรด ขาไก่",
+	{name = "สังเวียนไก่ทอง", hint = "ถิ่นเจ้าไก่", city = "ลอนดอนเหนือ", boss = "ไก่ไฟแลบ",
 		waves = [[0, 430, "ggkc"], [0, 1190, "sssc"], [0, 1950, "gscsk"], [0, 2700, "gsbn"], [1, 430, "gsksk"], [1, 1190, "gsnsk"], [1, 1950, "gskxb"], [1, 2700, "gskgsk"], [2, 430, "gsbgk"], [2, 1000, "Bsck"]]},
-	{name = "เรือทองลอยฟ้า", hint = "ถิ่นเรือใบฟ้า", city = "แมนเชสเตอร์", boss = "ไวกิ้งจอมฮา",
+	{name = "เรือทองลอยฟ้า", hint = "ถิ่นเรือหรูหรา", city = "แมนเชสเตอร์", boss = "หัวหน้าไวกิ้ง",
 		waves = [[0, 430, "gsnk"], [0, 1190, "sskn"], [0, 1950, "gsagk"], [0, 2700, "sssb"], [1, 430, "gskgn"], [1, 1190, "gsssa"], [1, 1950, "ggbak"], [1, 2700, "gscgsk"], [2, 430, "gsggb"], [2, 1000, "Bssk"]]},
-	{name = "ห้องลับ VAR", hint = "ด่านสุดท้าย", city = "ห้อง VAR", boss = "มิสเตอร์ปรี๊ด",  # one long room; see Preed.gd
+	{name = "ห้องลับ VAR", hint = "ด่านสุดท้าย", city = "ห้อง VAR", boss = "บอสเสื้อดำ",  # one long room; see Preed.gd
 		waves = [[0, 430, "ssksn"], [0, 890, "gsggn"], [0, 1350, "gsgsx"], [0, 1810, "gskgx"], [0, 2270, "gbsagk"], [0, 2700, "Bska"]]}]
 
 # Which teams make up each chapter, in playing order. A team keeps its number (its place in STAGES and TEAMS)
@@ -238,17 +238,17 @@ const CHAPTERS := [[6, 1, 4, 7], [5, 2, 8, 3], [9, 0], [10]]
 # the London grounds are inside the magnifier). head: where the pin's head stands from there (neighbours lean apart).
 # nm: which side of the head the name goes.
 const TEAMS := [
-	{t = "ปีศาจแดง", col = "#d8232f", at = Vector2(285, 221), head = Vector2(-9, -34), nm = "top"},
-	{t = "หงแดง", col = "#a3121f", at = Vector2(251, 222), head = Vector2(-13, -24), nm = "left"},
-	{t = "ปืนใหญ่", col = "#ef4a3a", at = Vector2(541, 146), head = Vector2(-8, -25), nm = "left"},
-	{t = "สิงห์บลู", col = "#2f62d8", at = Vector2(502, 204), head = Vector2(0, -25), nm = "left"},
-	{t = "สาลิกาดง", col = "#3a3f46", at = Vector2(319, 94), head = Vector2(-12, -24), nm = "left", name = "รังสาลิกา"},
-	{t = "วายร้าย", col = "#7b1f3f", at = Vector2(306, 301), head = Vector2(0, -25), nm = "right", name = "คฤหาสน์วายร้าย"},
-	{t = "ทอฟฟี่", col = "#1f4fb0", at = Vector2(249, 226), head = Vector2(-20, 14), nm = "left", name = "ท่าเรือลูกอมสีน้ำเงิน"},
-	{t = "แมวดำ", col = "#e0453a", at = Vector2(331, 99), head = Vector2(20, -14), nm = "right", name = "ตรอกแมวดำผีสิง"},
-	{t = "ไก่ทอง", col = "#1c2a55", at = Vector2(564, 112), head = Vector2(5, -20), nm = "top", name = "รังไก่เดือยทอง"},
-	{t = "เรือใบฟ้า", col = "#4fa3dc", at = Vector2(290, 219), head = Vector2(24, -20), nm = "right", name = "ฟ้าแมนเชสเตอร์ตะวันออก"},
-	{t = "ห้อง VAR", col = "#2b2f3a", at = Vector2(172, 160), head = Vector2(0, -26), nm = "top", name = "เกาะลับห้อง VAR"}]
+	{t = "เจ้าแดง", col = "#d8232f", at = Vector2(285, 221), head = Vector2(-9, -34), nm = "top"},
+	{t = "เจ้าหง", col = "#a3121f", at = Vector2(251, 222), head = Vector2(-13, -24), nm = "left"},
+	{t = "ไอ้ปืน", col = "#ef4a3a", at = Vector2(541, 146), head = Vector2(-8, -25), nm = "left"},
+	{t = "สิงคาเฟ่", col = "#2f62d8", at = Vector2(502, 204), head = Vector2(0, -25), nm = "left"},
+	{t = "สาลิกาน้อย", col = "#3a3f46", at = Vector2(319, 94), head = Vector2(-12, -24), nm = "left", name = "รังสาลิกา"},
+	{t = "คาเฟ่แถวพระราม9", col = "#7b1f3f", at = Vector2(306, 301), head = Vector2(0, -25), nm = "right", name = "คฤหาสน์วายร้าย"},
+	{t = "เจ้าท๊อฟฟี่", col = "#1f4fb0", at = Vector2(249, 226), head = Vector2(-20, 14), nm = "left", name = "ท่าเรือลูกอมสีน้ำเงิน"},
+	{t = "ไอ้เหมียว", col = "#e0453a", at = Vector2(331, 99), head = Vector2(20, -14), nm = "right", name = "ตรอกแมวดำผีสิง"},
+	{t = "เจ้าไก่", col = "#1c2a55", at = Vector2(564, 112), head = Vector2(5, -20), nm = "top", name = "รังไก่เดือยทอง"},
+	{t = "เรือหรูหรา", col = "#4fa3dc", at = Vector2(290, 219), head = Vector2(24, -20), nm = "right", name = "ฟ้าแมนเชสเตอร์ตะวันออก"},
+	{t = "ห้องตัดต่อ", col = "#2b2f3a", at = Vector2(172, 160), head = Vector2(0, -26), nm = "top", name = "เกาะลับห้อง VAR"}]
 const MAP_CARD := Rect2(640, 70, 290, 390)
 
 const TAUNTS := {b2 = ["ผ่านไปไม่ได้หรอก!!", "มาเลย!!", "ง่ายไป!!"], m2 = ["ชู่ว~", "เงียบไปเลย!!", "ซ้ายเข้าใน!!"],
@@ -278,7 +278,7 @@ const OBJC := {cone = ["#ff7a1a", "#ffffff"], chair = ["#d0182b", "#8e0f1c", "#7
 
 const TITLE_M := ["บอลแพ้! ขอระบาย", "โหมดเนื้อเรื่อง", "เริ่มเกมใหม่", "แต่งตัวเอก", "เลือกด่าน", "วิธีเล่น", "ตั้งค่า", "ออกจากเกม"]
 # ---------------------------------------------------------------- vent mode ("บอลแพ้! ขอระบาย")
-const LOSS_T := ["ปีศาจแดง", "หงแดง", "ปืนใหญ่", "สิงห์บลู", "ทีมอื่น", "ทีมตัวเองนั่นแหละ!"]
+const LOSS_T := ["เจ้าแดง", "เจ้าหง", "ไอ้ปืน", "สิงคาเฟ่", "ทีมอื่น", "ทีมตัวเองนั่นแหละ!"]
 const VENT_SHORT := [1, 3, 7]  # waves cut down to two men so a vent run stays short
 const TEASE := ["แพ้อีกแล้วเหรอ~", "กลับไปดูไฮไลต์ไป๊", "ปีหน้าค่อยว่ากันนะ~", "โดนไปกี่ลูกนะ?", "ร้องไห้ยัง~", "ซื้อเสื้อมาทำไมเนี่ย~", "แบบนี้ทุกปีเลย~"]
 const SORRY := ["โอ๊ย! ขอโทษคร้าบ", "ไม่แซวแล้ววว", "ล้อเล่นน่า!!", "พอแล้วๆๆ", "แม่จ๋าาา"]
@@ -8304,7 +8304,7 @@ func drawMap() -> void:
 	rrs(x, y, c.size.x, c.size.y, 16, Color(TEAMS[ss].col).lightened(.15), 3)
 	text("ด่าน %d · %s" % [stage_no(ss), S.hint], mx, y + 198, 15, "#bcd6c8", "center", 600)
 	text(S.name, mx, y + 226, 23, "#ffffff")
-	text("บอส " + S.boss, mx, y + 258, 17, "#ffd23f")
+	text("บอส " + S.boss.trim_prefix("บอส"), mx, y + 258, 17, "#ffd23f")
 	text(("มินิบอส " + S.mini) if S.has("mini") else "เมือง" + S.city if ss == 0 else S.city, mx, y + 284, 14, "#bcd6c8", "center", 500)
 	if SAVE.cleared[ss] == 1: text("✓ ผ่านแล้ว", mx, y + 311, 16, "#7fffa0")
 	var g := _go_rect_map()
@@ -8690,7 +8690,7 @@ func _draw() -> void:
 		rect(0, H / 2.0 - 78, W, 150, Color(0, 0, 0, .55))
 		stext(("บทที่ %d %s · " % [chapter_of(si) + 1, Story.CH[chapter_of(si)]] if story else "") + "ด่าน %d" % stage_no(si), W / 2.0, H / 2.0 - 40, 26 if story else 34, "#ffd23f")
 		stext(S.name, W / 2.0, H / 2.0 + 6, 46, "#ffffff")
-		text("อัดอั้นมา 90 นาที กด %s ระเบิดเลย!!" % kb_name("s") if vent else S.hint + " · บอส " + S.boss, W / 2.0, H / 2.0 + 50, 18, "#e7f1ea", "center", 500)
+		text("อัดอั้นมา 90 นาที กด %s ระเบิดเลย!!" % kb_name("s") if vent else S.hint + " · บอส " + S.boss.trim_prefix("บอส"), W / 2.0, H / 2.0 + 50, 18, "#e7f1ea", "center", 500)
 		ga = 1
 	if vent and mode == "play": drawScoreboard()
 	if mode == "play": drawInjury()

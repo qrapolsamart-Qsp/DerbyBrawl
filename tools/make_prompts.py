@@ -991,19 +991,19 @@ def newboss(look, a, b):
 
 team("newboss", "บอส 4 ตัว หน้าใหม่", "ดีไซน์ใหม่ให้เป็นตัวการ์ตูนเต็มตัว ไม่เหมือนคนจริง ส่ง 4 ภาพนี้ก่อน แล้วค่อยทำแผ่นท่าทางจากภาพที่ได้", "#e03131", [
     (f"{k}-new", "ภาพบอส", th, "style-bosses.jpg", newboss(*x)) for k, th, *x in [
-        ("devil", "กัปตันพุ่งล้ม (ด่านปีศาจแดง)",
+        ("devil", "กัปตันขี้บ่น (ด่านเจ้าแดง)",
          "the over-dramatic star actor and captain of a devil theatre. A round, chubby-cheeked red-nosed face, a long thin curled-up stage moustache, a tiny pointed chin beard, wild black hair standing up like flames, a headband with two crooked toy devil horns, thick stage make-up eyebrows. Plain red football shirt, a short tattered black theatre cape, a plain white captain's armband.",
          "acting as if he was terribly wronged, mouth wide open, one hand on his forehead, the other arm stretched out with an open palm.",
          "sulking like a child, lower lip pushed out, big tears, one toy horn broken off and hanging, the moustache drooping, the armband slipping down to his wrist."),
-        ("rock", "ร็อกกี้ กำแพงเสียง (ด่านหงแดง)",
+        ("rock", "ยักษ์สีแดง (ด่านเจ้าหง)",
          "a gigantic, very calm 1960s rock-and-roll star, as wide as a wall. An enormous shiny black quiff hairstyle, big bushy sideburns, NO beard, a huge square chin with a dimple, small round dark sunglasses, a red leather jacket with fringes on the sleeves over a plain red football shirt, a plain guitar strap across his chest.",
          "completely sure of himself, chin up, a small superior smile, both arms raised to call for applause.",
          "dazed, jaw hanging open, the quiff exploded as if electrified, the sunglasses crooked with one cracked lens showing a rolling eye, the guitar strap snapped, both arms hanging limp."),
-        ("cannon", "โค้ชเต๊ะท่า (ด่านปืนใหญ่)",
+        ("cannon", "โค้ชทีมนางเอก (ด่านไอ้ปืน)",
          "the vain and overthinking commander of a cannon fortress, a toy-soldier general. A very long thin face with a giant hooked nose, a monocle, a small waxed grey moustache, neat silver-grey hair under a tall black soldier hat with a red plume, a black military coat with gold cords and big shoulder pads, a folded plain paper plan in his belt.",
          "striking a thinker's pose, eyes closed, a smug little smile, one gloved hand on his chin and the other arm folded under it.",
          "the tall hat crushed and smoking, face black with soot, the monocle dangling, hair standing on end, eyes wide in panic, both hands grabbing his own head."),
-        ("ice", "น้องหนาว (ด่านสิงห์บลู)",
+        ("ice", "เจ้าหนาว (ด่านสิงคาเฟ่)",
          "the sleepy, always freezing young prince of an ice palace. Spiky pale-blue hair like icicles, a round boyish face with a giant round pink nose, heavy eyelids with dark rings, a small crooked ice crown, fluffy white earmuffs, a far too long thick blue-and-white knitted scarf wrapped many times around his neck, plain royal-blue football shirt.",
          "hugging himself and shivering, yet looking coolly down his nose with a tiny smirk, a little puff of cold breath at his mouth.",
          "sneezing miserably, eyes squeezed shut, the nose bright red, the ice crown melting and dripping, one earmuff missing, tangled up in his own scarf."),
