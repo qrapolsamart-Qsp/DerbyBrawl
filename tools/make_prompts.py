@@ -1009,10 +1009,40 @@ team("newboss", "บอส 4 ตัว หน้าใหม่", "ดีไซ�
          "sneezing miserably, eyes squeezed shut, the nose bright red, the ice crown melting and dripping, one earmuff missing, tangled up in his own scarf."),
     ]])
 
+# ---------------------------------------------------------------- full-body pose sheets of the four new bosses, after their portraits
+def newpose(look, poses):
+    return ("Pixel-art sprite sheet for a 2D side-scrolling beat 'em up (detailed 16-bit arcade style, crisp pixels, dark outline). "
+            "The attached picture shows one boss as two half-body portraits: in good shape on the left, beaten on the right. "
+            "Draw this same boss as a FULL-BODY game sprite from head to shoes, with exactly the same face, hair, headwear, clothes, colours and cartoon style as the LEFT portrait. "
+            "Head slightly bigger than real life so that the face is easy to read.\n\n"
+            f"Character: {FAKE} {look}\n\n"
+            "Background: one flat, solid, bright green colour everywhere (green screen), no gradient, no floor, no shadow, no green on the character. "
+            "No text, no labels, no numbers, no logos, no badges, no brand marks, no visual effects, no smoke, no ball and no other objects (they are added in the game).\n\n"
+            f"Layout: one wide landscape picture, 4 columns x 2 rows, 8 poses, {GRID.replace('white space', 'green space')}\n{poses}\n\n"
+            "His size, face, hair, headwear and clothes are exactly the same in all 8 poses, and he wears his headwear in every pose. Do not crop any hand, foot or headwear.")
+
+
+NEW4 = [
+    ("devil", "กัปตันขี้บ่น (เจ้าแดง)", 1,
+     "The over-dramatic star actor of a devil theatre: stout, with a round belly and strong short legs, round red nose, long thin curled moustache, small pointed chin beard, wild black hair, red headband with two red toy devil horns, plain red football shirt, short tattered black cape knotted at the neck, a plain white armband on his upper arm, white shorts, black socks, black boots."),
+    ("rock", "ยักษ์สีแดง (เจ้าหง)", 2,
+     "The gigantic, very calm rock-and-roll star, as wide as a wall: very tall, huge shoulders, long legs, enormous shiny black quiff, bushy sideburns, no beard, huge square chin, small round dark sunglasses, red leather jacket with fringes on the sleeves over a plain red shirt, brown guitar strap across his chest, dark red trousers with a black belt, black boots."),
+    ("cannon", "โค้ชทีมนางเอก (ไอ้ปืน)", 3,
+     "The vain toy-soldier general: tall and thin, long face with a big hooked nose, monocle, curled grey moustache, grey hair, tall black soldier hat with a red feather, black military coat with gold cords and gold fringed shoulder pads, white gloves, brown belt with a folded plain paper tucked in it, black trousers with a thin red side stripe, high black boots."),
+    ("ice", "เจ้าหนาว (สิงคาเฟ่)", 4,
+     "The sleepy, always freezing ice prince: slim body, round boyish face, big round pink nose, heavy eyelids, spiky pale-blue icicle hair, small crooked ice crown, fluffy white earmuffs, a very long blue-and-white striped knitted scarf around his neck, plain royal-blue football shirt with white sleeve edges, white shorts, royal-blue socks, black boots."),
+]
+_ACT = {k: (a, b) for k, _, _, _, a, b in FOUR}
+_ACT["devil"] = (("fighting stance, fists up, chin up, offended", "strong side-foot kick to the left, leg fully extended", "taunt: back of one hand on his forehead, the other arm stretched out with an open palm, wailing like a stage actor"), _ACT["devil"][1])
+_ACT["cannon"] = (_ACT["cannon"][0], ("hat pushed crooked, both hands grabbing his own head, screaming",) + _ACT["cannon"][1][1:])
+team("newpose", "บอส 4 ตัว หน้าใหม่ ท่าทางเต็มตัว", "ใช้ในฉากสู้ ให้ตรงกับภาพครึ่งตัวที่เพิ่งทำ คนละ 2 แผ่น", "#e03131", [
+    (f"{k}-pose-{x}", "บอส", f"{th} แผ่น {x.upper()} {'ท่าพื้นฐาน' if x == 'a' else 'ท่าโจมตีและท่าโกรธ'}", f"newboss-{n}.jpg", newpose(look, (BASIC if x == "a" else MORE).format(*_ACT[k][x == "b"])))
+    for k, th, n, look in NEW4 for x in "ab"])
+
 # sheets that have been generated and are in the game; they keep their numbers but leave the page
 # (newcastle-1-quay stays: the game uses the earlier magpie-nest street, the quay is optional)
-# "redraw" is on hold: its pose sheets are written again from the new faces ("newboss")
-DONE = {"redraw", "story", "portrait", "arsenal", "chelsea", "iron", "cat", "bird", "lfc", "manu", "liverpool", "everton", "newcastle"}
+# "redraw" was never drawn: "newpose" replaces it, from the new faces
+DONE = {"redraw", "newboss", "story", "portrait", "arsenal", "chelsea", "iron", "cat", "bird", "lfc", "manu", "liverpool", "everton", "newcastle"}
 KEEP = set()
 DONE_IDS = {"form-gold-a", "form-gold-b", "form-gold-d", "scene-gold-e", "scene-gold-f", "scene-gold-g", "super-gold",  # the scene and the super are made from the form sheets
             "villa-boss", "villa-minion-a", "villa-minion-b", "spurs-boss", "spurs-minion-a", "spurs-minion-b", "city-boss", "city-minion-a", "city-minion-b",
@@ -1044,7 +1074,7 @@ def main(out):
     with open(f"{out}/prompts.json", "w") as f:
         left = [dict(t, items=[i for i in t["items"] if i["id"] not in DONE_IDS and (t["key"] not in DONE or i["id"] in KEEP)]) for t in T]
         left = [t for t in left if t["items"]]
-        first = ["newboss", "arsenal", "chelsea", "redraw", "story", "portrait", "iron", "cat", "bird", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
+        first = ["newpose", "newboss", "arsenal", "chelsea", "redraw", "story", "portrait", "iron", "cat", "bird", "lfc", "items", "form", "super", "scene", "down", "extra", "sunderland", "villa", "spurs", "city"]  # newest request on top, then teams that only miss their characters
         left.sort(key=lambda t: first.index(t["key"]) if t["key"] in first else 99)  # the numbers stay
         for t in left:
             t["items"].sort(key=lambda i: ["gold", "oni", "bio"].index(i["id"].split("-")[1]) if t["key"] in ("form", "super", "scene", "down") else 0)
