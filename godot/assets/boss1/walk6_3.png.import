@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b02jj3jgnels3"
-path="res://.godot/imported/cross.png-8a27cf684e542a5baf9952d06042dcd1.ctex"
+uid="uid://btgls55e1u2jh"
+path="res://.godot/imported/walk6_3.png-189e36e7fbc3f6725a554bd499b9c194.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/foes/b4/cross.png"
-dest_files=["res://.godot/imported/cross.png-8a27cf684e542a5baf9952d06042dcd1.ctex"]
+source_file="res://assets/boss1/walk6_3.png"
+dest_files=["res://.godot/imported/walk6_3.png-189e36e7fbc3f6725a554bd499b9c194.ctex"]
 
 [params]
 

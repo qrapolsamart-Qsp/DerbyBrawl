@@ -1,6 +1,6 @@
 """Give the foes drawn with a single stride a real 6-step walk (walk6_0-5).
 
-usage: python3 tools/make_foe_stride.py <godot/assets> <key> ...
+usage: python3 tools/make_foe_stride.py <godot/assets> <key>[:<stride frame, walk1 if left out>] ...
 Splits the legs of walk1 at the crotch and swings each one from the hip by leaning its pixel rows,
 so the legs pass each other and swap sides. The upper body stays as drawn.
 Run it before make_foe_variants.py, which recolours the results.
@@ -28,8 +28,11 @@ def crotch(m):
     raise SystemExit("legs never meet")
 
 
-for key in sys.argv[2:]:
-    a = np.asarray(Image.open(f"{A}/foes/{key}/walk1.png").convert("RGBA"))
+for arg in sys.argv[2:]:
+    key, _, src = arg.partition(":")
+    src = src or "walk1"
+    d = f"{A}/boss1" if key == "boss1" else f"{A}/foes/{key}"
+    a = np.asarray(Image.open(f"{d}/{src}.png").convert("RGBA"))
     H, W = a.shape[:2]
     m = a[..., 3] > 0
     yc, xc = crotch(m)
@@ -71,8 +74,8 @@ for key in sys.argv[2:]:
         k = m[:yp + 1]
         C[:yp + 1, P:P + W][k] = a[:yp + 1][k]
         xs = np.nonzero((C[..., 3] > 0).any(0))[0]
-        Image.fromarray(C[:, xs[0]:xs[-1] + 1], "RGBA").save(f"{A}/foes/{key}/walk6_{i}.png")
-        M = meta["foes"][key]
+        Image.fromarray(C[:, xs[0]:xs[-1] + 1], "RGBA").save(f"{d}/walk6_{i}.png")
+        M = meta["boss1"] if key == "boss1" else meta["foes"][key]
         M["base"][f"walk6_{i}"] = H + BOB[i]
-        M["anchor"][f"walk6_{i}"] = int(M["anchor"]["walk1"] + P - xs[0])
+        M["anchor"][f"walk6_{i}"] = int(M["anchor"][src] + P - xs[0])
 json.dump(meta, open(f"{A}/meta.json", "w"))

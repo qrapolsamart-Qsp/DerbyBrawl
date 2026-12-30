@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dyk6i0byj8mwo"
-path="res://.godot/imported/wind.png-5d080502a103063b262bc4805e4863bf.ctex"
+uid="uid://bfefovye3n0mf"
+path="res://.godot/imported/walk6_3.png-245fe77d9fa4debfe8ab775ec4a3c69c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/foes/b3/wind.png"
-dest_files=["res://.godot/imported/wind.png-5d080502a103063b262bc4805e4863bf.ctex"]
+source_file="res://assets/foes/b3/walk6_3.png"
+dest_files=["res://.godot/imported/walk6_3.png-245fe77d9fa4debfe8ab775ec4a3c69c.ctex"]
 
 [params]
 

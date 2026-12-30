@@ -93,6 +93,7 @@ class Ent:
 	var st := ""
 	var held := false
 	var thrown := false
+	var one := false  # one of the crowd that falls at one blow (Event.gd)
 	var wl := 0  # punched at the edge of the screen with this charge level: flies level until he hits it
 	var stk := 0  # frames he still sticks to the edge
 
@@ -145,7 +146,7 @@ const BOSS_DRAW := 1.3  # draw scale of stage bosses
 const MINI_DRAW := 1.15  # draw scale of mini-bosses
 # per-look size tweaks: the stocky stage-4 fans read bigger than the slim boss, so shrink them and grow him
 const HERO_DRAW := 1.0
-const KEY_DRAW := {g4b = .95, g4c = .95, g4d = .95, g2 = 1.1, g2b = 1.1, g2c = 1.1, g3 = 1.04, g3b = 1.04, g3c = 1.04, b4 = 1.14, b5 = 1.06, b7 = 1.04, b6 = 1.06, b8 = 1.06, b9 = 1.04, b10 = 1.1}
+const KEY_DRAW := {g4b = .95, g4c = .95, g4d = .95, g2 = 1.1, g2b = 1.1, g2c = 1.1, g3 = 1.04, g3b = 1.04, g3c = 1.04, b5 = 1.06, b7 = 1.04, b6 = 1.06, b8 = 1.06, b9 = 1.04, b10 = 1.1}
 const KITS := [
 	{n = "ลายเดิม (เหลือง 12)", sh = ""},
 	{n = "ปีศาจแดง", sh = "#d8202a", so = "#151515", nu = "#151515"},
@@ -279,6 +280,7 @@ const OBJC := {cone = ["#ff7a1a", "#ffffff"], chair = ["#d0182b", "#8e0f1c", "#7
 const TITLE_M := ["บอลแพ้! ขอระบาย", "โหมดเนื้อเรื่อง", "เริ่มเกมใหม่", "แต่งตัวเอก", "เลือกด่าน", "วิธีเล่น", "ตั้งค่า", "ออกจากเกม"]
 # ---------------------------------------------------------------- vent mode ("บอลแพ้! ขอระบาย")
 const LOSS_T := ["เจ้าแดง", "เจ้าหง", "ไอ้ปืน", "สิงคาเฟ่", "ทีมอื่น", "ทีมตัวเองนั่นแหละ!"]
+const REST := [3, 7]  # the last plain fight of the first two rooms is left out: the events (Event.gd) take its time
 const VENT_SHORT := [1, 3, 7]  # waves cut down to two men so a vent run stays short
 const TEASE := ["แพ้อีกแล้วเหรอ~", "กลับไปดูไฮไลต์ไป๊", "ปีหน้าค่อยว่ากันนะ~", "โดนไปกี่ลูกนะ?", "ร้องไห้ยัง~", "ซื้อเสื้อมาทำไมเนี่ย~", "แบบนี้ทุกปีเลย~"]
 const SORRY := ["โอ๊ย! ขอโทษคร้าบ", "ไม่แซวแล้ววว", "ล้อเล่นน่า!!", "พอแล้วๆๆ", "แม่จ๋าาา"]
@@ -367,6 +369,9 @@ var bird := Bird.new()  # the all-red shirt's moves
 var cat := Cat.new()  # the red-and-white shirt's moves
 var preed := Preed.new()  # the last boss
 var reds := Reds.new()  # Liverpool's four extra men
+const Event := preload("res://Event.gd")
+var ev := Event.new()  # the turn of events in the middle of a ground
+var evW := {}  # which of this run's waves is one
 var odd := Odd.new()  # the strange things to pick up
 var story := false  # this run is the story, not a single ground picked off the map
 var custNew := false  # the name and shirt screen is the first step of a new story
@@ -688,6 +693,7 @@ func _ready() -> void:
 	tale.g = self
 	preed.g = self
 	reds.g = self
+	ev.g = self
 	cat.g = self
 	bird.g = self
 	iron.g = self
@@ -1380,9 +1386,9 @@ func play(st: AudioStream, vol := 1.0, pitch := 1.0) -> void:
 
 func punch(v := 1.0) -> void:
 	if v >= .9:
-		play(SFX[pick(["punch_h1", "punch_h2", "punch_h3"])], v, rnd(.95, 1.06))
+		play(SFX[pick(["punch_h1", "punch_h2", "punch_h3"])], v, rnd(.95, 1.06) * punchP)
 	elif v >= .6:
-		play(SFX[pick(["punch_l1", "punch_l2"])], v / .75, rnd(.95, 1.06))
+		play(SFX[pick(["punch_l1", "punch_l2"])], v / .75, rnd(.95, 1.06) * punchP)
 	else:
 		play(SFX.block, v / .5)
 
@@ -1932,8 +1938,12 @@ func startStage(i: int) -> void:
 	phase_t = 0
 	musicP.pitch_scale = 1.0
 	waves = []
+	evW = {}
+	ev.clear()
 	for w in STAGES[i].waves.size():
 		var wv: Array = STAGES[i].waves[w]
+		if STAGES[i].waves.size() >= 10 and w in REST: continue
+		if ev.at(i, w) != "": evW[waves.size()] = ev.at(i, w)
 		waves.append([wv[0], wv[1], wv[2].left(2)] if vent and w in VENT_SHORT else wv)
 	goalF = 0
 	goalT = 0
@@ -2201,7 +2211,9 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		if P.gv.state == "held":
 			setst(P.gv, "hurt")
 		P.gv = null
-	fx.append({k = "hit", x = t.x - sign(kb) * 12, y = t.y, z = t.z + 62 * t.sc, t = 0})
+	var mine: bool = a == P and P.state == "atk"
+	punchP = 1.0 + .08 * P.combo if mine else 1.0
+	fx.append({k = "hit", x = t.x - sign(kb) * 12, y = t.y, z = t.z + 62 * t.sc, t = 0, b = (1.9 if P.combo == 2 else (1.5 if beat else 1.2)) if mine else 1.0})
 	if a == P:
 		meter = minf(100, meter + (1 if P.state == "sp" or iron.hitting else 6))  # a super must not refill itself
 		if not iron.hitting: addSp(1.0 if P.state == "sp" else 3.0 + minf(2, comboN * .2))
@@ -2275,7 +2287,7 @@ func hit(a, t: Ent, dmg: float, kd: bool, kb: float) -> bool:
 		var last := t != P and t.hp <= 0 and spawnQ.is_empty() and foes.filter(func(o): return o.hp > 0).is_empty()
 		var boss_ko: bool = t.k == "B" and t.hp <= 0  # the blow the whole stage was for: hold it longest
 		shake = maxf(shake, 16.0 if boss_ko else (3.0 if last else 7.0))
-		hitstop = 16 if boss_ko else (2 if last else 5)
+		hitstop = 16 if boss_ko else (2 if last else (8 if mine else 5))
 		thud(1.25)
 		if t == P:
 			rumble(.8, .3)
@@ -2702,6 +2714,11 @@ func busy() -> int:
 # ---------------------------------------------------------------- player
 const CHAIN_T := 36  # frames after a blow in which the next one still belongs to the same combo
 const LAUNCH_VZ := 9.5  # how hard the uppercut lifts a foe (the volley meets him near the top)
+const BEAT_DMG := 1.35  # a punch thrown in rhythm: one press, just as the last one lands (mashing works as before, without this)
+var beat := false  # this punch came in rhythm
+var beatN := 0  # presses since the last punch started
+var beatAt := 0  # and when the first of them came
+var punchP := 1.0  # each blow of the combo sounds a little higher
 var chainHit := false  # the last blow of the combo landed
 const BUF_T := 12  # frames an early press is remembered
 var buf := ""
@@ -2877,11 +2894,22 @@ func stepIn(p: Ent) -> void:
 		if e.hp > 0 and not e.state in ["down", "dead"] and absf(e.y - p.y) < 26 and dx > 0: near = minf(near, dx)
 	if near > 42 and near < p.h.reach + 46: p.x += p.face * minf(5.0, near - 42)
 
+func onBeat(p: Ent, fin: bool) -> void:
+	fx.append({k = "txt", s = "เป๊ะ!!" if fin else "เป๊ะ!", x = p.x + p.face * 46, y = p.y, z = 150.0, t = 0})
+	fx.append({k = "ring", x = p.x + p.face * 44, y = p.y, t = 0, s = .75 if fin else .4, col = "#fff2a8"})
+	meter = minf(100, meter + 3)
+	snd(990 if fin else 740, .09, "triangle", .05)
+	if autotest: move_count["beat"] = int(move_count.get("beat", 0)) + 1
+
 func launch(p: Ent) -> void:
 	for e in p.hs:
 		if e in foes and e.state == "down" and not is_boss(e) and not e.thrown and e.t <= 1:
 			e.vz = LAUNCH_VZ
 			e.vx = p.face * 1.6
+			if beat:  # all three in rhythm: he goes sideways instead, through whoever stands behind him
+				e.vz = 6.5
+				e.vx = p.face * 8.0
+				e.thrown = true
 
 func chainStrike(p: Ent) -> void:
 	var before: Array = p.hs.keys()
@@ -2955,7 +2983,7 @@ func stepTips() -> void:
 		return
 	var was := tipK
 	tipK = ""
-	if banner > 0 or intro != null or injT != 0 or phase_t > 0 or goalT > 0 or P.hp <= 0 or dimT > 0 or P.state in ["sp", "morph"] or foes.any(is_boss):
+	if banner > 0 or (ev.kind != "" and ev.t < 130) or intro != null or injT != 0 or phase_t > 0 or goalT > 0 or P.hp <= 0 or dimT > 0 or P.state in ["sp", "morph"] or foes.any(is_boss):
 		return
 	var near := foes.filter(func(o): return o.hp > 0 and absf(o.x - P.x) < 330)
 	if tipLeft("k") and near.any(func(o): return o.state == "shield" or (was == "k" and o.f.get("shield", 0))):
@@ -3060,6 +3088,9 @@ func upPlayer() -> void:
 			if pressed.get(k, false) and not (k == "j" and p.state == "jump"):
 				buf = k
 				bufT = BUF_T
+				if k == "a" and p.state == "atk":
+					beatN += 1
+					if beatN == 1: beatAt = p.t
 	if p.rec > 0 and p.state in ["idle", "walk"]:
 		p.state = "idle"
 		return
@@ -3146,10 +3177,12 @@ func upPlayer() -> void:
 			elif pr.call("a") and tryPick(p):
 				bufT = 0
 			elif pr.call("a"):
+				beat = p.la < CHAIN_T and chainHit and p.combo < 2 and ((beatN == 0 and p.la <= 20) or (beatN == 1 and beatAt >= 8))
 				p.combo = (p.combo + 1) % 3 if p.la < CHAIN_T else 0
 				p.la = 0
+				beatN = 0
 				setst(p, "atk")
-				whoosh(.8)
+				whoosh(1.1 if beat else .8)
 			elif pr.call("k") and chainKick(p) != "":
 				startChainKick(p)
 			elif pr.call("k") and p.cd <= 0:
@@ -3208,9 +3241,10 @@ func upPlayer() -> void:
 			if p.t >= 5 and p.t <= 9:
 				var had := p.hs.size()
 				if hasPower("speed") and p.t == 5: fx.append({k = "wave", x = p.x + p.face * 40, y = p.y, t = 0, n = 13, f = p.face, col = formOf().c1})
-				strikeP(p, h.reach + (8 if fin else 0) + (70 if hasPower("speed") else 0), h.dmg * (1.6 if fin else 1.0), fin)
+				strikeP(p, h.reach + (8 if fin else 0) + (70 if hasPower("speed") else 0), h.dmg * (1.6 if fin else 1.0) * (BEAT_DMG if beat else 1.0), fin)
 				if had == 0 and p.hs.size() > 0: tipDone("a")
 				if fin and p.t == 9 and hasPower("cat"): cat.rake(p)
+				if had == 0 and beat and p.hs.size() > 0: onBeat(p, fin)
 				if fin and had < p.hs.size(): launch(p)
 			if p.t == 9:
 				nSw += 1
@@ -4181,6 +4215,7 @@ func upFoe(e: Ent) -> void:
 			e.z = 0
 			e.face = -P.face
 			return
+	if ev.runs(e): return
 	if e.z > 0 and e.state in ["idle", "walk", "frozen"]:  # stopped in mid-air: drop to the ground
 		e.z = maxf(0, e.z + minf(e.vz, 0) - .6)
 		e.vz = minf(e.vz, 0) - .6 if e.z > 0 else 0.0
@@ -5088,12 +5123,16 @@ func stepStage() -> void:
 	if lock == null and cut == 0 and wi < waves.size() and int(waves[wi][0]) == rm and vanW != wi:
 		vanW = wi
 		var ahead: String = waves[wi][2]
-		vanN = clampi(ahead.length() - 2, 0, 2)
+		vanN = 0 if ev.alone(evW.get(wi, "")) else clampi(ahead.length() - 2, 0, 2)
 		for i in vanN: spawnQ.append({k = ahead[ahead.length() - 1 - i], d = (25 if P.x < x0 + 200 else 5) + i * 25, x = INF, y = rnd(TOP + 12, BOT - 12)})
 	if lock == null and wi < waves.size() and int(waves[wi][0]) == rm and P.x >= x0 + waves[wi][1]:
 		# lock where the camera already is (it follows at P.x - 0.42W), so it never swings back
 		lock = clampf(maxf(cam, x0 + waves[wi][1] - W * .42), x0, x0 + room_w() - W)
-		queue(waves[wi][2].left(waves[wi][2].length() - vanN))
+		var ek: String = evW.get(wi, "")
+		if ek != "": ev.start(ek)
+		if ek == "thief": queue(waves[wi][2].left(2))
+		elif not ev.alone(ek): queue(waves[wi][2].left(waves[wi][2].length() - vanN))
+	ev.step()
 	for q in spawnQ:
 		q.d -= 1
 	while spawnQ.size() > 0 and spawnQ[0].d <= 0 and foes.filter(func(o): return o.hp > 0).size() < CROWD:
@@ -5115,7 +5154,7 @@ func stepStage() -> void:
 		intro.t += 1
 		if intro.t > 110:
 			intro = null
-	if lock != null and spawnQ.is_empty() and foes.is_empty() and P.hp > 0:
+	if lock != null and spawnQ.is_empty() and foes.is_empty() and P.hp > 0 and not ev.holding():
 		lock = null
 		wi += 1
 		if wi >= waves.size():
@@ -6915,15 +6954,23 @@ func drawTum(e: Ent) -> void:
 func boss1Frame(e: Ent) -> String:
 	var t := e.t
 	match e.state:
-		"walk": return "walk" if fl(G / 12.0) % 2 else "stance"
-		"atk": return "stance" if (t < atkAt(e) - 2 or (t > atkAt(e) + 6 and t < atkAt(e) + 10)) else "run"
+		"walk": return "walk6_%d" % (fl(e.wd / 19.0) % 6)
+		"atk": return "stance" if (t < atkAt(e) - 2 or (t > atkAt(e) + 6 and t < atkAt(e) + 10)) else "atk"
 		"dash": return "run" if t < 8 else "slide"
-		"flop": return "dive" if t < 14 else ("lie" if t < 64 else ("run" if e.pk and t >= 66 else "stance"))
-		"taunt", "enrage": return "taunt"
-		"ult": return "run" if (t >= 28 and t < 90 and (t - 36 + 24) % 24 < 8) else "stance"
-		"hurt", "frozen", "groggy", "dizzy": return "hurt"
+		"flop":  # he goes down holding his shin, and is up at once if there is a penalty in it
+			if t < 14: return "dive"
+			if t < 64: return "ache"
+			return "stance" if not e.pk else ("run" if t < 73 else "shot")
+		"taunt": return "dizzy" if t < 0 else "taunt"  # out of breath after the big move
+		"enrage": return "rage"
+		"ult":
+			var u := (t - 12) % 24  # 0: the ball leaves his foot
+			return "stance" if t < 28 or t > 96 else ("shot" if u < 10 else ("run" if u > 15 else "stance"))
+		"hurt": return "block" if t > 12 and e.ph == 2 else "hurt"
+		"frozen", "held": return "hurt"
+		"groggy", "dizzy": return "dizzy"
 		"swirl": return "dive"
-		"down": return "dive" if (e.z > 0 or t < 10) else "lie"
+		"down": return "dive" if (e.z > 0 or t < 10) else ("getup" if e.hp > 0 and t > 62 else "lie")
 		"dead": return "lie"
 	return "stance"
 
@@ -6968,6 +7015,10 @@ func drawMegaphone(e: Ent, s: float) -> void:
 	for i in 3:
 		var r := fmod(e.t * 1.6 + i * 16, 48.0)
 		ell(m.x + (40 + r) * f, m.y - 1, 2.5, 8 + r * .45, Color(1, .95, .6, .7 * (1 - r / 48.0)))
+
+# while the blow freezes the world the one who took it shakes from it
+func shiver(e: Ent) -> float:
+	return 0.0 if hitstop <= 0 or e.hf < 5 or SAVE.calm else (3.0 if hitstop % 4 < 2 else -3.0)
 
 func foeTint(e: Ent) -> Color:
 	if e.hf > 0: return Color(1.6, 1.6, 1.6)
@@ -7144,14 +7195,14 @@ func drawBoss1(e: Ent) -> void:
 	ell(e.x, e.y, 30 * BOSS_DRAW * maxf(.5, 1 - e.z / 220), 9, Color(0, 0, 0, .5))
 	drawAura(e)
 	var sq := splatK(e)
-	xf(Transform2D(dazeLean(e), Vector2(-e.face * BOSS_DRAW * sq, BOSS_DRAW * (2 - sq)), 0, Vector2(roundf(e.x), roundf(e.y - e.z))))
+	xf(Transform2D(dazeLean(e), Vector2(-e.face * BOSS_DRAW * sq, BOSS_DRAW * (2 - sq)), 0, Vector2(roundf(e.x) + shiver(e), roundf(e.y - e.z))))
 	draw_texture(B1[k], Vector2(-META.boss1.anchor[k], -META.boss1.base[k]), cc(foeTint(e)))
 	xr()
 	if e.state == "flop":
 		if e.t > 10 and e.t < 40:
-			stext("โอ๊ยย! จุดโทษ!!", e.x, e.y - 110, 22, "#ffffff")
+			stext("โอ๊ยย! จุดโทษ!!", e.x, e.y - 165, 22, "#ffffff")
 		elif e.t >= 40 and e.t < 72:
-			stext("ปี๊ดด! ฟรีคิก!", e.x, e.y - 110, 24, "#ffd23f")
+			stext("ปี๊ดด! ฟรีคิก!", e.x, e.y - 165, 24, "#ffd23f")
 	if e.state == "taunt" and e.t < 50 and (e.ph == 1 or e.t > 10):
 		stext(["ฟาวล์!!", "กรรมการ!!", "จุดโทษสิ!!"][fl(e.x) % 3], e.x, e.y - 205, 22, "#ffffff")
 
@@ -7438,7 +7489,7 @@ func foeFrame(e: Ent, key: String) -> String:
 			if mi:
 				if key == "m3": return "run" if t < 8 else "side"
 				return "side" if t < 8 else "run"
-			return ("wind" if FS[key].has("wind") else "stance") if t < 8 else ("leap" if key == "b5" else "atk")
+			return ("wind" if FS[key].has("wind") else "stance") if t < 8 else String({b5 = "leap", b2 = "header", b4 = "slide"}.get(key, "atk"))
 		"smash":
 			if key == "gkc": return "point" if t < 29 else ("smash" if t < 48 else "stance")
 			if key == "gex": return "point" if t < 24 else ("smash" if t < 48 else "stance")
@@ -7457,6 +7508,7 @@ func foeFrame(e: Ent, key: String) -> String:
 		"swing": return "wind" if t < 20 else ("swing" if t < 44 else "stance")
 		"slam":
 			if key == "b6": return "sit" if e.z > 0 else "prep"
+			if key == "b2": return "leap" if e.z > 0 else ("land" if t > 5 else "stance")
 			return "atk" if e.z > 0 else "stance"
 		"sprint": return "prep" if t < 32 else ("run" if t < 62 else ("skid" if t < 82 else "stance"))
 		"shout": return "prep" if t < 36 else ("shout" if t < 66 else "stance")
@@ -7489,10 +7541,10 @@ func foeFrame(e: Ent, key: String) -> String:
 		"bat": return "stance" if t < 20 else ("swing" if t < 40 else "stance")
 		"shoot": return "atk" if (t >= 32 and t < 46) else "stance"
 		"trio": return ("walk6_%d" % (fl(G / 4.0) % 6) if t < 50 else ("atk" if t >= 78 and t < 98 else "stance"))
-		"dizzy": return "hurt"
-		"call": return ("wind" if fl(e.t / 9.0) % 2 else "taunt") if e.t < 46 else "stance"
-		"curl": return "stance" if e.t < 16 else "atk"
-		"groggy": return "hurt"
+		"dizzy", "groggy": return "dizzy" if FS[key].has("dizzy") else "hurt"
+		"call": return "raise" if t < 16 else ("point" if t < 48 else "stance")  # hand up, and down it comes: fire!
+		"curl": return "stance" if t < 6 else ("wind" if t < 16 else ("atk" if t < 34 else "stance"))
+		"chill" when key == "b4": return "prep" if t < 24 else "blow"
 		"chill", "enrage": return "rage" if FS[key].has("rage") else "taunt"
 		"blow", "deal", "offside", "rewind": return preed.frame(e)
 		"ult":
@@ -7503,17 +7555,21 @@ func foeFrame(e: Ent, key: String) -> String:
 			if key == "b9": return "prep" if (t - 1) % 54 < 26 else ("run" if (t - 1) % 54 < 48 and e.x > cam + 62 and e.x < cam + W - 62 else "skid")
 			if key == "b10": return "shout" if t >= 30 and (t - 30) % 46 < 24 and t < 150 else ("prep" if t < 122 else "stance")
 			if key == "b7": return "prep" if (t + 12) % 13 < 7 else "atk"
-			return ("wind" if fl(t / 9.0) % 2 else "taunt") if key == "b3" else "taunt"
+			if key == "b3": return "raise" if t < 16 else ("point" if t < 40 else "hop")
+			if key == "b4": return "prep" if t < 18 else "blow"
+			return "taunt"
 		"taunt":
 			if gr: return "stance"
-			return "cross" if (key == "b4" and fl(e.t / 35.0) % 2) else "taunt"
+			if t < 0 and FS[key].has("dizzy"): return "dizzy"
+			return "point" if (key == "b2" and t >= 35) else "taunt"
+		"hurt" when t > 12 and e.ph == 2 and FS[key].has("block"): return "cower" if key == "b3" else "block"
 		"hurt", "held", "frozen": return "hurt"
 		"swirl": return "dive"
 		"down":
 			if e.z > 0 or t < 10: return "dive"
-			return "getup" if (gr and e.hp > 0 and t > 92) else "lie"
+			return "getup" if e.hp > 0 and ((gr and t > 92) or (FS[key].has("dizzy") and not gr and t > 62)) else "lie"
 		"dead": return "lie"
-	return "back" if (key == "b2" and fl((G + e.x) / 90.0) % 5 == 4) else "stance"
+	return "stance"
 
 # the friend who does the arguing: a hologram thrown up from a disc on the ground at (x, y); up = how far he is out (0..1)
 func standPose(k: String, x: float, y: float, face: int, up: float, alpha: float, lift := 0.0, broke := 0.0) -> void:
@@ -7618,7 +7674,7 @@ func drawFS(e: Ent, key: String) -> void:
 		elif dazed(e): lean = dazeLean(e) * e.face
 		var low := 10.0 if k == "dive" and e.state == "slide" else 0.0
 		var sq := splatK(e)
-		xf(Transform2D(lean * e.face, Vector2(-(reds.turned(e)) * s * sq, s * (2 - sq)), 0, Vector2(roundf(e.x), roundf(e.y - e.z + low))))
+		xf(Transform2D(lean * e.face, Vector2(-(reds.turned(e)) * s * sq, s * (2 - sq)), 0, Vector2(roundf(e.x) + shiver(e), roundf(e.y - e.z + low))))
 		draw_texture(FS[key][k], Vector2(-M.anchor[k], -M.base[k]), cc(foeTint(e)))
 		xr()
 	if key == "b11": preed.over(e)
@@ -7849,9 +7905,10 @@ func drawFx(f: Dictionary) -> void:
 			draw_texture(tex, Vector2(-m[0], -m[1]), cc(f.c))
 			xr()
 		"hit":
-			var r: float = 6 + f.t * 3
+			var r: float = (6 + f.t * 3) * f.get("b", 1.0)
+			if f.t < 3 and f.get("b", 1.0) > 1.1: circ(f.x, f.y - f.z, (9 - f.t * 2) * f.b, Color(1, 1, 1, .9))
 			var col := "#ffffff" if f.t < 4 else "#ffd23f"
-			var lw: float = maxf(.5, 4 - f.t * .3)
+			var lw: float = maxf(.5, 4 - f.t * .3) * f.get("b", 1.0)
 			for i in 8:
 				var a: float = i * .785 + f.x
 				line(f.x + cos(a) * r * .4, f.y - f.z + sin(a) * r * .4, f.x + cos(a) * r, f.y - f.z + sin(a) * r, lw, col)
@@ -8378,7 +8435,7 @@ func helpRows() -> Array:
 	var k := kb_name("k")
 	var j := kb_name("j")
 	return [["ลากนิ้วฝั่งซ้าย" if touch else "ก้านซ้ายหรือปุ่มทิศ" if pad else "ลูกศร หรือ WASD", "เดิน (เดินเฉียงได้)"],
-		[n.call("a"), "คอมโบ 3 จังหวะ · กดค้างแล้วปล่อย = หมัดล้างแค้น / หยิบและขว้างของ"],
+		[n.call("a"), "คอมโบ (กดตรงจังหวะโดน = แรงขึ้น) · กดค้าง = หมัดล้างแค้น / หยิบและขว้างของ"],
 		["คอมโบเตะ", "%s %s เข่าจุก · %s %s %s เตะส่งใส่พวกมัน · %s %s %s แล้ว %s วอลเลย์กลางอากาศ!" % [a, k, a, a, k, a, a, a, k]],
 		[n.call("k"), "เตะแรงล้มศัตรู เตะโล่และกระดานให้แตก / ขว้างของ"],
 		[n.call("j"), "กระโดด (กด %s หรือ %s กลางอากาศ = เตะ · วิ่งก่อนกระโดด = เตะล้ม)" % [a, k]],
@@ -8650,6 +8707,11 @@ func _draw() -> void:
 		drawBall(b)
 	for f in fx:
 		drawFx(f)
+	ev.draw_world()
+	if ev.dk > 0:
+		draw_set_transform_matrix(base)
+		ev.draw_dark()
+		xr()
 	bubbles.clear()
 	for e in foes:
 		if P.state != "sp": drawBubble(e)  # his moment
@@ -8699,6 +8761,7 @@ func _draw() -> void:
 		ga = 1
 	if vent and mode == "play": drawScoreboard()
 	if mode == "play": drawInjury()
+	if mode == "play" and not paused: ev.draw_hud()
 	if mode == "play" and cut <= 0 and not paused: drawTip()
 	if hotT > 0 and mode == "play":
 		var hg: float = minf(1, hotT / 40.0)
