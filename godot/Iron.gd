@@ -52,9 +52,11 @@ func pose(t: int) -> String:
 
 func ball(o: Vector2, r: float, from: Vector2) -> void:  # black iron, with fire behind it
 	var d := (from - o).normalized()
-	var n := d.orthogonal()
-	for z in [[1.0, 5.5, Color(1, .3, .06, .7)], [.7, 4.0, Color(1, .65, .15, .8)], [.4, 2.8, Color(1, .95, .6, .9)]]:
-		g.draw_colored_polygon(PackedVector2Array([o + n * r * z[0], o + d * r * z[1] + n * sin(g.G * .9) * r * .3, o - n * r * z[0]]), g.cc(z[2]))
+	for i in range(9, 0, -1):  # smoke, then red, then white hot at the iron
+		var u := i / 9.0
+		var c := o + d * r * (.35 + 3.6 * u) + d.orthogonal() * sin(g.G * .8 + i * 1.7) * r * .22 * u
+		var hot := Color(1, .93, .6).lerp(Color(1, .42, .08), minf(1, u * 2.2)).lerp(Color(.3, .2, .2), maxf(0, u * 2 - 1))
+		g.circ(c.x, c.y, r * (1.08 - .75 * u), Color(hot, .85 - .6 * u))
 	g.circ(o.x, o.y, r + 2, Color(.04, .04, .05))
 	g.circ(o.x, o.y, r, Color(.17, .18, .21))
 	g.circ(o.x - r * .3, o.y - r * .35, r * .32, Color(.55, .58, .64))
@@ -100,7 +102,9 @@ func aim() -> void:
 	marks = []
 	for e in g.foes:
 		if g.onScreen(e): marks.append({e = e, o = Vector2(e.x, e.y)})
-	while marks.size() < 4: marks.append({e = null, o = Vector2(g.cam + g.rnd(60, g.W - 60), g.rnd(g.TOP, g.BOT))})
+	var n := marks.size()
+	while n > 0 and marks.size() < 4: marks.append(marks[marks.size() - n])  # few men: each gets more than one
+	if n == 0: marks = [{e = null, o = Vector2(clampf(g.P.x + g.P.face * 330, g.cam + 60, g.cam + g.W - 60), g.P.y)}]
 
 func guns_step(p, t: int) -> void:
 	if t == 0: marks = []
@@ -122,7 +126,10 @@ func guns_step(p, t: int) -> void:
 			g.rumble(.6, .12)
 			for i in 4: g.fx.append({k = "dust", x = p.x - p.face * g.rnd(20, 70), y = p.y + g.rnd(-6, 8), t = 0})
 		if t == v + SHELL:
-			for m in marks: boom(p, m.o, 0, 0, false, .55)
+			for k in marks.size():
+				if marks.find(marks[k]) != k: continue
+				boom(p, marks[k].o, 0, 0, false, .55)
+				g.burst(marks[k].o.x, marks[k].o.y, 62, 8, ["#fff2a8", "#ffb03a", "#ff6a2a"], 7.0)
 			for e in g.foes.duplicate():
 				if g.onScreen(e): g.hit(p, e, 12, false, signf(e.x - p.x + .01) * 2)
 	for d in [TAKEOFF, BACK]:
@@ -185,14 +192,24 @@ func draw_guns(p, t: int) -> void:
 				g.circ(o.x, o.y, 22 - (t - v) * 3, Color(1, .55, .12, .85))
 				g.circ(o.x, o.y, 12 - (t - v) * 1.5, Color(1, .95, .7, .95))
 		var q: float = (t - v) / float(SHELL)
-		if q < .12 or q >= 1: continue
+		if q < 0 or q >= 1: continue
 		for i in marks.size():
 			var z: Vector2 = MUZZLES[i % 2]
-			var from := Vector2(p.x + p.face * (z.x + 14), p.y - z.y - 8)
-			var to: Vector2 = marks[i].o - Vector2(0, 14)
-			var o := from.lerp(to, q) - Vector2(0, 90 * sin(q * PI))
-			var w := from.lerp(to, maxf(0, q - .1)) - Vector2(0, 90 * sin(maxf(0, q - .1) * PI))
-			ball(o, 8.0, o + (w - o).normalized() * 60 if q > 0 else from)
+			var side: float = (int(i / 2) * 2 - 1) * 7.0 if marks.size() > 2 else 0.0
+			var from := Vector2(p.x + p.face * (z.x + 24), p.y - z.y - 10)
+			var to: Vector2 = marks[i].o + Vector2(0, -62 + side)
+			shell(from, to, q)
+
+# a glowing shell on a flat line from the muzzle to the man, with a thin streak of light left behind it
+func shell(from: Vector2, to: Vector2, q: float) -> void:
+	var o := from.lerp(to, q)
+	var d := (to - from).normalized()
+	var n := d.orthogonal()
+	g.line(from.x, from.y, o.x, o.y, 3, Color(1, .7, .35, .28 * (1 - q * .6)))
+	var back := minf(64, from.distance_to(o))
+	for z in [[11.0, 1.0, Color(1, .4, .1, .45)], [7.5, .8, Color(1, .66, .2, .9)], [4.0, .55, Color(1, .98, .85, 1)]]:
+		var w: float = z[0]
+		g.draw_colored_polygon(PackedVector2Array([o + d * (w + 6), o + d * w * .5 + n * w, o - d * maxf(4, back * z[1]), o + d * w * .5 - n * w]), g.cc(z[2]))
 
 # ---- the transformed look: rockets out of the shoulders
 func step() -> void:
@@ -229,7 +246,17 @@ func draw_rockets() -> void:
 		var o := path(m, u)
 		var d := (path(m, u + .03) - o).normalized()
 		var n := d.orthogonal()
-		for j in range(1, 7): g.circ(path(m, maxf(0, u - j * .05)).x, path(m, maxf(0, u - j * .05)).y, 1.5 + j * .7, Color(1, .8 - j * .08, .55, .55 - j * .08))
-		g.draw_colored_polygon(PackedVector2Array([o - d * 7 + n * 3, o - d * (14 + 4 * sin(g.G)), o - d * 7 - n * 3]), g.cc(Color(.55, .92, 1)))
-		g.draw_colored_polygon(PackedVector2Array([o + d * 10, o + d * 4 + n * 3.6, o - d * 8 + n * 3.6, o - d * 8 - n * 3.6, o + d * 4 - n * 3.6]), g.cc(Color(.86, .2, .15)))
-		g.draw_colored_polygon(PackedVector2Array([o + d * 10, o + d * 4 + n * 3.6, o + d * 4 - n * 3.6]), g.cc(Color(1, .8, .3)))
+		for j in range(9, 0, -1):  # a soft trail of smoke
+			var c := path(m, maxf(0, u - j * .035)) - d * 11
+			if u - j * .035 > 0: g.circ(c.x, c.y, 2.5 + j * .75, Color(.88, .9, .94, .42 - j * .04))
+		d *= .75
+		n *= .75
+		var f := 12 + 5 * absf(sin(g.G * 1.3))
+		g.draw_colored_polygon(PackedVector2Array([o - d * 12 + n * 4.5, o - d * (12 + f), o - d * 12 - n * 4.5]), g.cc(Color(.35, .75, 1, .9)))
+		g.draw_colored_polygon(PackedVector2Array([o - d * 12 + n * 2.4, o - d * (12 + f * .6), o - d * 12 - n * 2.4]), g.cc(Color(.95, 1, 1)))
+		for z in [[1.6, Color(.07, .06, .08), Color(.07, .06, .08), Color(.07, .06, .08)], [0.0, Color(.78, .8, .85), Color(.8, .16, .13), Color(.5, .53, .6)]]:  # dark rim first
+			var k: float = z[0]
+			for sd in [1, -1]: g.draw_colored_polygon(PackedVector2Array([o - d * (3 - k) + n * sd * 4, o - d * (13 + k) + n * sd * (10 + k), o - d * (13 + k) + n * sd * 4]), g.cc(z[2]))
+			g.draw_colored_polygon(PackedVector2Array([o + d * (7 + k) + n * (5 + k), o - d * (12 + k) + n * (5 + k), o - d * (12 + k) - n * (5 + k), o + d * (7 + k) - n * (5 + k)]), g.cc(z[1]))
+			g.draw_colored_polygon(PackedVector2Array([o + d * (18 + k * 2), o + d * 7 + n * (5 + k), o + d * 7 - n * (5 + k)]), g.cc(z[2]))
+		g.line(o.x - d.x * 10 + n.x * 2.5, o.y - d.y * 10 + n.y * 2.5, o.x + d.x * 6 + n.x * 2.5, o.y + d.y * 6 + n.y * 2.5, 2, Color(1, 1, 1, .7))

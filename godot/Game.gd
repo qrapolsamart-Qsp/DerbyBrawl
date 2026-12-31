@@ -370,7 +370,12 @@ var cat := Cat.new()  # the red-and-white shirt's moves
 var preed := Preed.new()  # the last boss
 var reds := Reds.new()  # Liverpool's four extra men
 const Event := preload("res://Event.gd")
+const Trip := preload("res://Trip.gd")
+var trip := Trip.new()  # the walk over the map from one ground to the next
+var mapZ := 1.0  # how far the map is zoomed in, and where its corner then lies
+var mapC := Vector2.ZERO
 var ev := Event.new()  # the turn of events in the middle of a ground
+var calmBG := 0.0  # 0..1, how far the street is dimmed behind a fight
 var evW := {}  # which of this run's waves is one
 var odd := Odd.new()  # the strange things to pick up
 var story := false  # this run is the story, not a single ground picked off the map
@@ -694,6 +699,7 @@ func _ready() -> void:
 	preed.g = self
 	reds.g = self
 	ev.g = self
+	trip.g = self
 	cat.g = self
 	bird.g = self
 	iron.g = self
@@ -1808,6 +1814,9 @@ func pointer(x: float, y: float) -> void:
 				return
 		if y > 205 and y < 295 and x > 470 and x < 530: kit_step(-1)
 		elif y > 205 and y < 295 and x > W - 70: kit_step(1)
+		return
+	if mode == "trip":
+		trip.tap(Vector2(x, y))
 		return
 	if mode == "stages":
 		var at := Vector2(x, y)
@@ -5132,6 +5141,7 @@ func stepStage() -> void:
 		if ek != "": ev.start(ek)
 		if ek == "thief": queue(waves[wi][2].left(2))
 		elif not ev.alone(ek): queue(waves[wi][2].left(waves[wi][2].length() - vanN))
+	calmBG = move_toward(calmBG, 1.0 if lock != null else 0.0, .03)
 	ev.step()
 	for q in spawnQ:
 		q.d -= 1
@@ -5254,12 +5264,28 @@ func stepStage() -> void:
 	if cut == 0 or cut > CUT_T / 2:
 		cam_acc_max = maxf(cam_acc_max, absf(camv - camv_was))
 
+const TXT_MAX := 2  # floating words on screen at once: the newest win
+const CF_MAX := 70  # bits in the air at once
+func tidyText() -> void:
+	var seen := []
+	var bits := 0
+	for i in range(fx.size() - 1, -1, -1):
+		var f: Dictionary = fx[i]
+		if f.k == "txt":
+			if seen.size() >= TXT_MAX or f.s in seen: f.t = 999
+			else: seen.append(f.s)
+		elif f.k == "cf":
+			bits += 1
+			if bits > CF_MAX: f.t = 999
+
 func fxStep() -> void:
 	for f in fx:  # a new pop-up text steps above any fresh one close by
 		if f.k == "txt" and f.t == 0:
 			for o in fx:
-				if o.k == "txt" and o.t > 0 and o.t < 20 and absf(o.x - f.x) < 120 and absf((o.y - o.z) - (f.y - f.z)) < 24:
+				if is_same(o, f): break
+				if o.k == "txt" and o.t < 24 and absf(o.x - f.x) < 120 and absf((o.y - o.z) - (f.y - f.z)) < 24:
 					f.z = f.y - (o.y - o.z) + 24
+	tidyText()
 	for f in fx:
 		f.t += 1
 		if f.k == "cf":
@@ -5537,9 +5563,7 @@ func menuAct(i: int) -> void:
 	elif i == 1:
 		if storyLeft():
 			ss = run_order()[int(SAVE.story)]
-			startGame(false, true)
-			score = int(SAVE.sscore)
-			score0 = score
+			trip.go(-1, ss, true)
 		else:
 			openCust(true)
 	elif i == 2:
@@ -5576,8 +5600,7 @@ func newStory() -> void:
 	SAVE.story = 0
 	SAVE.sscore = 0
 	save_game()
-	ss = run_order()[0]
-	startGame(false, true)
+	trip.go(-1, run_order()[0], true)  # behind the opening scene, and there when it is over
 	tale.play(Story.PROLOGUE)
 
 func openSettings() -> void:
@@ -6036,6 +6059,7 @@ func step() -> void:
 	match mode:
 		"title": stepTitle()
 		"stages": stepStages()
+		"trip": trip.step()
 		"loss": stepLoss()
 		"help": stepHelp()
 		"cust": stepCust()
@@ -6131,7 +6155,7 @@ func step() -> void:
 						startStage(rl[(rl.find(si) + 1) % rl.size()])
 			elif mode == "clear" and ((autotest and mt > 480) or (ok and mt > 40)):
 				P.hp = minf(P.mx_hp, P.hp + 40)
-				startStage(next_team(si))
+				trip.go(si, next_team(si))
 			elif mode == "over" and ok and mt > 40 and revLeft() <= 0:
 				restartStage()
 			elif mode == "over" and ok and mt > 40:
@@ -6159,7 +6183,7 @@ func step() -> void:
 			elif mode == "chapter" and ok and mt > 90:
 				if next_chapter(si) >= 0:
 					P.hp = P.mx_hp
-					startStage(next_chapter(si))
+					trip.go(si, next_chapter(si))
 				else:
 					mode = "title"
 					menuI = 0
@@ -6228,6 +6252,10 @@ func _bot() -> void:
 		elif mt > (160 if vent else 50):
 			ventI = 1
 			pressed["e"] = true
+		return
+	if mode == "trip":
+		if trip.t == 1: test_log.append("trip %d > %d" % [trip.from + 1, trip.to + 1])
+		if trip.arrived(): pressed["e"] = true
 		return
 	if mode == "over":
 		if mt == 1: test_log.append("game over at stage %d (revive)" % (si + 1))
@@ -8317,6 +8345,8 @@ func drawMenu() -> void:
 
 # stage select: a map of England with a pin on each ground, and a card about the one picked
 func drawMap() -> void:
+	mapZ = 1.0
+	mapC = Vector2.ZERO
 	for i in 5:  # clouds drifting east, well clear of the pins' names
 		var ct: Texture2D = mapClouds[i % 2]
 		var cw := 60.0 + 12 * (i % 3)
@@ -8342,6 +8372,11 @@ func drawMap() -> void:
 	if not ready_at(ss):
 		drawSoon()
 		return
+	drawMapCard()
+	drawMapFoot()
+
+# the card of the picked ground: its street, its boss and the way in
+func drawMapCard() -> void:
 	var S: Dictionary = STAGES[ss]
 	var c := MAP_CARD
 	var x := c.position.x
@@ -8367,7 +8402,6 @@ func drawMap() -> void:
 	var g := _go_rect_map()
 	rr(g.position.x, g.position.y, g.size.x, g.size.y, 12, Color(1, 210 / 255.0, 63 / 255.0, .92 + .08 * sin(G * .1)))
 	text(("บุกเลย!" if touch else "บุกเลย! (%s)" % okN()), g.get_center().x, g.get_center().y, 20, "#1b1b1b")
-	drawMapFoot()
 
 func drawMapFoot() -> void:
 	drawBtn(_back_rect_map(), "กลับ")
@@ -8395,11 +8429,14 @@ func drawSoon() -> void:
 	text("เร็วๆ นี้", g.get_center().x, g.get_center().y, 20, "#9fb0aa")
 	drawMapFoot()
 
+func mapXY(p: Vector2) -> Vector2:
+	return p * mapZ + mapC
+
 func drawPin(i: int, near := true) -> void:
 	var on := i == ss
 	var tm: Dictionary = TEAMS[i]
 	var ready := ready_at(i)
-	var p: Vector2 = tm.at
+	var p := mapXY(tm.at)
 	var col := Color(tm.col) if ready or on else Color(tm.col).lerp(Color("#59636a"), .55)
 	var z := 1.25 if on else (1.0 if near else .82)
 	var up := (absf(sin(mapT * .09)) * 6.0 if on else 0.0)
@@ -8407,7 +8444,7 @@ func drawPin(i: int, near := true) -> void:
 		var q := fmod(mapT * .02, 1.0)
 		draw_arc(p, 6 + 20 * q, 0, TAU, 32, cc(Color(1, .82, .25, 1 - q)), 2.5)
 	ell(p.x, p.y, 6 * z, 2.6 * z, Color(0, 0, 0, .5))
-	var h: Vector2 = p + tm.head * (1.15 if on else 1.0) + Vector2(0, -up)
+	var h: Vector2 = p + tm.head * maxf(mapZ, 1.15 if on else 1.0) + Vector2(0, -up)
 	var tip := p + Vector2(0, -up)
 	var sd := (tip - h).normalized().orthogonal()
 	for e in [[2.5, Color("#ffd23f") if on else Color("#101418")], [0.0, col]]:
@@ -8504,6 +8541,10 @@ func ventFoe() -> String:
 	return TEAMS[si].t
 
 var bubbles: Array = []  # this frame's speech bubbles: middle x, y, width
+
+const TALK_MAX := 2  # speech bubbles at once: the boss, then the voice that is heard, then the latest
+func talkRank(e: Ent) -> int:
+	return (1000 if is_boss(e) else 0) + (500 if voE == e else 0) + e.sayT
 
 func drawBubble(e: Ent) -> void:
 	if e.say == "" or e.sayT <= 0: return
@@ -8625,7 +8666,13 @@ func hidesFighter(o: Ent) -> bool:
 	return false
 
 func _draw() -> void:
-	map_spr.visible = mode == "stages"
+	map_spr.visible = mode in ["stages", "trip"] and not tale.on()
+	if mode == "trip": trip.look()
+	else:
+		mapZ = 1.0
+		mapC = Vector2.ZERO
+	map_spr.scale = Vector2(.5, .5) * mapZ
+	map_spr.position = mapC
 	var tt: Array = titleTex(int(SAVE.kit)) if title_spr else []
 	if title_spr:
 		title_spr.visible = mode == "title" and not setOpen and not tt.is_empty()
@@ -8666,6 +8713,10 @@ func _draw() -> void:
 		drawMenu()
 		if setOpen: drawSettings()
 		return
+	if mode == "trip":
+		if tale.on(): tale.draw()
+		else: trip.draw()
+		return
 	if P == null:
 		return
 	var S: Dictionary = STAGES[si]
@@ -8676,6 +8727,7 @@ func _draw() -> void:
 	T = base
 	xr()
 	drawStageBG(si, cam, rm)
+	if calmBG > 0: rect(-30, -30, W + 60, H + 60, Color(.02, .025, .05, .22 * calmBG))  # the street steps back while they fight
 	if dimT > 0 and mode == "play": rect(-30, -30, W + 60, H + 60, Color(.02, .01, .06, .5 * minf(1, dimT / 14.0)))
 	T = base * Transform2D(0, Vector2(-roundf(cam), 0))
 	xr()
@@ -8713,9 +8765,11 @@ func _draw() -> void:
 		ev.draw_dark()
 		xr()
 	bubbles.clear()
-	for e in foes:
-		if P.state != "sp": drawBubble(e)  # his moment
-	if P != null: drawBubble(P)
+	if P.state != "sp":  # his moment
+		var talks := foes.filter(func(o): return o.say != "" and o.sayT > 0)
+		talks.sort_custom(func(a, b): return talkRank(a) > talkRank(b))
+		for e in talks.slice(0, 1 if P.say != "" and P.sayT > 0 else TALK_MAX): drawBubble(e)
+	drawBubble(P)
 	for e in foes:
 		if e.state == "enrage" and PH2.size() > si:  # over every head and bubble
 			stext(PH2[si].s, clampf(e.x, cam + 190, cam + W - 190), maxf(206, e.y - (290 if si == 4 else 254)), 28, "#ffffff")
@@ -8743,7 +8797,7 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([top + Vector2(-11 - w * 1.6, -w), top + Vector2(11 + w * 1.6, -w), top + Vector2(0, 14 + w * 1.6)]), cc(q[1]))
 	T = base
 	xr()
-	if S.get("ember", 0):
+	if S.get("ember", 0) and calmBG < .5:
 		drawEmber()
 	T = Transform2D.IDENTITY
 	xr()
@@ -8771,8 +8825,6 @@ func _draw() -> void:
 			rect(0, 0, 16 * (i + 1), H, F.c1)
 			rect(W - 16 * (i + 1), 0, 16 * (i + 1), H, F.c1)
 		ga = 1
-		stext(F.tag, W - 130, 188, roundf(27 + 2 * sin(G * .3)), F.c1)
-		bar(W - 200, 208, 140, 7, sp / 100.0, F.c1)
 	if goalT > 0 and mode == "play":
 		ga = clampf(minf((130 - goalT) / 8.0, goalT / 25.0), 0, 1)
 		stext("โกลลลลล! %d-%d" % [goalF, lossN], W / 2.0, 150, roundf(58 + maxf(0, goalT - 116) * 3), "#ffd23f")
