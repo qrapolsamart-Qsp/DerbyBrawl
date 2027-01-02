@@ -1,6 +1,6 @@
 """Build the phase-2 audio: heavier hit sounds, body falls, crowd roar, and the stage music.
 
-usage: python3 -I tools/make_audio.py <godot/assets>
+usage: python3 -I tools/make_audio.py <godot/assets> [song ...]   (only those songs, e.g. stage11)
 Everything is synthesised here (numpy) from the existing sfx, so it is all original.
 Music is written as WAV then encoded to OGG with ffmpeg (assets/music/*.ogg).
 """
@@ -166,8 +166,31 @@ def place(buf, x, at):
     buf[i:j] += x[: j - i]
 
 
-def song(name, bpm, root, prog, lead, bars=8, drive=1.0, boss=False):
+ONLY = sys.argv[2:]
+
+
+def control_room(n, beat, bars):
+    """The VAR room's own layer: a ticking clock, a radar ping with echoes, and a tape rewind into the loop."""
+    x = np.zeros(n, np.float32)
+    tick = bp_fast(noise(.03), 2500, 6000) * env(int(.03 * SR), .0005, .006)
+    for q in range(bars * 4):
+        place(x, tick * (.9 if q % 2 == 0 else .6), q * beat)
+    t = t_(.5)
+    ping = (np.sin(2 * np.pi * hz(85) * t) + .4 * np.sin(2 * np.pi * hz(97) * t)) * env(len(t), .002, .12)
+    for b in range(0, bars, 2):
+        for k, g in enumerate([.5, .25, .12]):
+            place(x, ping * g, (b * 4 + 3 + k * .75) * beat)
+    d = 2 * beat
+    t = t_(d)
+    f = 300 * 2 ** (t / d * 3) * (1 + .06 * np.sin(2 * np.pi * 14 * t))  # chirps faster and higher, like a tape spooling back
+    place(x, np.sin(2 * np.pi * np.cumsum(f) / SR) * (t / d) * .28, (bars * 4 - 2) * beat)
+    return x
+
+
+def song(name, bpm, root, prog, lead, bars=8, drive=1.0, boss=False, layer=None):
     """prog: chord roots (semitones from root) one per bar; lead: list of (bar, beat, semis, beats)."""
+    if ONLY and name not in ONLY:
+        return
     beat = 60.0 / bpm
     dur = bars * 4 * beat
     n = int(dur * SR) + SR  # tail, trimmed after so the loop is exact
@@ -208,6 +231,8 @@ def song(name, bpm, root, prog, lead, bars=8, drive=1.0, boss=False):
         tone = tone * vib
         place(ld, lp_fast(tone, 3200) * env(int(nl * SR), .01, max(.3, nl)), at)
     out = (drums * .9 + bass * .75 + gtr * .38 * drive + arp * .3 + ld * .42)
+    if layer:
+        out += layer(n, beat, bars) * .5
     L = int(dur * SR)
     tail = out[L:L + SR]
     out = out[:L]
@@ -250,6 +275,36 @@ def make_music():
     song("stage4", 136, "G", [0, 0, 3, 5, 0, 0, 8, 7], melody(
         "0:0:7:1 0:1:10:1 0:2:12:1 0:3:10:1 1:0:7:2 1:2:5:2 2:0:3:1 2:1:5:1 2:2:7:2 3:0:10:4 "
         "4:0:12:1 4:1:15:1 4:2:17:1 4:3:15:1 5:0:12:2 5:2:10:2 6:0:8:1 6:1:10:1 6:2:12:2 7:0:14:4"))
+    # stage 5 (Newcastle): coal and iron, F minor, heavy and slow-marching
+    song("stage5", 126, "F", [0, 0, 8, 7, 0, 3, 10, 7], melody(
+        "0:0:0:1 0:1:7:1 0:2:12:2 1:0:10:1 1:1:12:1 1:2:7:2 2:0:8:2 2:2:12:1 2:3:15:1 3:0:14:4 "
+        "4:0:12:1 4:1:15:1 4:2:19:2 5:0:15:1 5:1:19:1 5:2:22:2 6:0:17:2 6:2:14:1 6:3:17:1 7:0:19:4"), drive=1.2)
+    # stage 6 (Villa): the villain's mansion, E minor, sneaking up in half steps
+    song("stage6", 132, "E", [0, 0, 1, 0, 8, 7, 1, 7], melody(
+        "0:0:12:1 0:1:11:1 0:2:12:1 0:3:15:1 1:0:19:2 1:2:18:2 2:0:13:1 2:1:12:1 2:2:13:1 2:3:17:1 3:0:12:3 3:3:7:1 "
+        "4:0:20:1 4:1:19:1 4:2:15:2 5:0:19:1 5:1:18:1 5:2:14:2 6:0:13:1 6:1:17:1 6:2:20:2 7:0:19:4"), drive=1.1)
+    # stage 7 (Everton): the sweet factory, D, bouncy
+    song("stage7", 144, "D", [0, 5, 0, 7, 9, 5, 7, 0], melody(
+        "0:0:12:.5 0:.5:16:.5 0:1:19:1 0:2:16:1 0:3:12:1 1:0:17:.5 1:.5:21:.5 1:1:24:1 1:2:21:2 2:0:19:1 2:1:16:1 2:2:12:1 2:3:16:1 3:0:14:2 3:2:19:2 "
+        "4:0:21:1 4:1:16:1 4:2:12:2 5:0:21:.5 5:.5:19:.5 5:1:17:1 5:2:21:2 6:0:19:1 6:1:23:1 6:2:26:2 7:0:24:4"))
+    # stage 8 (Sunderland): the black cats' cave, B minor, sneaking low notes that pounce
+    song("stage8", 138, "B", [0, 0, 5, 1, 0, 8, 7, 7], melody(
+        "0:0:12:.5 0:1:12:.5 0:1.5:15:.5 0:2:18:2 1:0:17:1 1:1:15:1 1:2:12:2 2:0:17:.5 2:1:17:.5 2:1.5:20:.5 2:2:24:2 3:0:13:1 3:1:17:1 3:2:13:2 "
+        "4:0:24:1 4:1:23:1 4:2:19:2 5:0:20:1 5:1:19:1 5:2:15:2 6:0:14:1 6:1:19:1 6:2:23:2 7:0:19:4"), drive=1.1)
+    # stage 9 (Spurs): the golden rooster's ring, A minor, a fighting march with crowing leaps
+    song("stage9", 150, "A", [0, 0, 8, 10, 0, 5, 7, 7], melody(
+        "0:0:12:.5 0:.5:12:.5 0:1:19:1 0:2:24:1 0:3:19:1 1:0:15:1 1:1:14:1 1:2:12:2 2:0:8:.5 2:.5:12:.5 2:1:15:1 2:2:20:2 3:0:19:1 3:1:17:1 3:2:14:2 "
+        "4:0:12:.5 4:.5:12:.5 4:1:19:1 4:2:24:1 4:3:27:1 5:0:26:1 5:1:24:1 5:2:20:2 6:0:19:1 6:1:23:1 6:2:26:1 6:3:23:1 7:0:19:4"), drive=1.1)
+    # stage 10 (City): the golden ship above the clouds, G major, wide and proud
+    song("stage10", 138, "G", [0, 7, 9, 5, 0, 7, 5, 7], melody(
+        "0:0:12:1.5 0:1.5:16:.5 0:2:19:2 1:0:23:1 1:1:21:1 1:2:19:2 2:0:21:1.5 2:1.5:19:.5 2:2:16:2 3:0:17:1 3:1:21:1 3:2:24:2 "
+        "4:0:24:1.5 4:1.5:23:.5 4:2:19:2 5:0:23:1 5:1:26:1 5:2:23:2 6:0:24:1 6:1:21:1 6:2:17:2 7:0:19:4"))
+    # stage 11 (the VAR room): C sharp minor, a cold machine that keeps checking, sixteen bars for the one long room
+    song("stage11", 134, "C#", [0, 0, 1, 0, 8, 6, 1, 7], melody(
+        "0:0:12:.5 0:1:12:.5 0:2:18:1.5 1:0:12:.5 1:1:12:.5 1:2:19:1.5 2:0:13:.5 2:1:13:.5 2:2:20:1.5 3:0:19:1 3:1:18:1 3:2:12:2 "
+        "4:0:15:1 4:1:20:1 4:2:24:2 5:0:18:1 5:1:22:1 5:2:21:2 6:0:20:1 6:1:17:1 6:2:13:2 7:0:14:2 7:2:19:2 "
+        "8:0:24:1 8:1:19:1 8:2:27:1.5 8:3.5:26:.5 9:0:24:2 9:2:18:2 10:0:25:1 10:1:20:1 10:2:29:2 11:0:27:1 11:1:24:1 11:2:19:2 "
+        "12:0:20:1 12:1:24:1 12:2:27:2 13:0:30:1 13:1:27:1 13:2:22:2 14:0:25:1 14:1:29:1 14:2:32:2 15:0:31:2"), bars=16, drive=1.1, layer=control_room)
     # boss: C minor, fast, double kick, half-step menace
     song("boss", 156, "C", [0, 1, 0, 1, 8, 7, 1, 7], melody(
         "0:0:12:.5 0:.5:13:.5 0:1:12:1 0:2:19:2 1:0:18:1 1:1:13:1 1:2:12:2 2:0:12:.5 2:.5:13:.5 2:1:12:1 2:2:20:2 "
@@ -257,5 +312,6 @@ def make_music():
 
 
 if __name__ == "__main__":
-    make_sfx()
+    if not ONLY:
+        make_sfx()
     make_music()

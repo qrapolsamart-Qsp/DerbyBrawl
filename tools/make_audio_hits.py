@@ -1,4 +1,4 @@
-"""Hit sounds, take 2: meatier punches and the sounds for thrown objects.
+"""Hit sounds, take 3: snappier punches and the sounds for thrown objects.
 
 usage: python3 -I tools/make_audio_hits.py <godot/assets>
 Writes sfx/punch_l1-2, punch_h1-3 (replacing phase-2 ones), clang1-2 (metal), clack1-2 (plastic),
@@ -63,28 +63,36 @@ def room(x, amt=.18):
     return y
 
 
-def punch(dur, body_f0, body_f1, body_d, slap_f, slap_d, crunch, seed_shift):
+def punch(seed, heavy):
+    """sharp double crack (knuckle, then cloth), a wet slap, then a short deep thump"""
     global rng
-    rng = np.random.default_rng(100 + seed_shift)
-    n = int(dur * SR)
-    t = T(dur)
-    click = fit(hp(noise(.004), 2500) * np.linspace(1, 0, int(.004 * SR)), n) * .7
-    slap = bp(noise(dur), slap_f * .6, slap_f * 1.6) * np.exp(-t / slap_d) * 1.1
-    body = sweep(body_f0, body_f1, dur, 30) * np.exp(-t / body_d) * 1.3
-    mid = sweep(body_f0 * 2.2, body_f1 * 2, dur, 45) * np.exp(-t / (body_d * .45)) * .5
-    x = click + slap + body + mid
-    if crunch:
-        cr = lp(noise(dur), 1400) * np.exp(-t / .05) * crunch
-        x += cr
-    x = np.tanh(x * 2.2)  # a little grit
-    return room(x, .12)
+    rng = np.random.default_rng(seed)
+    d = .5 if heavy else .26
+    n = int(d * SR)
+    t = T(d)
+    k = rng.uniform(.93, 1.07)
+    crack = bp(noise(d), 2200, 7500) * np.exp(-t / .006) * (4.5 if heavy else 2.4)
+    gap = int(.011 * SR)
+    crack2 = np.roll(crack, gap) * .55
+    crack2[:gap] = 0
+    slap = bp(noise(d), 500 * k, 1700 * k) * np.exp(-t / (.034 if heavy else .02)) * (4.6 if heavy else 3.0)
+    f = (48 if heavy else 85) + (150 if heavy else 170) * k * np.exp(-t * 38)
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (.09 if heavy else .045))
+    x = crack + crack2 + slap + body * (.75 if heavy else .6) * np.clip(t / .002, 0, 1)
+    if heavy:
+        x += bp(noise(d), 120, 600) * np.exp(-t / .07) * .8
+    x = np.tanh(x * 1.15)
+    for dl, g in ((.019, .16), (.037, .1), (.061, .06)):  # small room
+        j = int(dl * SR)
+        x[j:] += x[:-j] * g
+    x *= np.minimum(1, (n - np.arange(n)) / 600)
+    return np.tanh(2.2 * x / np.abs(x).max())  # louder without losing the crack
 
 
-save("punch_l1", punch(.22, 190, 75, .055, 1700, .018, 0, 1), .8)
-save("punch_l2", punch(.22, 210, 85, .05, 2100, .015, 0, 2), .8)
-save("punch_h1", punch(.42, 160, 50, .11, 1500, .03, .7, 3))
-save("punch_h2", punch(.42, 140, 46, .13, 1300, .028, .9, 4))
-save("punch_h3", punch(.45, 175, 55, .12, 1800, .032, .6, 5))
+for i in (1, 2):
+    save(f"punch_l{i}", punch(i, False), .8)
+for i in (1, 2, 3):
+    save(f"punch_h{i}", punch(i + 2, True), .92)
 
 
 def modal(freqs, decays, dur, amps, strike_noise=.3, seed=0):
